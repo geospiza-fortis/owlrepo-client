@@ -26,7 +26,7 @@ The site can handle about 100 screenshots at a time. The easiest way to
 contribute is to owl a few items at a time, sort your screenshot folder
 (right-click, `Sort by > Date > Descending`), and upload after you're done. A
 separate folder to organize owl screenshots goes a long way. Feel free to wait
-several days before uploading if you do not want to share current prices -- the
+several days before uploading if you do not want to share current prices — the
 value in this tool is keeping track of history and watching supply and demand in
 action.
 

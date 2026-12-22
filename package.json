@@ -27,17 +27,17 @@
     "@rollup/plugin-replace": "6.0.3",
     "@sveltejs/adapter-node": "5.5.8",
     "@sveltejs/kit": "2.70.4",
-    "@sveltejs/vite-plugin-svelte": "4.0.4",
+    "@sveltejs/vite-plugin-svelte": "7.3.3",
     "@tauri-apps/cli": "^1.0.3",
     "cross-env": "^7.0.3",
     "dotenv": "^17.4.2",
-    "mdsvex": "0.12.6",
+    "mdsvex": "1.2.0",
     "oxlint": "1.98.0",
     "prettier": "3.8.1",
     "prettier-plugin-svelte": "3.5.0",
     "svelte": "5.62.0",
     "svelte-loading-spinners": "^0.1.7",
-    "vite": "5.4.21"
+    "vite": "8.4.4"
   },
   "dependencies": {
     "@codemirror/autocomplete": "^6.20.0",

@@ -1,6 +1,5 @@
 import adapter from "@sveltejs/adapter-node";
 import { vitePreprocess } from "@sveltejs/vite-plugin-svelte";
-import { mdsvex } from "mdsvex";
 
 const config = {
   extensions: [".svelte", ".svx"],
@@ -9,7 +8,7 @@ const config = {
     adapter: adapter(),
   },
 
-  preprocess: [vitePreprocess(), mdsvex()],
+  preprocess: vitePreprocess(),
 };
 
 export default config;
