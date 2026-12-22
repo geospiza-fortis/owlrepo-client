@@ -16,6 +16,7 @@
     "gcp-build": "npm run build",
     "start": "node build",
     "tauri": "cross-env TAURI_MODE=true tauri",
+    "lint": "oxlint --deny-warnings",
     "test:e2e": "npx playwright test",
     "test:e2e:ui": "npx playwright test --ui"
   },
@@ -31,6 +32,7 @@
     "cross-env": "^7.0.3",
     "dotenv": "^17.4.2",
     "mdsvex": "0.12.6",
+    "oxlint": "1.98.0",
     "prettier": "3.8.1",
     "prettier-plugin-svelte": "3.5.0",
     "svelte": "5.62.0",

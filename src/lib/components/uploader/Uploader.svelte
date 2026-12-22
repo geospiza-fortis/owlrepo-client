@@ -76,7 +76,6 @@
         // get the index of files that are selected
         files = files.filter((file) => !file.selected);
         console.log(files.map((e) => e.name));
-        files = files;
       }
     };
 

@@ -11,7 +11,13 @@ repos:
         name: prettier
         entry: npx prettier --write --ignore-unknown
         language: system
-        types_or: [javascript, ts, svelte, css, scss, json, yaml, markdown, html]
+        types_or:
+          [javascript, ts, svelte, css, scss, json, yaml, markdown, html]
+      - id: oxlint
+        name: oxlint
+        entry: npx oxlint --deny-warnings
+        language: system
+        types_or: [javascript, ts, svelte]
   - repo: https://github.com/doublify/pre-commit-rust
     rev: v1.0
     hooks:
