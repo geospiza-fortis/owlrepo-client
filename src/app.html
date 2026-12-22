@@ -5,16 +5,21 @@
     <meta name="viewport" content="width=device-width,initial-scale=1" />
 
     <!-- Global site tag (gtag.js) - Google Analytics -->
-    <script
-      async
-      src="https://www.googletagmanager.com/gtag/js?id=G-NBGZYVSFSH"
-    ></script>
     <script>
       window.dataLayer = window.dataLayer || [];
       function gtag() {
         dataLayer.push(arguments);
       }
       gtag("js", new Date());
+      // Calls to gtag are queued until this loads, which is after the page
+      addEventListener("load", () =>
+        setTimeout(() => {
+          const script = document.createElement("script");
+          script.src =
+            "https://www.googletagmanager.com/gtag/js?id=G-NBGZYVSFSH";
+          document.head.append(script);
+        }, 1000),
+      );
     </script>
 
     <!-- <link rel="manifest" href="manifest.json" crossorigin="use-credentials" /> -->

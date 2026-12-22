@@ -13,6 +13,7 @@
   } from "./index.js";
   import { Stretch } from "svelte-loading-spinners";
   import SearchBox from "./SearchBox.svelte";
+  import Preload from "$lib/components/Preload.svelte";
   import CardRow from "./CardRow.svelte";
   import Changelog from "./Changelog.svelte";
   import moment from "moment";
@@ -26,6 +27,9 @@
     mean: "mean",
   };
 
+  const DEFAULT_THRESHOLD = 500000;
+  const PAGE_URL = "/api/v2/pages/home";
+
   let showAlert = $state(true);
 
   /**
@@ -38,19 +42,24 @@
   let { home = false, price_data = $bindable([]) } = $props();
   let filtered_price_data = $state([]);
   let uploads = $state([]);
+  let uploadsLoaded = $state(false);
 
-  let age = $state();
-  let threshold = $state();
-  let metric = $state();
+  let age = $state(28);
+  let threshold = $state(DEFAULT_THRESHOLD);
+  let metric = $state("p50");
+  // do not overwrite the saved settings before they are loaded
+  let settingsLoaded = $state(false);
 
   run(() => {
-    age && localforage.setItem("guide-age", age);
+    settingsLoaded && age && localforage.setItem("guide-age", age);
   });
   run(() => {
-    threshold && localforage.setItem("guide-threshold", threshold);
+    settingsLoaded &&
+      threshold &&
+      localforage.setItem("guide-threshold", threshold);
   });
   run(() => {
-    metric && localforage.setItem("guide-metric", metric);
+    settingsLoaded && metric && localforage.setItem("guide-metric", metric);
   });
   let user_filtered_price_data = $derived(
     price_data.filter(
@@ -76,26 +85,30 @@
 
   onMount(async () => {
     uploads = (await localforage.getItem("personal-uploads")) || [];
-    const fetchData = async (url) => {
-      let resp = await fetch(url);
-      return await resp.json();
-    };
-    const [category, index] = await Promise.all([
-      fetchData("/api/v2/query/mllib_scrolls_category"),
-      fetchData("/api/v2/query/search_item_index"),
-    ]);
+    uploadsLoaded = true;
+    const { index, category } = await (await fetch(PAGE_URL)).json();
     price_data = transform(index, category);
   });
 
   onMount(async () => {
     age = (await localforage.getItem("guide-age")) || 28;
-    threshold = (await localforage.getItem("guide-threshold")) || 350000;
+    threshold =
+      (await localforage.getItem("guide-threshold")) || DEFAULT_THRESHOLD;
     metric = (await localforage.getItem("guide-metric")) || "p50";
+    settingsLoaded = true;
     // TODO: I wish I had some documentation on the schema of these...
   });
 </script>
 
-{#if random_item && prompt_upload && showAlert}
+<Preload href={PAGE_URL} />
+
+{#if !price_data.length && (!uploadsLoaded || prompt_upload)}
+  <!-- keeps the space free for the message below -->
+  <div class="alert alert-info placeholder-alert" aria-hidden="true">
+    Want to help out? Search for <i>Dark Scroll for Shield for STR 30%</i> (350 days
+    old) and make an upload today!
+  </div>
+{:else if random_item && prompt_upload && showAlert}
   <div class="alert alert-info alert-dismissible" role="alert">
     {#if uploads.length == 0}
       Want to help out?
@@ -173,7 +186,7 @@
 <Changelog />
 
 {#if grouped_price_data}
-  <div class="guide-container">
+  <div class="guide-container" class:loading={!price_data.length}>
     <div class="card-columns guide">
       {#each valid_categories as key}
         {#each chunkList(sortBy( grouped_price_data[key], ["category", "stat"], ), 15) as chunk, i}
@@ -228,6 +241,16 @@
     width: 100vw;
     position: relative;
     left: calc(-50vw + 50%);
+  }
+
+  /* the footer stays below the screen until the prices are there */
+  .loading {
+    min-height: 100vh;
+  }
+
+  .placeholder-alert {
+    padding-right: 3rem;
+    visibility: hidden;
   }
 
   .guide {

@@ -18,7 +18,7 @@ let start = 0;
 for (const [name, rows] of groups) {
   const chunk = Buffer.from(JSON.stringify(rows));
   chunks.push(chunk);
-  positions.push([name, start, start + chunk.length]);
+  positions.push([name, start, start + chunk.length, rows.length]);
   start += chunk.length;
 }
 const block = new Uint8Array(start);

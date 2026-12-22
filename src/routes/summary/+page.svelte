@@ -3,9 +3,12 @@
   import ActivityHeatmap from "$lib/components/ActivityHeatmap.svelte";
   import PriceSummary from "$lib/components/PriceSummary/View.svelte";
   import { transform as transformPriceSummary } from "$lib/components/PriceSummary/columns.js";
+  import Preload from "$lib/components/Preload.svelte";
   import Seo from "$lib/components/Seo.svelte";
   import { Stretch } from "svelte-loading-spinners";
   import { onMount } from "svelte";
+
+  const PAGE_URL = "/api/v2/pages/summary";
 
   const BG_RED = "#ffaebf";
   const BG_ORANGE = "#ffc6ae";
@@ -14,20 +17,16 @@
   let heatmap = $state();
   let price_summary = $state();
   let last_modified = $state();
-  let random_listing = $state();
 
   onMount(async () => {
-    const fetchData = async (url) => (await fetch(url)).json();
-
     await Promise.all([
-      fetch("/api/v2/query/search_item_index").then(async (resp) => {
+      fetch(PAGE_URL).then(async (resp) => {
         last_modified = lastModified(resp);
         price_summary = transformPriceSummary(await resp.json());
       }),
-      fetchData("/api/v2/query/random_listing").then(
-        (data) => (random_listing = data),
-      ),
-      fetchData("/api/v2/query/heatmap").then((data) => (heatmap = data)),
+      fetch("/api/v2/query/heatmap").then(async (resp) => {
+        heatmap = await resp.json();
+      }),
     ]);
   });
 </script>
@@ -36,6 +35,8 @@
   title="OwlRepo | Summary"
   description="Summary of recent owl search results on MapleLegends. Browse the latest prices for all tracked items."
 />
+
+<Preload href={PAGE_URL} />
 
 <h1>Summary</h1>
 
