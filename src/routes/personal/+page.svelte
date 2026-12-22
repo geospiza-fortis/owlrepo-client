@@ -29,7 +29,7 @@
 
 <Seo
   title="OwlRepo | Personal"
-  description="Your personal upload and curation history on OwlRepo."
+  description="Your personal upload history on OwlRepo."
   noindex={true}
   includeOg={false}
 />
@@ -57,22 +57,10 @@
   <Table data={uploads} options={uploadOptions} />
 {/if}
 
-<h2>Curation contributions</h2>
-
-{#if contributor_id}
-  <p>
-    Your contributor id is
-    <code>{contributor_id}</code>
-    .
-  </p>
-{:else}
-  <p>
-    You have not curated any owl transcriptions. See
-    <a href="/curate">the curation</a>
-    page for more details.
-  </p>
-{/if}
-
 {#if curations.length}
+  <h2>Curation contributions</h2>
+  {#if contributor_id}
+    <p>Your contributor id is <code>{contributor_id}</code>.</p>
+  {/if}
   <Table data={curations} options={curationOptions} />
 {/if}

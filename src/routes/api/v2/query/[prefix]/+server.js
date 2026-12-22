@@ -13,7 +13,7 @@ export async function GET({ params, request }) {
     console.error(`could not load ${params.prefix}`, err);
     return json({ error: "GCS is unavailable" }, { status: 502 });
   }
-  const { status, body, expires } = result;
+  const { status, body, expires, lastModified } = result;
   if (status !== 200) {
     return json({ error: `GCS returned ${status}` }, { status });
   }
@@ -23,6 +23,7 @@ export async function GET({ params, request }) {
     vary: "accept-encoding",
     expires,
   };
+  if (lastModified) headers["last-modified"] = lastModified;
   const seconds = Math.floor((new Date(expires).getTime() - Date.now()) / 1000);
   if (seconds > 0) headers["cache-control"] = `public, max-age=${seconds}`;
 

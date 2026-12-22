@@ -63,6 +63,8 @@
       {
         title: "# Owls",
         field: "num_owls",
+        // the table starts empty, so the type cannot be detected
+        sorter: "number",
       },
     ],
   };

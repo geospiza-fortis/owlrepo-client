@@ -97,8 +97,7 @@
 
   <Table bind:table data={itemData} {options} />
 
-  <p style="text-align: right">
-    <i>Last updated {last_modified}</i>
-    <br />
-  </p>
+  {#if last_modified}
+    <p class="text-end"><i>Last updated {last_modified}</i></p>
+  {/if}
 {/if}

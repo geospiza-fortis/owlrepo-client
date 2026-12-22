@@ -1,4 +1,5 @@
 <script>
+  import { lastModified } from "$lib/utils.js";
   import ActivityHeatmap from "$lib/components/ActivityHeatmap.svelte";
   import PriceSummary from "$lib/components/PriceSummary/View.svelte";
   import { transform as transformPriceSummary } from "$lib/components/PriceSummary/columns.js";
@@ -18,7 +19,7 @@
   onMount(async () => {
     const fetchData = async (url) => {
       let resp = await fetch(url);
-      last_modified = new Date(resp.headers.get("last-modified")).toISOString();
+      last_modified = lastModified(resp);
       return await resp.json();
     };
 
@@ -58,10 +59,7 @@
   <span style="padding:0 3px; color: #333; background: {BG_RED}">red</span>
   are likely worth uploading. Look at the
   <a href="/recommendation">recommendations</a>
-  for a list of outdated items ranked by value. Also help by correct errors in screenshots
-  on the
-  <a href="/curate">curation</a>
-  page.
+  for a list of outdated items ranked by value.
 </p>
 
 <h3>Upload Activity</h3>

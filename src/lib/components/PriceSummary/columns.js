@@ -1,6 +1,6 @@
 import moment from "moment";
 import { pickBy } from "lodash-es";
-import { shortFormatter } from "$lib/utils.js";
+import { percentFormatter, shortFormatter } from "$lib/utils.js";
 import { toSlug } from "$lib/slug.js";
 
 const columns = [
@@ -81,11 +81,12 @@ const columns = [
     headerTooltip: "The standard deviation of the cleaned search results.",
   },
   {
-    title: "Valid (%)",
+    title: "Valid",
     field: "percent_complete",
+    formatter: percentFormatter,
     headerVertical: true,
     headerTooltip:
-      "The number of valid rows after cleaning the search results.",
+      "The share of search results that were read. It is more than 100% if more rows were read than the search reported.",
   },
 ];
 

@@ -33,11 +33,13 @@
         {
           title: "Days since update",
           field: "days_since_update",
+          sorter: "number",
         },
-        { title: "Results", field: "search_results" },
+        { title: "Results", field: "search_results", sorter: "number" },
         {
           title: "p25",
           field: "p25",
+          sorter: "number",
           formatter: "money",
           formatterParams: { precision: 0 },
           align: "right",
@@ -56,10 +58,15 @@
         title: "Search Item",
         field: "name",
       },
-      { title: "Predicted Results", field: "search_results_pred" },
+      {
+        title: "Predicted Results",
+        field: "search_results_pred",
+        sorter: "number",
+      },
       {
         title: "Predicted p25",
         field: "p25_pred",
+        sorter: "number",
         formatter: "money",
         formatterParams: { precision: 0 },
         align: "right",

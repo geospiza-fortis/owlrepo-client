@@ -15,10 +15,11 @@ test.describe("Personal page", () => {
     });
   });
 
-  test("shows curation contributions section", async ({ page }) => {
-    await page.goto("/personal");
-    await expect(page.getByText("Curation contributions")).toBeVisible({
-      timeout: 30_000,
-    });
+  test("does not link to the removed curation page", async ({ page }) => {
+    for (const path of ["/personal", "/summary"]) {
+      await page.goto(path);
+      await expect(page.locator("h1")).toBeVisible();
+      await expect(page.locator("a[href='/curate']")).toHaveCount(0);
+    }
   });
 });
