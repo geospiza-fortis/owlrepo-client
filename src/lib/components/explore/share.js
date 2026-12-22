@@ -18,6 +18,24 @@
 
 const CURRENT_VERSION = 1;
 
+// btoa and atob only support Latin-1, so encode other characters as UTF-8.
+// This is the same as before for plain ASCII.
+function toBase64(text) {
+  const bytes = new TextEncoder().encode(text);
+  return btoa(Array.from(bytes, (b) => String.fromCharCode(b)).join(""));
+}
+
+function fromBase64(base64) {
+  const text = atob(base64);
+  try {
+    const bytes = Uint8Array.from(text, (c) => c.charCodeAt(0));
+    return new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+  } catch {
+    // links from before UTF-8 was supported
+    return text;
+  }
+}
+
 const VALID_CHART_TYPES = ["scatter", "line", "bar", "box", "whisker"];
 
 /**
@@ -55,7 +73,7 @@ export function encode(state) {
     const validated = validateChart(state.chart);
     if (validated) payload.chart = validated;
   }
-  return btoa(JSON.stringify(payload));
+  return toBase64(JSON.stringify(payload));
 }
 
 /**
@@ -70,7 +88,7 @@ export function decode(fragment) {
   if (!fragment || !fragment.startsWith("#q=")) return null;
 
   try {
-    const raw = JSON.parse(atob(fragment.slice(3)));
+    const raw = JSON.parse(fromBase64(fragment.slice(3)));
     if (!raw || typeof raw !== "object") return null;
     if (typeof raw.v !== "number") return null;
 
