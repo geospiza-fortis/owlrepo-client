@@ -18,6 +18,18 @@ test.describe("Charts page", () => {
     expect(count).toBeGreaterThanOrEqual(5);
   });
 
+  test("sorts items by the number of owls", async ({ page }) => {
+    await page.goto("/charts");
+    const cells = page.locator(".tabulator-cell[tabulator-field=num_owls]");
+    await expect(cells.first()).toBeVisible({ timeout: 30_000 });
+    const res = await page.request.get("/api/v2/query/search_item_listing");
+    const counts = {};
+    for (const { search_item } of await res.json())
+      counts[search_item] = (counts[search_item] || 0) + 1;
+    const highest = Math.max(...Object.values(counts));
+    await expect(cells.first()).toHaveText(String(highest));
+  });
+
   test("has range slider for months", async ({ page }) => {
     await page.goto("/charts");
     const slider = page.locator("input[type='range']");

@@ -13,11 +13,10 @@
   /** @type {Props} */
   let { data = [], search_item_name, layout = {}, showTitle = true } = $props();
 
+  const id = $props.id();
   let chartMode = $state("band");
   let outlierCutoff = $state(3);
   let showTooltip = $state(false);
-  let totalCount = $state(0);
-  let filteredCount = $state(0);
 
   const outlierOptions = [
     { value: 0, label: "Off" },
@@ -26,23 +25,27 @@
     { value: 5, label: "5 (loose)" },
   ];
 
-  function filterItems(data, search_item) {
-    let items = data.filter(
+  function validItems(data, search_item) {
+    return data.filter(
       (item) => item.search_item === search_item && item.percent_complete > 0.6,
     );
-    totalCount = items.length;
-    filteredCount = 0;
+  }
+
+  function filterItems(data, search_item) {
+    let items = validItems(data, search_item);
     if (outlierCutoff > 0 && items.length >= 2) {
       let p50Values = items.map((item) => item.p50);
       let scores = calculateModifiedZScore(p50Values);
       let filtered = items.filter((_, index) => scores[index] < outlierCutoff);
-      if (filtered.length > 0) {
-        filteredCount = items.length - filtered.length;
-        items = filtered;
-      }
+      if (filtered.length > 0) items = filtered;
     }
     return items;
   }
+
+  let totalCount = $derived(validItems(data, search_item_name).length);
+  let filteredCount = $derived(
+    totalCount - filterItems(data, search_item_name).length,
+  );
 
   function secondaryTraces(items) {
     return [
@@ -126,6 +129,16 @@
     ];
   }
 
+  // A single misread price can be thousands of times higher than the others, so
+  // do not let the maximum decide the range. Zooming out still shows it.
+  function priceRange(data, search_item) {
+    if (chartMode !== "band" || outlierCutoff === 0) return {};
+    let items = filterItems(data, search_item);
+    let typical = 1.5 * Math.max(...items.map((item) => item.p75));
+    let highest = Math.max(...items.map((item) => item.p100));
+    return items.length && highest > typical ? { range: [0, typical] } : {};
+  }
+
   let transformFn = $derived(
     chartMode === "band"
       ? (d) => transformBand(d, search_item_name, outlierCutoff)
@@ -137,6 +150,7 @@
     legend: { orientation: "h" },
     yaxis: {
       title: { text: "price" },
+      ...priceRange(data, search_item_name),
     },
     yaxis2: {
       title: { text: "count" },
@@ -176,12 +190,12 @@
     </button>
   </div>
   <div class="d-flex align-items-center ms-3" style="position: relative;">
-    <label class="me-2 mb-0 small" for="outlier-filter">Filter outliers</label>
+    <label class="me-2 mb-0 small" for={id}>Filter outliers</label>
     <select
       class="form-select form-select-sm"
       style="width: auto;"
       bind:value={outlierCutoff}
-      id="outlier-filter"
+      {id}
     >
       {#each outlierOptions as opt}
         <option value={opt.value}>{opt.label}</option>

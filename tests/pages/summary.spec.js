@@ -38,3 +38,13 @@ test.describe("Summary page", () => {
     expect(count).toBeGreaterThanOrEqual(1);
   });
 });
+
+for (const path of ["/summary", "/recommendation"]) {
+  test(`${path} shows when the data was really updated`, async ({ page }) => {
+    await page.goto(path);
+    const text = page.getByText(/Last updated/);
+    await expect(text).toBeVisible({ timeout: 30_000 });
+    await expect(text).toContainText(/20[2-9]\d/);
+    await expect(text).not.toContainText("1970");
+  });
+}

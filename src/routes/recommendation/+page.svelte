@@ -1,4 +1,5 @@
 <script>
+  import { lastModified } from "$lib/utils.js";
   import { run } from "svelte/legacy";
 
   import moment from "moment";
@@ -51,11 +52,10 @@
     threshold_price = (await localforage.getItem("rec-price")) || 350000;
     threshold_search = (await localforage.getItem("rec-search")) || 8;
 
-    last_modified;
     const getData = async (route) => {
       let resp = await fetch(route);
       let data = await resp.json();
-      last_modified = new Date(resp.headers.get("last-modified")).toISOString();
+      last_modified = lastModified(resp);
       return data.map((obj) => ({
         ...obj,
         days_since_update:
@@ -123,9 +123,9 @@
   mesos are sorted by value. All other items are sorted by the number of results.
 </p>
 
-<p>
-  <i>Last updated {last_modified}.</i>
-</p>
+{#if last_modified}
+  <p><i>Last updated {last_modified}.</i></p>
+{/if}
 
 {#if data && predData}
   <Recommendations {data} {predData} {threshold_age} />

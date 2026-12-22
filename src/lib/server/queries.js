@@ -44,6 +44,7 @@ async function load(name) {
     status,
     body: headers["content-encoding"] === "gzip" ? body : await compress(body),
     expires: headers.expires || "",
+    lastModified: headers["last-modified"],
   };
   cache.set(name, entry);
   return entry;

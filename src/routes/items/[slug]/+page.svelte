@@ -1,6 +1,6 @@
 <script>
   import PriceQuantityCharts from "$lib/components/PriceQuantityCharts.svelte";
-  import { formatPrice } from "$lib/utils.js";
+  import { formatPercent, formatPrice } from "$lib/utils.js";
   import Seo from "$lib/components/Seo.svelte";
 
   let { data } = $props();
@@ -41,7 +41,7 @@
         <th>Listed</th>
         <th>Bundle</th>
         <th>Outliers</th>
-        <th>Valid%</th>
+        <th title="The share of search results that were read">Valid</th>
         <th class="text-end">avg</th>
         <th class="text-end">std</th>
         <th class="text-end">min</th>
@@ -59,7 +59,7 @@
           <td>{row.search_results}</td>
           <td>{row.sum_bundle}</td>
           <td>{row.num_outlier}</td>
-          <td>{row.percent_complete}</td>
+          <td>{formatPercent(row.percent_complete)}</td>
           <td class="text-end">{formatPrice(row.mean)}</td>
           <td class="text-end">{formatPrice(row.std)}</td>
           <td class="text-end">{formatPrice(row.p0)}</td>
