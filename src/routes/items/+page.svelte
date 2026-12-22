@@ -8,16 +8,18 @@
   let searchInput = $state(data.q);
   let debounceTimer;
 
+  // columns that do not fit on a phone
+  const WIDE = "d-none d-md-table-cell";
   const columns = [
     { label: "Updated", field: "search_item_timestamp" },
     { label: "Item", field: "search_item" },
     { label: "Owled", field: "n_owled" },
-    { label: "Listed", field: "search_results" },
-    { label: "min", field: "p0", align: "text-end" },
-    { label: "p25", field: "p25", align: "text-end" },
+    { label: "Listed", field: "search_results", align: WIDE },
+    { label: "min", field: "p0", align: `text-end ${WIDE}` },
+    { label: "p25", field: "p25", align: `text-end ${WIDE}` },
     { label: "p50", field: "p50", align: "text-end" },
-    { label: "avg", field: "mean", align: "text-end" },
-    { label: "max", field: "p100", align: "text-end" },
+    { label: "avg", field: "mean", align: `text-end ${WIDE}` },
+    { label: "max", field: "p100", align: `text-end ${WIDE}` },
   ];
 
   function buildHref({ q, page, sort, dir } = {}) {
@@ -92,6 +94,7 @@
     type="search"
     class="form-control"
     placeholder="Search items..."
+    aria-label="Search items"
     bind:value={searchInput}
     oninput={handleSearch}
   />
@@ -124,15 +127,15 @@
     <tbody>
       {#each data.items as item}
         <tr>
-          <td>{formatDate(item.search_item_timestamp)}</td>
+          <td class="text-nowrap">{formatDate(item.search_item_timestamp)}</td>
           <td><a href="/items/{item.slug}">{item.search_item}</a></td>
           <td>{item.n_owled}</td>
-          <td>{item.search_results}</td>
-          <td class="text-end">{formatPrice(item.p0)}</td>
-          <td class="text-end">{formatPrice(item.p25)}</td>
+          <td class={WIDE}>{item.search_results}</td>
+          <td class="text-end {WIDE}">{formatPrice(item.p0)}</td>
+          <td class="text-end {WIDE}">{formatPrice(item.p25)}</td>
           <td class="text-end">{formatPrice(item.p50)}</td>
-          <td class="text-end">{formatPrice(item.mean)}</td>
-          <td class="text-end">{formatPrice(item.p100)}</td>
+          <td class="text-end {WIDE}">{formatPrice(item.mean)}</td>
+          <td class="text-end {WIDE}">{formatPrice(item.p100)}</td>
         </tr>
       {/each}
     </tbody>

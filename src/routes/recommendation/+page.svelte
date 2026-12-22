@@ -89,13 +89,25 @@
 <div>
   <label>
     <input type="number" min={0} max={28} bind:value={threshold_age} />
-    <input type="range" min={0} max={28} bind:value={threshold_age} /> age threshold
+    <input
+      type="range"
+      min={0}
+      max={28}
+      aria-label="age threshold"
+      bind:value={threshold_age}
+    /> age threshold
   </label>
 </div>
 <div>
   <label>
     <input type="number" min={1} max={20} bind:value={threshold_search} />
-    <input type="range" min={1} max={20} bind:value={threshold_search} /> search threshold
+    <input
+      type="range"
+      min={1}
+      max={20}
+      aria-label="search threshold"
+      bind:value={threshold_search}
+    /> search threshold
   </label>
 </div>
 <div>
@@ -112,6 +124,7 @@
       min={10000}
       max={1000000}
       step={50000}
+      aria-label="price threshold"
       bind:value={threshold_price}
     /> price threshold
   </label>

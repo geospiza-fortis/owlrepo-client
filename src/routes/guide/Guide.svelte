@@ -116,7 +116,7 @@
 
 <div class="container">
   <div class="row">
-    <div class="col">
+    <div class="col-md">
       {#if home}
         <FrontMatter />
       {/if}
@@ -127,7 +127,7 @@
         <a href="/summary">summary page</a> for all items in the repository.
       </p>
     </div>
-    <div class="col">
+    <div class="col-md">
       <div>
         <label>
           <input type="range" min={3} max={28} bind:value={age} />

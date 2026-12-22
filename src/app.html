@@ -4,27 +4,10 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
 
-    <!--These modules need to be fetched from a mirror because d3 has issues
-        with es6 imports.-->
-    <script type="text/javascript" src="//d3js.org/d3.v3.min.js"></script>
-    <script
-      type="text/javascript"
-      src="//cdn.jsdelivr.net/cal-heatmap/3.3.10/cal-heatmap.min.js"
-    ></script>
-    <link
-      rel="stylesheet"
-      href="//cdn.jsdelivr.net/cal-heatmap/3.3.10/cal-heatmap.css"
-    />
-    <script
-      type="text/javascript"
-      src="https://cdn.plot.ly/plotly-cartesian-3.4.0.min.js"
-      charset="utf-8"
-    ></script>
-
     <!-- Global site tag (gtag.js) - Google Analytics -->
     <script
       async
-      src="https://www.googletagmanager.com/gtag/js?id=UA-172155429-1"
+      src="https://www.googletagmanager.com/gtag/js?id=G-NBGZYVSFSH"
     ></script>
     <script>
       window.dataLayer = window.dataLayer || [];
@@ -35,14 +18,14 @@
     </script>
 
     <!-- <link rel="manifest" href="manifest.json" crossorigin="use-credentials" /> -->
-    <link rel="icon" type="image/png" href="favicon.png" />
+    <link rel="icon" type="image/png" href="/favicon.png" />
 
     <!-- This contains the contents of the <svelte:head> component, if
 	     the current page has one -->
     %sveltekit.head%
   </head>
 
-  <body>
+  <body data-sveltekit-preload-data="hover">
     %sveltekit.body%
   </body>
 </html>

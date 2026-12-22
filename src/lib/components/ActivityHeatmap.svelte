@@ -2,6 +2,7 @@
   import { onMount } from "svelte";
   import { Stretch } from "svelte-loading-spinners";
   import moment from "moment";
+  import { loadCalHeatMap } from "$lib/scripts.js";
 
   /**
    * @typedef {Object} Props
@@ -30,6 +31,8 @@
   }
 
   async function loadHeatmap(range) {
+    const CalHeatMap = await loadCalHeatMap();
+    if (!heatmapEl) return;
     // destroy any existing heatmap
     if (cal) {
       heatmapEl.innerHTML = "";
@@ -64,7 +67,11 @@
   }
 
   onMount(async () => {
-    await loadHeatmap(getRange(max_range));
+    try {
+      await loadHeatmap(getRange(max_range));
+    } catch (err) {
+      console.error(err);
+    }
     heatmapReady = true;
   });
 
@@ -84,4 +91,4 @@
   </div>
 {/if}
 
-<div bind:this={heatmapEl} id="cal-heatmap"></div>
+<div bind:this={heatmapEl} id="cal-heatmap" class="overflow-auto"></div>

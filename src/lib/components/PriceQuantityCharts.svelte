@@ -146,7 +146,14 @@
   );
 
   let price_layout = $derived({
-    ...(showTitle ? { title: { text: `${search_item_name} over time` } } : {}),
+    ...(showTitle
+      ? {
+          title: {
+            text: `${search_item_name} over time`,
+            font: { size: 14 },
+          },
+        }
+      : {}),
     legend: { orientation: "h" },
     yaxis: {
       title: { text: "price" },
@@ -170,7 +177,7 @@
   });
 </script>
 
-<div class="d-flex align-items-center mb-2">
+<div class="d-flex flex-wrap align-items-center row-gap-2 mb-2">
   <div class="btn-group btn-group-sm">
     <button
       class="btn"
