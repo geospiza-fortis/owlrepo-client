@@ -31,6 +31,9 @@
   const PAGE_URL = "/api/v2/pages/home";
 
   let showAlert = $state(true);
+  // small screens fold these away, larger ones always show them
+  let filtersOpen = $state(false);
+  let aboutOpen = $state(false);
 
   /**
    * @typedef {Object} Props
@@ -127,52 +130,86 @@
   </div>
 {/if}
 
+{#snippet fold(open, toggle, controls, text)}
+  <button
+    type="button"
+    class="fold-toggle d-md-none"
+    aria-expanded={open}
+    aria-controls={controls}
+    onclick={toggle}
+  >
+    <span class="fold-marker" class:open aria-hidden="true"></span>
+    <span class="text-truncate">{text}</span>
+  </button>
+{/snippet}
+
 <div class="container">
+  <p class="intro d-md-none">
+    Prices from Owl of Minerva searches in MapleLegends.
+  </p>
   <div class="row">
-    <div class="col-md">
-      {#if home}
-        <FrontMatter />
-      {/if}
-      <p>
-        Only scrolls worth more than {formatPrice(threshold)} mesos ({metric_names[
-          metric
-        ]}). Prices more than {age} days old are greyed out. See the
-        <a href="/summary">summary page</a> for all items in the repository.
-      </p>
+    <div class="col-md about">
+      {@render fold(
+        aboutOpen,
+        () => (aboutOpen = !aboutOpen),
+        "guide-about guide-changelog",
+        "About this site",
+      )}
+      <div id="guide-about" class="foldable" class:open={aboutOpen}>
+        {#if home}
+          <FrontMatter />
+        {/if}
+        <p>
+          Only scrolls worth more than {formatPrice(threshold)} mesos ({metric_names[
+            metric
+          ]}). Prices more than {age} days old are greyed out. See the
+          <a href="/summary">summary page</a> for all items in the repository.
+        </p>
+      </div>
     </div>
-    <div class="col-md">
-      <div>
-        <label>
-          <input type="range" min={3} max={28} bind:value={age} />
-          grey out prices greater than {age} days
-        </label>
-      </div>
-      <div>
-        <label>
-          <input
-            type="range"
-            min="0"
-            max="1000000"
-            step="50000"
-            bind:value={threshold}
-          />
-          filtering prices less than {formatPrice(threshold)}
-        </label>
-      </div>
-      {#if metric}
-        <div>
-          <label>
-            <select bind:value={metric}>
-              {#each metric_choices as choice}
-                <option value={choice}>{metric_names[choice]}</option>
-              {/each}
-            </select>
-            price summary
-          </label>
+    <div class="col-md controls">
+      <div class="filters">
+        {@render fold(
+          filtersOpen,
+          () => (filtersOpen = !filtersOpen),
+          "guide-filters",
+          `Filters: over ${formatPrice(threshold)}, ${metric_names[metric]}, up to ${age} days`,
+        )}
+        <div id="guide-filters" class="foldable" class:open={filtersOpen}>
+          <div>
+            <label>
+              <input type="range" min={3} max={28} bind:value={age} />
+              grey out prices greater than {age} days
+            </label>
+          </div>
+          <div>
+            <label>
+              <input
+                type="range"
+                min="0"
+                max="1000000"
+                step="50000"
+                bind:value={threshold}
+              />
+              filtering prices less than {formatPrice(threshold)}
+            </label>
+          </div>
+          {#if metric}
+            <div>
+              <label>
+                <select bind:value={metric}>
+                  {#each metric_choices as choice}
+                    <option value={choice}>{metric_names[choice]}</option>
+                  {/each}
+                </select>
+                price summary
+              </label>
+            </div>
+          {/if}
         </div>
-      {/if}
+      </div>
       {#if price_data}
-        <div>
+        <div class="search">
           <SearchBox
             data={user_filtered_price_data}
             bind:result={filtered_price_data}
@@ -183,7 +220,9 @@
   </div>
 </div>
 
-<Changelog />
+<div id="guide-changelog" class="foldable" class:open={aboutOpen}>
+  <Changelog />
+</div>
 
 {#if grouped_price_data}
   <div class="guide-container" class:loading={!price_data.length}>
@@ -236,6 +275,84 @@
 {/if}
 
 <style>
+  .fold-toggle {
+    display: flex;
+    align-items: center;
+    width: 100%;
+    min-height: 44px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    text-align: left;
+  }
+
+  .fold-marker {
+    flex: none;
+    margin-right: 0.6rem;
+    border: 0.35rem solid transparent;
+    border-right-width: 0;
+    border-left: 0.6rem solid currentColor;
+  }
+
+  .fold-marker.open {
+    transform: rotate(90deg);
+  }
+
+  /* below the md breakpoint of bootstrap */
+  @media (max-width: 767.98px) {
+    .intro {
+      margin-bottom: 0.5rem;
+    }
+
+    .foldable:not(.open) {
+      display: none;
+    }
+
+    /* search, filters, about */
+    .about {
+      order: 1;
+    }
+
+    .controls {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .search {
+      order: -1;
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      white-space: nowrap;
+    }
+
+    .search :global(input) {
+      flex: 1;
+      min-width: 0;
+      height: 44px;
+      padding: 0 0.6rem;
+    }
+
+    /* the text goes above its control */
+    #guide-filters label {
+      display: flex;
+      flex-direction: column-reverse;
+      padding-bottom: 0.5rem;
+    }
+
+    #guide-filters input,
+    #guide-filters select {
+      display: block;
+      width: 100%;
+      height: 44px;
+    }
+
+    #guide-changelog {
+      padding: 0 0.75rem;
+    }
+  }
+
   /* https://stackoverflow.com/a/24895631 */
   .guide-container {
     width: 100vw;
