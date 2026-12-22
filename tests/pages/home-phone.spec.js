@@ -26,17 +26,21 @@ test.describe("Home on a phone", () => {
     await page.goto("/", { waitUntil: "networkidle" });
     const button = page.getByRole("button", { name: /^Filters/ });
     await expect(button).toHaveText(
-      "Filters: over 500k, median, up to 28 days",
+      "Filters: over 500k, median, grey after 28 days",
     );
     await button.click();
     const sliders = page.locator('input[type="range"]');
     await sliders.nth(0).fill("7");
     await sliders.nth(1).fill("100000");
     await page.locator("select").selectOption("mean");
-    await expect(button).toHaveText("Filters: over 100k, mean, up to 7 days");
+    await expect(button).toHaveText(
+      "Filters: over 100k, mean, grey after 7 days",
+    );
     await page.waitForTimeout(300);
     await page.reload({ waitUntil: "networkidle" });
-    await expect(button).toHaveText("Filters: over 100k, mean, up to 7 days");
+    await expect(button).toHaveText(
+      "Filters: over 100k, mean, grey after 7 days",
+    );
     await expect(sliders.first()).toBeHidden();
   });
 

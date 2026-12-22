@@ -33,12 +33,13 @@
   /**
    * @typedef {Object} Props
    * @property {boolean} [home]
-   * @property {any} [price_data]
    */
 
   /** @type {Props} */
-  let { home = false, price_data = $bindable([]) } = $props();
-  let filtered_price_data = $state([]);
+  let { home = false } = $props();
+  // raw, since rows never change and tracking each of them takes time
+  let price_data = $state.raw([]);
+  let filtered_price_data = $state.raw([]);
   let uploads = $state([]);
   let uploadsLoaded = $state(false);
 
@@ -165,7 +166,7 @@
           filtersOpen,
           () => (filtersOpen = !filtersOpen),
           "guide-filters",
-          `Filters: over ${formatPrice(threshold)}, ${metric_names[metric]}, up to ${age} days`,
+          `Filters: over ${formatPrice(threshold)}, ${metric_names[metric]}, grey after ${age} days`,
         )}
         <div id="guide-filters" class="foldable" class:open={filtersOpen}>
           <div>
