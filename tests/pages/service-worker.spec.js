@@ -44,7 +44,7 @@ test.describe("Service worker lifecycle", () => {
 
     expect(swInfo.active).toBe(true);
     expect(swInfo.controller).toBe(true);
-    expect(swInfo.scope).toBe("http://localhost:3000/");
+    expect(swInfo.scope).toBe(new URL("/", page.url()).href);
     expect(swInfo.cacheNames.length).toBeGreaterThan(0);
     expect(swInfo.cachedAssetCount).toBeGreaterThan(0);
     // In dev mode, $service-worker's build[] is empty so only static files

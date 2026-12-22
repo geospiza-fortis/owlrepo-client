@@ -1,5 +1,5 @@
 # Deploy: gcloud app deploy app.nonprod.yaml --project owlrepo-nonprod
-runtime: nodejs22
+runtime: nodejs26
 entrypoint: node build
 
 build_env_variables:
