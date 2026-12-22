@@ -19,7 +19,7 @@ test.describe("Service worker 302 redirect caching", () => {
 
     // Wait for SW to activate and claim this page
     await page.evaluate(async () => {
-      const reg = await navigator.serviceWorker.ready;
+      await navigator.serviceWorker.ready;
       if (!navigator.serviceWorker.controller) {
         await new Promise((resolve) => {
           navigator.serviceWorker.addEventListener("controllerchange", resolve);

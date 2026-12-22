@@ -1,0 +1,35 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "env": {
+    "browser": true,
+    "node": true,
+    "builtin": true
+  },
+  "globals": {
+    "gtag": "readonly"
+  },
+  "rules": {
+    "no-unused-expressions": [
+      "warn",
+      {
+        "allowShortCircuit": true,
+        "allowTernary": true
+      }
+    ],
+    "no-unused-vars": [
+      "warn",
+      {
+        "ignoreRestSiblings": true,
+        "argsIgnorePattern": "^_"
+      }
+    ]
+  },
+  "overrides": [
+    {
+      "files": ["src/routes/guide/PriceGrid.svelte"],
+      "rules": {
+        "no-unused-expressions": "off"
+      }
+    }
+  ]
+}
