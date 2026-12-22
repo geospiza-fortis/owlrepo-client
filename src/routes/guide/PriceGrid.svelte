@@ -74,7 +74,7 @@
   // A focused link can move to another card, which removes the focus
   let focused = null;
   $effect.pre(() => {
-    cards;
+    void cards; // run again when these change
     const element = document.activeElement;
     const row = grid?.contains(element) && element.closest("[data-item]");
     focused = row ? row.getAttribute("data-item") : null;
@@ -110,7 +110,7 @@
   });
 
   $effect(() => {
-    cards;
+    void cards; // run again when these change
     if (!focused || grid.contains(document.activeElement)) return;
     const row = grid.querySelector(`[data-item="${CSS.escape(focused)}"]`);
     row?.querySelector("a").focus({ preventScroll: true });
