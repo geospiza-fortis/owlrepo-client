@@ -80,16 +80,6 @@ const ORES = Object.fromEntries(
   ]),
 );
 
-function chunkList(list, size) {
-  // split it in half
-  if (list.length > size) {
-    let mid = Math.floor(list.length / 2);
-    return [list.slice(0, mid), list.slice(mid, list.length)];
-  } else {
-    return [list];
-  }
-}
-
 function getBackgroundColor(percent, opacity = 1.0) {
   // https://www.schemecolor.com/pastel-calm.php
   // https://www.colorhexa.com/b19cd9
@@ -160,4 +150,4 @@ function transform(index, category) {
   return price_data;
 }
 
-export { CATEGORIES, chunkList, getBackgroundColor, transform };
+export { CATEGORIES, getBackgroundColor, transform };
