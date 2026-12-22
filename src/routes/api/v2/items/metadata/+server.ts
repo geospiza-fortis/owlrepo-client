@@ -1,3 +1,4 @@
+import { isNamed } from "#lib/missing.js";
 import type { IndexedItem } from "#lib/prices.js";
 import { toSlug } from "#lib/slug.js";
 import type { RequestHandler } from "./$types";
@@ -24,7 +25,7 @@ export const GET: RequestHandler = async ({ fetch }) => {
     );
   }
 
-  const items: IndexedItem[] = await resp.json();
+  const items = ((await resp.json()) as IndexedItem[]).filter(isNamed);
 
   const metadata = items.map((item) => ({
     slug: toSlug(item.search_item),

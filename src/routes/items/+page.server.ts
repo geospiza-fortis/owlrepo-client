@@ -1,4 +1,5 @@
 import Fuse from "fuse.js";
+import { isNamed } from "#lib/missing.js";
 import type { IndexedItem } from "#lib/prices.js";
 import { toSlug } from "#lib/slug.js";
 import type { PageServerLoad } from "./$types";
@@ -24,7 +25,7 @@ async function fetchIndex(fetch: typeof globalThis.fetch): Promise<Item[]> {
     return [];
   }
 
-  const items: IndexedItem[] = await resp.json();
+  const items = ((await resp.json()) as IndexedItem[]).filter(isNamed);
   const augmented = items
     .map((item) => ({
       ...item,
@@ -86,7 +87,13 @@ export const load: PageServerLoad = async ({ fetch, url }) => {
       } else if (sort === "search_item") {
         cmp = a[sort].localeCompare(b[sort]);
       } else {
-        cmp = (a[sort] ?? 0) - (b[sort] ?? 0);
+        const x = a[sort];
+        const y = b[sort];
+        // missing values come last in both directions
+        if (x == null || y == null) {
+          return Number(x == null) - Number(y == null);
+        }
+        cmp = x - y;
       }
       return dir === "asc" ? cmp : -cmp;
     });

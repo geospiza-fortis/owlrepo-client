@@ -1,4 +1,5 @@
 <script>
+  import { isNumber } from "#lib/missing.js";
   import { dropOutliers, generateSummary } from "#lib/prices.js";
   import { summaryColumns } from "./columns.js";
   import Table from "#lib/components/Table.svelte";
@@ -27,6 +28,8 @@
     ];
   }
 
+  let hasPrices = $derived(data.some((row) => isNumber(row.price)));
+
   function transformTable(data) {
     let prices = data.map((row) => row.price);
     let cleanPrices = dropOutliers(prices, outlierCutoff);
@@ -51,20 +54,28 @@
   <div class="col-sm-7">
     <p>Screenshots were taken around {data[0].timestamp}.</p>
     <p>
-      There are
-      <b>{data[0].results}</b>
-      search results with {data.length} results ({(
-        (data.length / data[0].results) *
-        100
-      ).toFixed(1)}%) captured.
+      {#if data[0].results}
+        There are
+        <b>{data[0].results}</b>
+        search results with {data.length} results ({(
+          (data.length / data[0].results) *
+          100
+        ).toFixed(1)}%) captured.
+      {:else}
+        {data.length} results were captured.
+      {/if}
     </p>
     <Table data={transformTable(data)} options={{ columns: summaryColumns }} />
   </div>
   <div class="col-sm-5">
-    <Plot
-      {data}
-      transform={transformPlot}
-      layout={{ title: { text: "Price Box Plot" } }}
-    />
+    {#if hasPrices}
+      <Plot
+        {data}
+        transform={transformPlot}
+        layout={{ title: { text: "Price Box Plot" } }}
+      />
+    {:else}
+      <p>No price could be read.</p>
+    {/if}
   </div>
 </div>

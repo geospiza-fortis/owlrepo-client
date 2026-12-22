@@ -75,7 +75,7 @@ LIMIT 25`);
       if (ci !== -1) {
         const groups = {};
         results.rows.forEach((r) => {
-          const key = String(r[ci]);
+          const key = String(r[ci] ?? "");
           if (!groups[key]) groups[key] = { x: [], y: [] };
           groups[key].x.push(r[xi]);
           groups[key].y.push(r[yi]);

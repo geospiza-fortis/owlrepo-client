@@ -1,0 +1,228 @@
+import { spawn } from "node:child_process";
+import { test, expect } from "@playwright/test";
+import {
+  dropOutliers,
+  generateSummary,
+  typicalLimit,
+} from "../../src/lib/prices.ts";
+import { summaryBox } from "../../src/lib/missing.ts";
+import { formatPrice } from "../../src/lib/utils.js";
+
+// A field that could not be read from a screenshot is null. It is shown as an
+// empty cell and is not part of any number.
+const WRONG = /\b(NaN|null|undefined|NULL)\b/;
+
+test.describe("Calculations with missing prices", () => {
+  test("leave them out", () => {
+    const prices = [5, 6, null, 7, undefined, NaN];
+    expect(generateSummary(prices)).toEqual(generateSummary([5, 6, 7]));
+    expect(dropOutliers(prices)).toEqual(dropOutliers([5, 6, 7]));
+    expect(dropOutliers([null, 5])).toEqual([5]);
+  });
+
+  test("work if all are missing", () => {
+    const summary = generateSummary([null, null]);
+    expect(summary).toHaveLength(generateSummary([1]).length);
+    expect(summary[0]).toEqual({ key: "count", value: 0 });
+    expect(summary.slice(1).every((row) => row.value === null)).toBe(true);
+    expect(dropOutliers([null, null])).toEqual([]);
+    expect(typicalLimit([{ p75: null, p100: null }])).toBeNull();
+    expect(summaryBox({ search_item: "a", p50: null })).toEqual([]);
+  });
+
+  test("do not turn them into 0", () => {
+    expect(formatPrice(null)).toBe("");
+    expect(formatPrice(undefined)).toBe("");
+    expect(formatPrice(0)).toBe("0");
+    expect(typicalLimit([{ p75: null, p100: 9000 }])).toBeNull();
+  });
+});
+
+const entry = {
+  id: "seller",
+  store_name: "store",
+  bundle: 1,
+  price: 1000,
+  quantity: 2,
+};
+const search = (item, results, entries) => ({
+  screenshot: { timestamp: "2026-12-01T00:00:00", name: "a.png", sha1: "a" },
+  search: { item, results },
+  paginator: { current: 1, total: 1 },
+  body: { entries },
+});
+
+test.describe("Listing with missing values", () => {
+  test.beforeEach(async ({ page }) => {
+    const payload = [
+      search("Partly read", 4, [
+        entry,
+        { ...entry, price: null },
+        { ...entry, price: 3000, id: null, store_name: null },
+        { ...entry, price: 2000, bundle: null, quantity: null },
+      ]),
+      search("Without prices", 2, [
+        { ...entry, price: null },
+        { ...entry, price: null },
+      ]),
+      search(null, null, [entry]),
+    ];
+    await page.route("**/api/v2/data/missing/slim.json", (route) =>
+      route.fulfill({ json: { payload } }),
+    );
+    await page.goto("/listing/missing");
+  });
+
+  // the rows of the summary as {key: [raw, clean]}
+  const summary = (page, index) =>
+    page
+      .locator(".tabulator")
+      .nth(index)
+      .locator(".tabulator-row")
+      .evaluateAll((rows) =>
+        Object.fromEntries(
+          rows.map((row) => {
+            const [key, ...values] = [
+              ...row.querySelectorAll(".tabulator-cell"),
+            ].map((cell) => cell.textContent.trim());
+            return [key, values];
+          }),
+        ),
+      );
+
+  test("calculates with the prices that were read", async ({ page }) => {
+    await expect(page.getByText("Unknown item")).toBeVisible();
+    const partly = await summary(page, 0);
+    expect(partly.count).toEqual(["3", "3"]);
+    expect(partly.min).toEqual(["1,000", "1,000"]);
+    expect(partly.mean).toEqual(["2,000", "2,000"]);
+    expect(partly.stddev).toEqual(["816", "816"]);
+    // these are still results
+    await expect(page.getByText("with 4 results (100.0%)")).toBeVisible();
+  });
+
+  test("shows a listing without any price", async ({ page }) => {
+    await expect(page.getByText("No price could be read.")).toHaveCount(1);
+    const { count, ...others } = await summary(page, 1);
+    expect(count).toEqual(["0", "0"]);
+    expect(Object.values(others)).toEqual(Array(7).fill(["", ""]));
+    await expect(page.locator(".js-plotly-plot")).toHaveCount(2);
+  });
+
+  test("shows empty cells", async ({ page }) => {
+    await expect(page.locator(".tabulator")).toHaveCount(4);
+    await expect(page.getByText("1 results were captured.")).toBeVisible();
+    const cells = page
+      .locator(".tabulator")
+      .last()
+      .locator(".tabulator-row")
+      .nth(1)
+      .locator(".tabulator-cell");
+    await expect(cells.nth(5)).toHaveText(/^\s*$/);
+    expect(await page.locator("body").innerText()).not.toMatch(WRONG);
+  });
+});
+
+test.describe("Pages made from exports with missing values", () => {
+  test.skip(!!process.env.PW_DEV, "needs the build");
+  test.describe.configure({ mode: "serial" });
+
+  let server;
+  let url;
+  test.beforeAll(async () => {
+    server = spawn(
+      process.execPath,
+      ["--import", "./tests/helpers/missing-exports.mjs", "build"],
+      { env: { ...process.env, PORT: "0" } },
+    );
+    url = await new Promise((resolve, reject) => {
+      let output = "";
+      const read = (chunk) => {
+        output += chunk;
+        const port = output.match(/Listening on \S+:(\d+)/)?.[1];
+        if (port) resolve(`http://localhost:${port}`);
+      };
+      server.stdout.on("data", read);
+      server.stderr.on("data", read);
+      server.once("exit", () => reject(new Error(output)));
+    });
+  });
+  test.afterAll(() => server?.kill());
+
+  const open = async (page, path) => {
+    const errors = [];
+    page.on("pageerror", (err) => errors.push(err.message));
+    await page.goto(url + path, { waitUntil: "networkidle" });
+    expect(await page.locator("body").innerText()).not.toMatch(WRONG);
+    expect(errors).toEqual([]);
+  };
+
+  test("Items", async ({ page }) => {
+    await open(page, "/items");
+    await expect(page.locator("tbody tr")).toHaveCount(3);
+    const apple = page.locator("tbody tr", { hasText: "Onyx Apple" });
+    await expect(apple.locator("td").nth(6)).toHaveText("");
+    // without a price, an item is last in both directions
+    for (const dir of ["asc", "desc"]) {
+      await open(page, `/items?sort=p50&dir=${dir}`);
+      await expect(page.locator("tbody tr").last()).toContainText("Onyx Apple");
+    }
+  });
+
+  test("item page", async ({ page }) => {
+    await open(page, "/items/heartstopper");
+    const row = page.locator("tbody tr", { hasText: "2026-12-02" });
+    await expect(row.locator("td").nth(9)).toHaveText("");
+    await page.locator(".js-plotly-plot .main-svg").first().waitFor();
+    const traces = await page
+      .locator(".js-plotly-plot")
+      .evaluate((plot) =>
+        Object.fromEntries(plot.data.map((t) => [t.name, [...t.y]])),
+      );
+    expect(traces.median).toEqual([3e6, 3e6]);
+    expect(traces["min–max"]).toEqual([1e6, 1e6, 5e6, 5e6]);
+    // the number of search results is still known
+    expect(traces.search_results).toHaveLength(3);
+    await open(page, "/items/onyx_apple");
+  });
+
+  test("Home", async ({ page }) => {
+    await open(page, "/");
+    const row = page.locator('[data-item="Onyx Apple"]');
+    await expect(row.locator("td").last()).toHaveText("");
+    await row.hover();
+    await expect(row.locator(".tooltip-content")).toBeVisible();
+    expect(await page.locator("body").innerText()).not.toMatch(WRONG);
+  });
+
+  test("Summary", async ({ page }) => {
+    await open(page, "/summary");
+    await expect(page.locator(".tabulator-row")).toHaveCount(3);
+    const row = page.locator(".tabulator-row", { hasText: "Onyx Apple" });
+    await expect(row.locator('[tabulator-field="p50"]')).toHaveText(/^\s*$/);
+    const errors = [];
+    page.on("pageerror", (err) => errors.push(err.message));
+    await row.locator('[tabulator-field="p50"]').click();
+    await page.getByLabel("Search items").fill("heart");
+    await expect(page.locator(".tabulator-row")).toHaveCount(1);
+    expect(errors).toEqual([]);
+  });
+
+  test("Charts, Recommendation and the sitemap", async ({ page }) => {
+    await open(page, "/charts");
+    await expect(page.locator(".tabulator-row")).toHaveCount(2);
+    await open(page, "/recommendation");
+    const sitemap = await (await page.request.get(`${url}/sitemap.xml`)).text();
+    expect(sitemap).toContain("/items/onyx_apple");
+    expect(sitemap.match(/\/items\//g)).toHaveLength(3);
+  });
+
+  test("Explore", async ({ page }) => {
+    const sql = "SELECT search_item, p50 FROM items ORDER BY n_owled DESC";
+    const hash = Buffer.from(JSON.stringify({ v: 1, sql })).toString("base64");
+    await page.goto(`${url}/explore#q=${hash}`);
+    const row = page.locator("table.table tbody tr", { hasText: "Onyx Apple" });
+    await expect(row).toBeVisible({ timeout: 40_000 });
+    await expect(row.locator("td").nth(1)).toHaveText("");
+  });
+});

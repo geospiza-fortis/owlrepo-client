@@ -1,6 +1,7 @@
 <script>
   import { run } from "svelte/legacy";
 
+  import { summaryBox } from "#lib/missing.js";
   import Plot from "../Plot.svelte";
 
   /**
@@ -18,21 +19,7 @@
     if (!data) {
       return [];
     }
-    let r = data;
-    return [
-      {
-        type: "box",
-        name: r.search_item,
-        q1: [r.p25.toPrecision(2)],
-        median: [r.p50.toPrecision(2)],
-        q3: [r.p75.toPrecision(2)],
-        lowerfence: [r.p0.toPrecision(2)],
-        upperfence: [r.p100.toPrecision(2)],
-        mean: [r.mean.toPrecision(2)],
-        sd: [r.std.toPrecision(2)],
-        orientation: "h",
-      },
-    ];
+    return summaryBox(data);
   }
 
   // we also keep some analytics in this function, since clicking on a row

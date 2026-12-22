@@ -1,5 +1,6 @@
 <script>
   import Plot from "./Plot.svelte";
+  import { isNumber } from "#lib/missing.js";
   import { dropOutliersBy, typicalLimit, validSearches } from "#lib/prices.js";
 
   /**
@@ -25,17 +26,22 @@
     { value: 5, label: "5 (loose)" },
   ];
 
-  function filterItems(data, search_item) {
-    let items = validSearches(data, search_item);
-    return outlierCutoff > 0
-      ? dropOutliersBy(items, (item) => item.p50, outlierCutoff)
-      : items;
-  }
-
-  let totalCount = $derived(validSearches(data, search_item_name).length);
-  let filteredCount = $derived(
-    totalCount - filterItems(data, search_item_name).length,
+  let valid = $derived(validSearches(data, search_item_name));
+  let priced = $derived(valid.filter((item) => isNumber(item.p50)));
+  // searches without a price only count for the search results
+  let shownPriced = $derived(
+    outlierCutoff > 0
+      ? dropOutliersBy(priced, (item) => item.p50, outlierCutoff)
+      : priced,
   );
+  let shown = $derived.by(() => {
+    if (priced.length === valid.length) return shownPriced;
+    const kept = new Set(shownPriced);
+    return valid.filter((item) => kept.has(item) || !isNumber(item.p50));
+  });
+
+  let totalCount = $derived(priced.length);
+  let filteredCount = $derived(priced.length - shownPriced.length);
 
   function secondaryTraces(items) {
     return [
@@ -59,8 +65,8 @@
     ];
   }
 
-  function transformLine(data, search_item) {
-    let items = filterItems(data, search_item);
+  function transformLine() {
+    let items = shownPriced;
     let x = items.map((item) => new Date(item.search_item_timestamp));
     let prices = ["p0", "p25", "p50", "p75", "p100"].map((label) => ({
       x: x,
@@ -69,11 +75,11 @@
       mode: "lines+markers",
       visible: label == "p50" ? true : "legendonly",
     }));
-    return [...prices, ...secondaryTraces(items)];
+    return [...prices, ...secondaryTraces(shown)];
   }
 
-  function transformBand(data, search_item) {
-    let items = filterItems(data, search_item);
+  function transformBand() {
+    let items = shownPriced;
     let x = items.map((item) => new Date(item.search_item_timestamp));
     let xRev = [...x].reverse();
     let bandColor = "rgba(99, 110, 250, {a})";
@@ -112,28 +118,26 @@
         line: { color: bandColor.replace("{a}", "1"), width: 2 },
         name: "median",
       },
-      ...secondaryTraces(items),
+      ...secondaryTraces(shown),
     ];
   }
 
   // Zooming out still shows the prices above this
-  function priceRange(data, search_item) {
+  function priceRange() {
     if (chartMode !== "band" || outlierCutoff === 0) return {};
-    let limit = typicalLimit(filterItems(data, search_item));
+    let limit = typicalLimit(shownPriced);
     return limit === null ? {} : { range: [0, limit] };
   }
 
   let transformFn = $derived(
-    chartMode === "band"
-      ? (d) => transformBand(d, search_item_name)
-      : (d) => transformLine(d, search_item_name),
+    chartMode === "band" ? transformBand : transformLine,
   );
 
   let price_layout = $derived({
     ...(showTitle
       ? {
           title: {
-            text: `${search_item_name} over time`,
+            text: `${search_item_name || "Unknown item"} over time`,
             font: { size: 14 },
           },
         }
@@ -141,7 +145,7 @@
     legend: { orientation: "h" },
     yaxis: {
       title: { text: "price" },
-      ...priceRange(data, search_item_name),
+      ...priceRange(),
     },
     yaxis2: {
       title: { text: "count" },

@@ -24,7 +24,7 @@ interface Listings {
 
 interface Grouped {
   block: Uint8Array<ArrayBuffer>;
-  positions: [name: string, start: number, end: number, count: number][];
+  positions: [name: string | null, start: number, end: number, count: number][];
 }
 
 function groupByItem(body: Buffer): Promise<Grouped> {
@@ -46,6 +46,8 @@ async function refresh(entry: Export): Promise<void> {
   const { block, positions } = await groupByItem(entry.body);
   const counts: Listings["counts"] = [];
   for (const [name, start, end, count] of positions) {
+    // the name could not be read, so there is no page to show it on
+    if (!name) continue;
     counts.push([name, count]);
     // names that only differ in case or punctuation share a page
     const slug = toSlug(name);

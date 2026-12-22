@@ -1,6 +1,8 @@
 import numeral from "numeral";
 
 function formatPrice(value) {
+  // numeral shows a missing value as 0
+  if (value == null || Number.isNaN(value)) return "";
   // http://numeraljs.com/
   if (value < 1e6) {
     return numeral(value).format("0a");

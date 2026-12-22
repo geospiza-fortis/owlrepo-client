@@ -44,7 +44,7 @@
         {#each displayRows as row}
           <tr>
             {#each row as cell}
-              <td>{cell === null || cell === undefined ? "NULL" : cell}</td>
+              <td>{cell ?? ""}</td>
             {/each}
           </tr>
         {/each}

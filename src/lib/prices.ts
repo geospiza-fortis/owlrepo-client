@@ -7,22 +7,23 @@ import {
   mean,
   standardDeviation,
 } from "simple-statistics";
+import { isNumber, type Missing } from "./missing.js";
 
 /** The prices of one owl search, without outliers. */
 export interface PriceSummary {
   search_item: string;
   search_item_timestamp: string;
   search_results: number;
-  sum_bundle: number;
+  sum_bundle: number | null;
   /** the share of the search results that were read */
   percent_complete: number;
-  p0: number;
-  p25: number;
-  p50: number;
-  p75: number;
-  p100: number;
-  mean: number;
-  std: number;
+  p0: number | null;
+  p25: number | null;
+  p50: number | null;
+  p75: number | null;
+  p100: number | null;
+  mean: number | null;
+  std: number | null;
   num_outlier?: number;
   /** the upload that it is from */
   task_id?: string;
@@ -43,6 +44,14 @@ export function calculateModifiedZScore(
   return data.map((item) => Math.abs(item - med) / mad);
 }
 
+/** Drop missing prices, then outliers. */
+export function dropOutliers(
+  prices: (number | Missing)[],
+  cutoff = 3,
+): number[] {
+  return dropOutliersBy(prices.filter(isNumber), (price) => price, cutoff);
+}
+
 /**
  * Drop the items whose value is an outlier, based on the median absolute
  * deviation. This returns all items if there would be none left.
@@ -58,13 +67,16 @@ export function dropOutliersBy<T>(
   return filtered.length > 0 ? filtered : items;
 }
 
-export function dropOutliers(prices: number[], cutoff = 3): number[] {
-  return dropOutliersBy(prices, (price) => price, cutoff);
-}
-
+/** Describe the prices that were read. Without any, only the count has a value. */
 export function generateSummary(
-  prices: number[],
-): { key: string; value: number }[] {
+  values: (number | Missing)[],
+): { key: string; value: number | null }[] {
+  const prices = values.filter(isNumber);
+  if (!prices.length) {
+    return ["count", "min", "p25", "p50", "p75", "max", "mean", "stddev"].map(
+      (key) => ({ key, value: key === "count" ? 0 : null }),
+    );
+  }
   return [
     { key: "count", value: prices.length },
     { key: "min", value: min(prices) },
@@ -95,8 +107,10 @@ export function validSearches<T extends PriceSummary>(
 export function typicalLimit(
   items: Pick<PriceSummary, "p75" | "p100">[],
 ): number | null {
-  if (!items.length) return null;
-  const typical = 1.5 * Math.max(...items.map((item) => item.p75));
-  const highest = Math.max(...items.map((item) => item.p100));
+  const p75 = items.map((item) => item.p75).filter(isNumber);
+  const p100 = items.map((item) => item.p100).filter(isNumber);
+  if (!p75.length || !p100.length) return null;
+  const typical = 1.5 * Math.max(...p75);
+  const highest = Math.max(...p100);
   return highest > typical ? typical : null;
 }
