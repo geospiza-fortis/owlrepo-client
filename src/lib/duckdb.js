@@ -51,6 +51,9 @@ export async function fetchData() {
 
 /**
  * Register the exports as tables in DuckDB.
+ *
+ * @param {any} conn
+ * @param {Uint8Array[]} exports
  */
 export async function loadData(conn, [index, listing]) {
   await db.registerFileBuffer("item_index.json", index);

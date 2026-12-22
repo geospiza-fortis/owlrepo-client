@@ -1,12 +1,15 @@
 <script>
   import { Stretch } from "svelte-loading-spinners";
   import { onMount } from "svelte";
+  import LoadError from "./LoadError.svelte";
+  import { DownloadError } from "$lib/download.js";
   import { PUBLIC_OWLREPO_URL } from "$env/static/public";
 
   let listings = $state([]);
   let is_cached = $state(true);
   let offset = $state(0);
   let max_offset = $state(-1);
+  let failed = $state(false);
   /**
    * @typedef {Object} Props
    * @property {number} [limit]
@@ -31,6 +34,8 @@
       is_cached = false;
       listings = [];
       resp = await fetch(url);
+      // do not keep an error in the cache
+      if (!resp.ok) throw new DownloadError(url, resp.status);
       await cache.put(url, resp);
       resp = await cache.match(url);
     }
@@ -63,7 +68,12 @@
   onMount(async () => {
     // refresh the cache
     await caches.delete("index-cache");
-    await update();
+    try {
+      await update();
+    } catch (err) {
+      console.error(err);
+      failed = true;
+    }
   });
 </script>
 
@@ -121,6 +131,8 @@
     </button>
   {/if}
   Page {Math.ceil(offset / limit) + 1}
+{:else if failed}
+  <LoadError what="The recent uploads" />
 {:else if !is_cached}
   <div id="spinner">
     <Stretch size="60" color="#FF3E00" unit="px" />

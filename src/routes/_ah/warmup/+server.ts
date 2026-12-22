@@ -1,8 +1,9 @@
 import { getListings } from "$lib/server/listings.js";
 import { getPage } from "$lib/server/pages.js";
+import type { RequestHandler } from "./$types";
 
 // App Engine calls this before it sends visitors to a new instance
-export async function GET() {
+export const GET: RequestHandler = async () => {
   await Promise.allSettled([
     getListings(""),
     getPage("home"),
@@ -10,4 +11,4 @@ export async function GET() {
     getPage("charts"),
   ]);
   return new Response("ok");
-}
+};

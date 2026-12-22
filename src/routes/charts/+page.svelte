@@ -2,7 +2,9 @@
   import Table from "$lib/components/Table.svelte";
   import SearchBox from "$lib/components/SearchBox.svelte";
   import PriceQuantityCharts from "$lib/components/PriceQuantityCharts.svelte";
+  import LoadError from "$lib/components/LoadError.svelte";
   import Preload from "$lib/components/Preload.svelte";
+  import { downloadJSON } from "$lib/download.js";
   import { CORE_SCROLLS } from "$lib/scrolls.js";
   import { toSlug } from "$lib/slug.js";
   import Seo from "$lib/components/Seo.svelte";
@@ -15,12 +17,18 @@
   // the history of the core scrolls
   let history = $state.raw([]);
   let itemData = $state.raw([]);
+  let failed = $state(false);
 
   onMount(async () => {
-    const data = await (await fetch(PAGE_URL)).json();
-    history = data.history;
-    itemData = data.items;
-    selected = { name: selected.name, history };
+    try {
+      const data = await downloadJSON(PAGE_URL);
+      history = data.history;
+      itemData = data.items;
+      selected = { name: selected.name, history };
+    } catch (err) {
+      console.error(err);
+      failed = true;
+    }
   });
 
   let table = $state(null);
@@ -31,23 +39,21 @@
     history: [],
   });
   let latest;
-  let selectError = $state("");
+  let selectError = $state(false);
 
   async function select(name) {
     latest = name;
-    selectError = "";
+    selectError = false;
     try {
       let rows = history;
       if (!CORE_SCROLLS.includes(name)) {
-        const resp = await fetch(`/api/v2/items/${toSlug(name)}/history`);
-        if (!resp.ok) throw new Error(`status ${resp.status}`);
-        rows = await resp.json();
+        rows = await downloadJSON(`/api/v2/items/${toSlug(name)}/history`);
       }
       // ignore this if another item was chosen in the meantime
       if (latest === name) selected = { name, history: rows };
     } catch (err) {
       console.error(err);
-      if (latest === name) selectError = `Could not load ${name}.`;
+      if (latest === name) selectError = true;
     }
   }
 
@@ -109,6 +115,10 @@
   months of history
 </label>
 
+{#if failed}
+  <LoadError what="The prices" />
+{/if}
+
 <div class="chart-container">
   {#each chunked_scrolls as row}
     <div class="row">
@@ -131,7 +141,7 @@
 <Table bind:table data={itemData} {options} />
 
 {#if selectError}
-  <div class="alert alert-danger" role="alert">{selectError}</div>
+  <LoadError what="The history of this item" />
 {/if}
 <PriceQuantityCharts data={selected.history} search_item_name={selected.name} />
 

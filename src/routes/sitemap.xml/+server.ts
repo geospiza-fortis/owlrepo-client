@@ -1,3 +1,5 @@
+import type { RequestHandler } from "./$types";
+
 const SITE = "https://owlrepo.com";
 
 const staticRoutes = [
@@ -9,17 +11,18 @@ const staticRoutes = [
   { path: "/about", changefreq: "monthly", priority: "0.3" },
 ];
 
-function toLastmod(timestamp) {
+function toLastmod(timestamp: string | null): string | null {
   if (!timestamp) return null;
   const d = new Date(timestamp);
   if (isNaN(d.getTime())) return null;
   return d.toISOString().split("T")[0];
 }
 
-/** @type {import('./$types').RequestHandler} */
-export async function GET({ fetch }) {
+export const GET: RequestHandler = async ({ fetch }) => {
   const resp = await fetch("/api/v2/items/metadata");
-  const items = resp.ok ? await resp.json() : [];
+  const items: { slug: string; search_item_timestamp: string }[] = resp.ok
+    ? await resp.json()
+    : [];
 
   const urls = staticRoutes
     .map(
@@ -52,4 +55,4 @@ ${urls}
       "Cache-Control": "max-age=3600",
     },
   });
-}
+};

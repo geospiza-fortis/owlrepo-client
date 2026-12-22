@@ -1,6 +1,13 @@
 import { promisify } from "node:util";
 import { gunzip, gzip } from "node:zlib";
 
+/** Gzipped JSON, and until when it can be cached. */
+export interface Entry {
+  body: Uint8Array<ArrayBuffer>;
+  expires: string;
+  lastModified?: string;
+}
+
 const compress = promisify(gzip);
 const decompress = promisify(gunzip);
 
@@ -8,7 +15,10 @@ const decompress = promisify(gunzip);
  * Turn a value into an entry for respond. It expires with the export that it
  * was made from.
  */
-export async function toEntry(value, { expires, lastModified }) {
+export async function toEntry(
+  value: unknown,
+  { expires, lastModified }: Pick<Entry, "expires" | "lastModified">,
+): Promise<Entry> {
   return { body: await compress(JSON.stringify(value)), expires, lastModified };
 }
 
@@ -16,8 +26,11 @@ export async function toEntry(value, { expires, lastModified }) {
  * Respond with the gzipped JSON of an entry, which can be cached until it
  * expires.
  */
-export async function respond(request, { body, expires, lastModified }) {
-  const headers = {
+export async function respond(
+  request: Request,
+  { body, expires, lastModified }: Entry,
+): Promise<Response> {
+  const headers: Record<string, string> = {
     "content-type": "application/json",
     vary: "accept-encoding",
     expires,

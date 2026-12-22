@@ -22,10 +22,11 @@
     { label: "max", field: "p100", align: `text-end ${WIDE}` },
   ];
 
+  /** @param {{ q?: string, page?: number, sort?: string, dir?: string }} [query] */
   function buildHref({ q, page, sort, dir } = {}) {
     const params = new URLSearchParams();
     if (q) params.set("q", q);
-    if (page > 1) params.set("page", page);
+    if (page > 1) params.set("page", String(page));
     if (sort) params.set("sort", sort);
     if (dir) params.set("dir", dir);
     const qs = params.toString();

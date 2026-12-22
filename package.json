@@ -17,6 +17,7 @@
     "start": "node build",
     "tauri": "cross-env TAURI_MODE=true tauri",
     "lint": "oxlint --deny-warnings",
+    "check": "svelte-kit sync && svelte-check --threshold error && tsc -p tsconfig.strict.json",
     "test:e2e": "npx playwright test",
     "test:e2e:ui": "npx playwright test --ui"
   },
@@ -29,6 +30,9 @@
     "@sveltejs/kit": "2.70.4",
     "@sveltejs/vite-plugin-svelte": "7.3.3",
     "@tauri-apps/cli": "^1.0.3",
+    "@types/lodash-es": "4.17.12",
+    "@types/node": "26.6.12",
+    "@types/numeral": "2.0.5",
     "cross-env": "^7.0.3",
     "dotenv": "^17.4.2",
     "mdsvex": "1.2.0",
@@ -36,7 +40,9 @@
     "prettier": "3.8.1",
     "prettier-plugin-svelte": "3.5.0",
     "svelte": "5.62.0",
+    "svelte-check": "4.8.1",
     "svelte-loading-spinners": "^0.1.7",
+    "typescript": "6.0.3",
     "vite": "8.4.4"
   },
   "dependencies": {
@@ -57,7 +63,6 @@
     "moment": "^2.29.1",
     "numeral": "^2.0.6",
     "simple-statistics": "^7.6.0",
-    "tabulator-tables": "^4.9.3",
-    "url": "^0.11.0"
+    "tabulator-tables": "^4.9.3"
   }
 }

@@ -3,6 +3,8 @@
   import ActivityHeatmap from "$lib/components/ActivityHeatmap.svelte";
   import PriceSummary from "$lib/components/PriceSummary/View.svelte";
   import { transform as transformPriceSummary } from "$lib/components/PriceSummary/columns.js";
+  import LoadError from "$lib/components/LoadError.svelte";
+  import { download, downloadJSON } from "$lib/download.js";
   import Preload from "$lib/components/Preload.svelte";
   import Seo from "$lib/components/Seo.svelte";
   import { Stretch } from "svelte-loading-spinners";
@@ -17,16 +19,25 @@
   let heatmap = $state();
   let price_summary = $state();
   let last_modified = $state();
+  let failed = $state({ prices: false, heatmap: false });
 
   onMount(async () => {
     await Promise.all([
-      fetch(PAGE_URL).then(async (resp) => {
-        last_modified = lastModified(resp);
-        price_summary = transformPriceSummary(await resp.json());
-      }),
-      fetch("/api/v2/query/heatmap").then(async (resp) => {
-        heatmap = await resp.json();
-      }),
+      download(PAGE_URL)
+        .then(({ data, response }) => {
+          last_modified = lastModified(response);
+          price_summary = transformPriceSummary(data);
+        })
+        .catch((err) => {
+          console.error(err);
+          failed.prices = true;
+        }),
+      downloadJSON("/api/v2/query/heatmap")
+        .then((data) => (heatmap = data))
+        .catch((err) => {
+          console.error(err);
+          failed.heatmap = true;
+        }),
     ]);
   });
 </script>
@@ -46,7 +57,11 @@
   plot above the table.
 </p>
 
-<PriceSummary itemData={price_summary} {last_modified} />
+{#if failed.prices}
+  <LoadError what="The prices" />
+{:else}
+  <PriceSummary itemData={price_summary} {last_modified} />
+{/if}
 
 <p>
   If you find this site useful, the best way to help is to
@@ -67,6 +82,8 @@
 <h3>Upload Activity</h3>
 {#if heatmap}
   <ActivityHeatmap data={heatmap} max_range={14} />
+{:else if failed.heatmap}
+  <LoadError what="The upload activity" />
 {:else}
   <div style="text-align: center;">
     <Stretch size="60" color="#FF3E00" unit="px" />

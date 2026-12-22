@@ -1,12 +1,18 @@
 import Fuse from "fuse.js";
+import type { IndexedItem } from "$lib/prices.js";
 import { toSlug } from "$lib/slug.js";
+import type { PageServerLoad } from "./$types";
 
 const PAGE_SIZE = 20;
 
-let cache = null;
-let cacheExpires = null;
+type Item = IndexedItem & { slug: string };
 
-async function fetchIndex(fetch) {
+let cache: Item[] | null = null;
+let cacheExpires: string | null = null;
+
+const time = (timestamp: string) => new Date(timestamp || 0).getTime();
+
+async function fetchIndex(fetch: typeof globalThis.fetch): Promise<Item[]> {
   const stale = !cacheExpires || new Date(cacheExpires).getTime() < Date.now();
 
   if (cache && !stale) {
@@ -18,15 +24,14 @@ async function fetchIndex(fetch) {
     return [];
   }
 
-  const items = await resp.json();
+  const items: IndexedItem[] = await resp.json();
   const augmented = items
     .map((item) => ({
       ...item,
       slug: toSlug(item.search_item),
     }))
     .sort(
-      (a, b) =>
-        new Date(b.search_item_timestamp) - new Date(a.search_item_timestamp),
+      (a, b) => time(b.search_item_timestamp) - time(a.search_item_timestamp),
     );
 
   cacheExpires = resp.headers.get("expires");
@@ -35,7 +40,7 @@ async function fetchIndex(fetch) {
   return augmented;
 }
 
-const SORTABLE_FIELDS = new Set([
+const SORTABLE_FIELDS = [
   "search_item_timestamp",
   "search_item",
   "n_owled",
@@ -45,19 +50,20 @@ const SORTABLE_FIELDS = new Set([
   "p50",
   "mean",
   "p100",
-]);
+] as const;
+type SortField = (typeof SORTABLE_FIELDS)[number];
 
-const DEFAULT_SORT = "n_owled";
+const DEFAULT_SORT: SortField = "n_owled";
 const DEFAULT_DIR = "desc";
 
-export async function load({ fetch, url }) {
+export const load: PageServerLoad = async ({ fetch, url }) => {
   const items = await fetchIndex(fetch);
 
   const q = url.searchParams.get("q") || url.searchParams.get("keyword") || "";
   const page = Math.max(1, parseInt(url.searchParams.get("page") || "1", 10));
-  const sort = SORTABLE_FIELDS.has(url.searchParams.get("sort"))
-    ? url.searchParams.get("sort")
-    : DEFAULT_SORT;
+  const sort =
+    SORTABLE_FIELDS.find((field) => field === url.searchParams.get("sort")) ??
+    DEFAULT_SORT;
   const dir = url.searchParams.get("dir") === "asc" ? "asc" : DEFAULT_DIR;
 
   let filtered = items;
@@ -74,15 +80,13 @@ export async function load({ fetch, url }) {
   const hasExplicitSort = url.searchParams.has("sort");
   if (!q || hasExplicitSort) {
     filtered = [...filtered].sort((a, b) => {
-      const av = a[sort];
-      const bv = b[sort];
-      let cmp;
+      let cmp: number;
       if (sort === "search_item_timestamp") {
-        cmp = new Date(av || 0) - new Date(bv || 0);
-      } else if (typeof av === "string") {
-        cmp = av.localeCompare(bv);
+        cmp = time(a[sort]) - time(b[sort]);
+      } else if (sort === "search_item") {
+        cmp = a[sort].localeCompare(b[sort]);
       } else {
-        cmp = (av ?? 0) - (bv ?? 0);
+        cmp = (a[sort] ?? 0) - (b[sort] ?? 0);
       }
       return dir === "asc" ? cmp : -cmp;
     });
@@ -107,4 +111,4 @@ export async function load({ fetch, url }) {
     sort,
     dir,
   };
-}
+};

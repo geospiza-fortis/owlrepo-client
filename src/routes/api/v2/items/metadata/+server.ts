@@ -1,10 +1,16 @@
 import { json } from "@sveltejs/kit";
+import type { IndexedItem } from "$lib/prices.js";
 import { toSlug } from "$lib/slug.js";
+import type { RequestHandler } from "./$types";
 
-let cache = null;
-let cacheExpires = null;
+type Metadata = Pick<IndexedItem, "search_item" | "search_item_timestamp"> & {
+  slug: string;
+};
 
-export async function GET({ fetch }) {
+let cache: Metadata[] | null = null;
+let cacheExpires: string | null = null;
+
+export const GET: RequestHandler = async ({ fetch }) => {
   const stale = !cacheExpires || new Date(cacheExpires).getTime() < Date.now();
 
   if (cache && !stale) {
@@ -19,7 +25,7 @@ export async function GET({ fetch }) {
     );
   }
 
-  const items = await resp.json();
+  const items: IndexedItem[] = await resp.json();
 
   const metadata = items.map((item) => ({
     slug: toSlug(item.search_item),
@@ -31,4 +37,4 @@ export async function GET({ fetch }) {
   cache = metadata;
 
   return json(metadata);
-}
+};

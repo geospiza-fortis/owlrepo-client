@@ -12,7 +12,7 @@
   let {
     columns = [],
     chartConfig = $bindable({ type: "scatter", x: null, y: null, color: null }),
-    visible = true,
+    visible = $bindable(true),
   } = $props();
 
   const chartTypes = ["scatter", "line", "bar", "box", "whisker"];

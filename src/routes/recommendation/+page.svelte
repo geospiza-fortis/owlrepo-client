@@ -2,10 +2,12 @@
   import { lastModified } from "$lib/utils.js";
   import { run } from "svelte/legacy";
 
-  import moment from "moment";
   import { sortBy } from "lodash-es";
   import { onMount } from "svelte";
   import Recommendations from "./Rec.svelte";
+  import LoadError from "$lib/components/LoadError.svelte";
+  import { download } from "$lib/download.js";
+  import { daysSinceUpdate } from "$lib/age.js";
   import Seo from "$lib/components/Seo.svelte";
   import { Stretch } from "svelte-loading-spinners";
   import localforage from "localforage";
@@ -27,6 +29,7 @@
   let threshold_search = $state();
 
   let last_modified = $state();
+  let failed = $state(false);
   let scrolls_predict = $state([]);
   let search_item_index = $state([]);
 
@@ -53,24 +56,27 @@
     threshold_search = (await localforage.getItem("rec-search")) || 8;
 
     const getData = async (route) => {
-      let resp = await fetch(route);
-      let data = await resp.json();
-      last_modified = lastModified(resp);
+      let { data, response } = await download(route);
+      last_modified = lastModified(response);
       return data.map((obj) => ({
         ...obj,
-        days_since_update:
-          moment().diff(moment(obj.search_item_timestamp), "days") || -1,
+        days_since_update: daysSinceUpdate(obj.search_item_timestamp),
       }));
     };
-    scrolls_predict = await getData("/api/v2/query/scrolls_predict");
+    try {
+      scrolls_predict = await getData("/api/v2/query/scrolls_predict");
 
-    // convert front page data for this page
-    search_item_index = (await getData("/api/v2/query/search_item_index")).map(
-      (obj) => ({
+      // convert front page data for this page
+      search_item_index = (
+        await getData("/api/v2/query/search_item_index")
+      ).map((obj) => ({
         ...obj,
         name: obj.search_item,
-      }),
-    );
+      }));
+    } catch (err) {
+      console.error(err);
+      failed = true;
+    }
   });
 </script>
 
@@ -138,6 +144,10 @@
 
 {#if last_modified}
   <p><i>Last updated {last_modified}.</i></p>
+{/if}
+
+{#if failed}
+  <LoadError what="The recommendations" />
 {/if}
 
 {#if data && predData}

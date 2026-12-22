@@ -61,6 +61,7 @@
     // Completes table and column names. The schema is known after the data loads.
     const language = new Compartment();
     const languageSupport = () => {
+      /** @type {Record<string, string[]>} */
       const completion = {};
       for (const [table, cols] of Object.entries(schema)) {
         completion[table] = cols.map((c) => c.name);

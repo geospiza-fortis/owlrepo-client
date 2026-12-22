@@ -2,6 +2,9 @@
   import { page } from "$app/state";
   import { dev } from "$app/environment";
   import Seo from "$lib/components/Seo.svelte";
+
+  // only there during development
+  let stack = $derived(/** @type {any} */ (page.error)?.stack);
 </script>
 
 <Seo
@@ -15,8 +18,8 @@
 
 <p>{page.error.message}</p>
 
-{#if dev && page.error.stack}
-  <pre>{page.error.stack}</pre>
+{#if dev && stack}
+  <pre>{stack}</pre>
 {/if}
 
 <style>

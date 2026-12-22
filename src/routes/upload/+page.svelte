@@ -6,6 +6,7 @@
   import ActivityHeatmap from "$lib/components/ActivityHeatmap.svelte";
   import PublicKey from "$lib/docs/PublicKey.svelte";
   import UploadInstructions from "$lib/docs/UploadInstructions.svx";
+  import { downloadJSON } from "$lib/download.js";
   import Seo from "$lib/components/Seo.svelte";
   import localforage from "localforage";
   import { onMount } from "svelte";
@@ -15,8 +16,8 @@
 
   onMount(async () => {
     uploads = (await localforage.getItem("personal-uploads")) || [];
-    const resp = await fetch("/api/v2/query/heatmap");
-    heatmap = await resp.json();
+    // the page is complete without it
+    heatmap = await downloadJSON("/api/v2/query/heatmap").catch(console.error);
   });
 </script>
 
@@ -41,11 +42,7 @@
   to date.
 </p>
 
-<CollapseInfo
-  component={PublicKey}
-  componentId="publicKey"
-  text="What is a thumbprint?"
-/>
+<CollapseInfo component={PublicKey} text="What is a thumbprint?" />
 
 <TopUploaders />
 
