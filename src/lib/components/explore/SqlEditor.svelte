@@ -13,6 +13,11 @@
   const dispatch = createEventDispatcher();
   let editorElement = $state();
   let view;
+  let updateSchema = $state();
+
+  $effect(() => {
+    if (schema && updateSchema) updateSchema();
+  });
 
   export function setValue(newValue) {
     if (view) {
@@ -32,7 +37,7 @@
         highlightActiveLine,
         highlightSpecialChars,
       },
-      { EditorState },
+      { Compartment, EditorState },
       { sql, SQLDialect },
       { autocompletion },
       { defaultKeymap, history, historyKeymap },
@@ -46,18 +51,22 @@
       import("@codemirror/theme-one-dark"),
     ]);
 
-    // Build schema completion from DuckDB schema
-    const schemaCompletion = {};
-    for (const [table, cols] of Object.entries(schema)) {
-      schemaCompletion[table] = cols.map((c) => c.name);
-    }
-
     const duckDBDialect = SQLDialect.define({
       keywords:
         "select from where group by order limit offset as join left right inner outer on and or not in is null like between union all distinct having count sum avg min max cast create table view insert into values delete update set drop alter index exists if replace with recursive case when then else end asc desc true false",
       types:
         "integer bigint double float real varchar text boolean date timestamp blob hugeint",
     });
+
+    // Completes table and column names. The schema is known after the data loads.
+    const language = new Compartment();
+    const languageSupport = () => {
+      const completion = {};
+      for (const [table, cols] of Object.entries(schema)) {
+        completion[table] = cols.map((c) => c.name);
+      }
+      return sql({ dialect: duckDBDialect, schema: completion });
+    };
 
     const runKeymap = keymap.of([
       {
@@ -91,7 +100,7 @@
           highlightSpecialChars(),
           history(),
           keymap.of([...defaultKeymap, ...historyKeymap]),
-          sql({ dialect: duckDBDialect, schema: schemaCompletion }),
+          language.of(languageSupport()),
           autocompletion(),
           oneDark,
           runKeymap,
@@ -101,6 +110,8 @@
       }),
       parent: editorElement,
     });
+    updateSchema = () =>
+      view.dispatch({ effects: language.reconfigure(languageSupport()) });
   });
 
   onDestroy(() => {

@@ -70,8 +70,7 @@ LIMIT 25`,
     name: "Uploads Over Time",
     sql: `-- Uploads Over Time
 -- Monthly upload volume and coverage
--- ::TIMESTAMP cast needed (stored as
--- VARCHAR), ::VARCHAR for Plotly dates
+-- ::VARCHAR shows the month as text
 SELECT DATE_TRUNC('month',
   search_item_timestamp::TIMESTAMP
 )::VARCHAR AS month,

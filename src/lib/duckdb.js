@@ -26,6 +26,8 @@ export async function getDB() {
     db = new duckdb.AsyncDuckDB(logger, worker);
     await db.instantiate(bundle.mainModule, bundle.pthreadWorker);
     URL.revokeObjectURL(workerUrl);
+    // Decimals would otherwise arrive as integers, without the decimal point
+    await db.open({ query: { castDecimalToDouble: true } });
     return db;
   })();
 
@@ -33,31 +35,34 @@ export async function getDB() {
 }
 
 /**
- * Fetch item index and listing data from existing API endpoints,
- * register as tables in DuckDB.
+ * Fetch the exports as they are, for loadData. This does not need the database,
+ * so both can be downloaded at the same time.
  */
-export async function loadData(conn) {
-  const [indexResp, listingResp] = await Promise.all([
-    fetch("/api/v2/query/search_item_index"),
-    fetch("/api/v2/query/search_item_listing"),
-  ]);
+export async function fetchData() {
+  const names = ["search_item_index", "search_item_listing"];
+  return Promise.all(
+    names.map(async (name) => {
+      const resp = await fetch(`/api/v2/query/${name}`);
+      if (!resp.ok) throw new Error(`Could not load the data (${resp.status})`);
+      return new Uint8Array(await resp.arrayBuffer());
+    }),
+  );
+}
 
-  const indexData = await indexResp.json();
-  const listingData = await listingResp.json();
+/**
+ * Register the exports as tables in DuckDB.
+ */
+export async function loadData(conn, [index, listing]) {
+  await db.registerFileBuffer("item_index.json", index);
+  await db.registerFileBuffer("item_listing.json", listing);
 
-  // Register JSON data as tables
-  await db.registerFileText("item_index.json", JSON.stringify(indexData));
-  await db.registerFileText("item_listing.json", JSON.stringify(listingData));
-
-  await conn.query(`
-    CREATE OR REPLACE TABLE item_index AS
-    SELECT * FROM read_json_auto('item_index.json')
-  `);
-
-  await conn.query(`
-    CREATE OR REPLACE TABLE item_listing AS
-    SELECT * FROM read_json_auto('item_listing.json')
-  `);
+  for (const table of ["item_index", "item_listing"]) {
+    await conn.query(`
+      CREATE OR REPLACE TABLE ${table} AS
+      SELECT * FROM read_json_auto('${table}.json')
+    `);
+    await db.dropFile(`${table}.json`);
+  }
 
   // Convenience views (short aliases)
   await conn.query(`CREATE OR REPLACE VIEW items AS SELECT * FROM item_index`);
@@ -86,20 +91,46 @@ export async function getSchema(conn) {
   return schema;
 }
 
+// Arrow type IDs, see Type in apache-arrow
+const DATE = 8;
+const TIMESTAMP = 10;
+
+function formatValue(value, typeId) {
+  if (value === null || value === undefined) return null;
+  // Arrow returns dates as milliseconds
+  if (typeId === DATE)
+    return new Date(Number(value)).toISOString().slice(0, 10);
+  if (typeId === TIMESTAMP)
+    return new Date(Number(value)).toISOString().slice(0, 19).replace("T", " ");
+  // BigInt values can't be JSON serialized
+  if (typeof value === "bigint") return Number(value);
+  return value;
+}
+
+// Functions that need the ICU extension, such as now() and arithmetic with
+// current_date. DuckDB loads it on first use, but the query that needs it fails,
+// so load it before. It is large, so do not load it for other queries.
+const NEEDS_ICU = /\b(now|today|current_\w+|interval|age|timestamptz|zone)\b/i;
+let icuLoaded = false;
+
+async function loadDateFunctions(conn) {
+  try {
+    await conn.query("INSTALL icu; LOAD icu; SET TimeZone = 'UTC'");
+    icuLoaded = true;
+  } catch (err) {
+    console.error("could not load date functions", err);
+  }
+}
+
 /**
  * Execute a SQL query and return {columns, rows} for display.
  */
 export async function executeQuery(conn, sql) {
+  if (!icuLoaded && NEEDS_ICU.test(sql)) await loadDateFunctions(conn);
   const result = await conn.query(sql);
-  const columns = result.schema.fields.map((f) => f.name);
-  const rows = result.toArray().map((row) => {
-    // Convert Arrow proxy row to plain array of values
-    return columns.map((col) => {
-      const val = row[col];
-      // Handle BigInt values that can't be JSON serialized
-      if (typeof val === "bigint") return Number(val);
-      return val;
-    });
-  });
-  return { columns, rows };
+  const fields = result.schema.fields;
+  const rows = result
+    .toArray()
+    .map((row) => fields.map((f) => formatValue(row[f.name], f.type.typeId)));
+  return { columns: fields.map((f) => f.name), rows };
 }

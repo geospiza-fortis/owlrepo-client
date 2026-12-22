@@ -1,6 +1,12 @@
 <script>
   import { onMount } from "svelte";
-  import { getDB, loadData, getSchema, executeQuery } from "$lib/duckdb.js";
+  import {
+    getDB,
+    fetchData,
+    loadData,
+    getSchema,
+    executeQuery,
+  } from "$lib/duckdb.js";
   import {
     encode,
     decode,
@@ -113,9 +119,9 @@ LIMIT 25`);
 
   onMount(async () => {
     try {
-      const db = await getDB();
+      const [db, data] = await Promise.all([getDB(), fetchData()]);
       conn = await db.connect();
-      await loadData(conn);
+      await loadData(conn, data);
       schema = await getSchema(conn);
       isLoading = false;
 
@@ -137,7 +143,7 @@ LIMIT 25`);
   });
 
   async function runQuery() {
-    if (!conn || !sql.trim()) return;
+    if (isLoading || !sql.trim()) return;
     isRunning = true;
     error = null;
     results = null;
@@ -211,14 +217,7 @@ LIMIT 25`);
     <PromptBuilder {schema} {sql} {results} {error} />
   </div>
 
-  {#if isLoading}
-    <div class="text-center py-5">
-      <div class="spinner-border text-primary" role="status">
-        <span class="visually-hidden">Loading...</span>
-      </div>
-      <p class="mt-2 text-muted">Initializing DuckDB...</p>
-    </div>
-  {:else if loadError}
+  {#if loadError}
     <div class="alert alert-danger">{loadError}</div>
   {:else}
     <div class="row">
@@ -237,12 +236,16 @@ LIMIT 25`);
           <button
             class="btn btn-primary btn-sm"
             onclick={runQuery}
-            disabled={isRunning}
+            disabled={isRunning || isLoading}
           >
             {#if isRunning}
               <span class="spinner-border spinner-border-sm me-1" role="status"
               ></span>
               Running...
+            {:else if isLoading}
+              <span class="spinner-border spinner-border-sm me-1" role="status"
+              ></span>
+              Loading data...
             {:else}
               &#9654; Run (Ctrl+Enter)
             {/if}
