@@ -33,12 +33,13 @@
   /**
    * @typedef {Object} Props
    * @property {boolean} [home]
-   * @property {any} [price_data]
    */
 
   /** @type {Props} */
-  let { home = false, price_data = $bindable([]) } = $props();
-  let filtered_price_data = $state([]);
+  let { home = false } = $props();
+  // raw, since rows never change and tracking each of them takes time
+  let price_data = $state.raw([]);
+  let filtered_price_data = $state.raw([]);
   let uploads = $state([]);
   let uploadsLoaded = $state(false);
 
@@ -78,20 +79,23 @@
         16,
   );
 
-  onMount(async () => {
-    uploads = (await localforage.getItem("personal-uploads")) || [];
-    uploadsLoaded = true;
-    const { index, category } = await (await fetch(PAGE_URL)).json();
-    price_data = transform(index, category);
-  });
-
-  onMount(async () => {
+  async function loadSettings() {
     age = (await localforage.getItem("guide-age")) || 28;
     threshold =
       (await localforage.getItem("guide-threshold")) || DEFAULT_THRESHOLD;
     metric = (await localforage.getItem("guide-metric")) || "p50";
     settingsLoaded = true;
     // TODO: I wish I had some documentation on the schema of these...
+  }
+
+  onMount(async () => {
+    const settings = loadSettings();
+    uploads = (await localforage.getItem("personal-uploads")) || [];
+    uploadsLoaded = true;
+    const { index, category } = await (await fetch(PAGE_URL)).json();
+    // otherwise the prices are shown twice, and move when the filter changes
+    await settings.catch(console.error);
+    price_data = transform(index, category);
   });
 </script>
 
@@ -165,7 +169,7 @@
           filtersOpen,
           () => (filtersOpen = !filtersOpen),
           "guide-filters",
-          `Filters: over ${formatPrice(threshold)}, ${metric_names[metric]}, up to ${age} days`,
+          `Filters: over ${formatPrice(threshold)}, ${metric_names[metric]}, grey after ${age} days`,
         )}
         <div id="guide-filters" class="foldable" class:open={filtersOpen}>
           <div>

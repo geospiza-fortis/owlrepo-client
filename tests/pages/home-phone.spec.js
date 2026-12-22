@@ -26,17 +26,21 @@ test.describe("Home on a phone", () => {
     await page.goto("/", { waitUntil: "networkidle" });
     const button = page.getByRole("button", { name: /^Filters/ });
     await expect(button).toHaveText(
-      "Filters: over 500k, median, up to 28 days",
+      "Filters: over 500k, median, grey after 28 days",
     );
     await button.click();
     const sliders = page.locator('input[type="range"]');
     await sliders.nth(0).fill("7");
     await sliders.nth(1).fill("100000");
     await page.locator("select").selectOption("mean");
-    await expect(button).toHaveText("Filters: over 100k, mean, up to 7 days");
+    await expect(button).toHaveText(
+      "Filters: over 100k, mean, grey after 7 days",
+    );
     await page.waitForTimeout(300);
     await page.reload({ waitUntil: "networkidle" });
-    await expect(button).toHaveText("Filters: over 100k, mean, up to 7 days");
+    await expect(button).toHaveText(
+      "Filters: over 100k, mean, grey after 7 days",
+    );
     await expect(sliders.first()).toBeHidden();
   });
 
@@ -62,4 +66,26 @@ test("Home shows everything on a larger screen", async ({ page }) => {
   await expect(page.getByText("changelog")).toBeVisible();
   await expect(page.getByText("About this site")).toBeHidden();
   await expect(page.getByRole("button", { name: /^Filters/ })).toBeHidden();
+});
+
+test("Home does not jump with a saved price filter", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.addInitScript(() => {
+    window.shift = 0;
+    new PerformanceObserver((list) => {
+      for (const entry of list.getEntries()) window.shift += entry.value;
+    }).observe({ type: "layout-shift", buffered: true });
+  });
+  await page.goto("/");
+  const rows = page.locator(".guide [data-item]");
+  await expect(rows.first()).toBeVisible();
+  const before = await rows.count();
+  await page.getByRole("button", { name: /Filters/ }).click();
+  await page.locator('input[type="range"]').nth(1).fill("50000");
+  await expect.poll(() => rows.count()).toBeGreaterThan(before);
+
+  await page.reload();
+  await expect.poll(() => rows.count()).toBeGreaterThan(before);
+  await page.waitForTimeout(500);
+  expect(await page.evaluate(() => window.shift)).toBeLessThan(0.1);
 });

@@ -6,19 +6,17 @@
   /**
    * @typedef {Object} Props
    * @property {any} row
-   * @property {any} id
    * @property {any} metric
    * @property {number} [age]
    */
 
   /** @type {Props} */
-  let { row, id, metric, age = 28 } = $props();
+  let { row, metric, age = 28 } = $props();
 
   let showTooltip = $state(false);
 </script>
 
 <tr
-  {id}
   data-item={row.search_item}
   onmouseenter={() => (showTooltip = true)}
   onmouseleave={() => (showTooltip = false)}
