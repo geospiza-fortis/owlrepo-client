@@ -26,20 +26,19 @@ function groupByItem(body) {
 async function refresh(entry) {
   const slugs = new Map();
   const { block, positions } = await groupByItem(entry.body);
-  for (const [name, start, end] of positions) {
+  const counts = [];
+  for (const [name, start, end, count] of positions) {
+    counts.push([name, count]);
     // names that only differ in case or punctuation share a page
     const slug = toSlug(name);
     slugs.set(slug, [...(slugs.get(slug) || []), [start, end]]);
   }
-  listings = { block: Buffer.from(block.buffer), slugs };
+  listings = { block: Buffer.from(block.buffer), slugs, counts, source: entry };
   source = entry;
 }
 
-/**
- * Get the listings of an item, or an empty list if there is no such item. While
- * a new export is processed, this returns the listings of the previous one.
- */
-export async function getListings(slug) {
+// While a new export is processed, this returns the listings of the previous one
+async function load() {
   const entry = await getQuery("search_item_listing");
   if (entry.status !== 200) throw new Error(`GCS returned ${entry.status}`);
 
@@ -49,7 +48,22 @@ export async function getListings(slug) {
     pending.catch((err) => console.error("could not refresh listings", err));
   }
   if (!listings) await pending;
-  const { block, slugs } = listings;
+  return listings;
+}
+
+/**
+ * Get the number of listings of each item, and the export that they are from.
+ */
+export async function getCounts() {
+  const { counts, source } = await load();
+  return { counts, source };
+}
+
+/**
+ * Get the listings of an item, or an empty list if there is no such item.
+ */
+export async function getListings(slug) {
+  const { block, slugs } = await load();
   return (slugs.get(slug) || []).flatMap(([start, end]) =>
     JSON.parse(block.toString("utf8", start, end)),
   );

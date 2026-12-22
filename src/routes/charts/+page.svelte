@@ -2,58 +2,61 @@
   import Table from "$lib/components/Table.svelte";
   import SearchBox from "$lib/components/SearchBox.svelte";
   import PriceQuantityCharts from "$lib/components/PriceQuantityCharts.svelte";
+  import Preload from "$lib/components/Preload.svelte";
+  import { CORE_SCROLLS } from "$lib/scrolls.js";
+  import { toSlug } from "$lib/slug.js";
   import Seo from "$lib/components/Seo.svelte";
   import { onMount } from "svelte";
   import { chunk } from "lodash-es";
   import moment from "moment";
 
-  let listingData = $state([]);
+  const PAGE_URL = "/api/v2/pages/charts";
+
+  // the history of the core scrolls
+  let history = $state.raw([]);
+  let itemData = $state.raw([]);
 
   onMount(async () => {
-    const fetchData = async (url) => {
-      let resp = await fetch(url);
-      return await resp.json();
-    };
-    listingData = await fetchData("/api/v2/query/search_item_listing");
+    const data = await (await fetch(PAGE_URL)).json();
+    history = data.history;
+    itemData = data.items;
+    selected = { name: selected.name, history };
   });
-
-  const core_scrolls = [
-    "Dark scroll for Claw for ATT 30%",
-    "Scroll for Gloves for ATT 60%",
-    "Scroll for Overall Armor for DEX 60%",
-    "Dark Scroll for Pet Equip. for HP 30%",
-    "Scroll for Helmet for DEX 60%",
-    "Scroll for Overall Armor for INT 60%",
-  ];
 
   let table = $state(null);
 
-  let search_item_name = $state("Scroll for Gloves for ATT 60%");
-  let initialSort = [{ column: "num_owls", dir: "desc" }];
+  // the item in the chart below the table
+  let selected = $state.raw({
+    name: "Scroll for Gloves for ATT 60%",
+    history: [],
+  });
+  let latest;
+  let selectError = $state("");
 
-  // Get a count of how many time each item appears in the listing so we can
-  // show a small table for sorting the charts.
-  function transform(data) {
-    let counter = {};
-    for (let item of data) {
-      counter[item.search_item] = (counter[item.search_item] || 0) + 1;
+  async function select(name) {
+    latest = name;
+    selectError = "";
+    try {
+      let rows = history;
+      if (!CORE_SCROLLS.includes(name)) {
+        const resp = await fetch(`/api/v2/items/${toSlug(name)}/history`);
+        if (!resp.ok) throw new Error(`status ${resp.status}`);
+        rows = await resp.json();
+      }
+      // ignore this if another item was chosen in the meantime
+      if (latest === name) selected = { name, history: rows };
+    } catch (err) {
+      console.error(err);
+      if (latest === name) selectError = `Could not load ${name}.`;
     }
-    let itemData = [];
-    for (let key in counter) {
-      itemData.push({
-        search_item: key,
-        num_owls: counter[key],
-      });
-    }
-    return itemData;
   }
+
+  let initialSort = [{ column: "num_owls", dir: "desc" }];
 
   const options = {
     pagination: "local",
     paginationSize: 5,
-    rowClick: (e, row) => {
-      search_item_name = row.getData().search_item;
-    },
+    rowClick: (e, row) => select(row.getData().search_item),
     initialSort: initialSort,
     columns: [
       {
@@ -71,8 +74,7 @@
 
   let max_months = moment().diff(moment("2020-04-01"), "months");
   let months = $state(6);
-  let chunked_scrolls = $derived(chunk(core_scrolls, 3));
-  let itemData = $derived(transform(listingData));
+  let chunked_scrolls = $derived(chunk(CORE_SCROLLS, 3));
   let range = $derived(28 * months);
   let core_layout = $derived({
     xaxis: {
@@ -89,6 +91,8 @@
   title="OwlRepo | Charts"
   description="Interactive price and quantity charts for MapleLegends items. Visualize market trends over time."
 />
+
+<Preload href={PAGE_URL} />
 
 <h1>Charts</h1>
 
@@ -111,7 +115,7 @@
       {#each row as col}
         <div class="col-md">
           <PriceQuantityCharts
-            data={listingData}
+            data={history}
             search_item_name={col}
             layout={core_layout}
           />
@@ -126,7 +130,10 @@
 <SearchBox {itemData} {table} keys={["search_item"]} {initialSort} />
 <Table bind:table data={itemData} {options} />
 
-<PriceQuantityCharts data={listingData} {search_item_name} />
+{#if selectError}
+  <div class="alert alert-danger" role="alert">{selectError}</div>
+{/if}
+<PriceQuantityCharts data={selected.history} search_item_name={selected.name} />
 
 <style>
   /* https://stackoverflow.com/a/24895631 */
