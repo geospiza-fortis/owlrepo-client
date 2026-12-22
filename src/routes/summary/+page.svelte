@@ -17,17 +17,18 @@
   let random_listing = $state();
 
   onMount(async () => {
-    const fetchData = async (url) => {
-      let resp = await fetch(url);
-      last_modified = lastModified(resp);
-      return await resp.json();
-    };
+    const fetchData = async (url) => (await fetch(url)).json();
 
-    price_summary = transformPriceSummary(
-      await fetchData("/api/v2/query/search_item_index"),
-    );
-    random_listing = await fetchData("/api/v2/query/random_listing");
-    heatmap = await fetchData("/api/v2/query/heatmap");
+    await Promise.all([
+      fetch("/api/v2/query/search_item_index").then(async (resp) => {
+        last_modified = lastModified(resp);
+        price_summary = transformPriceSummary(await resp.json());
+      }),
+      fetchData("/api/v2/query/random_listing").then(
+        (data) => (random_listing = data),
+      ),
+      fetchData("/api/v2/query/heatmap").then((data) => (heatmap = data)),
+    ]);
   });
 </script>
 

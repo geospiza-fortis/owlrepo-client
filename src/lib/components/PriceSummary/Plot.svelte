@@ -39,15 +39,7 @@
   // after searching indicates that the search needs to be reweighted. This
   // is something that can be done with some real world usage.
   function trackEvent(table, row) {
-    // https://developers.google.com/analytics/devguides/collection/gtagjs/custom-dims-mets
-    // https://support.google.com/analytics/thread/41497070?hl=en
     let first = table.getRows("active")[0].getData();
-    gtag("config", "UA-172155429-1", {
-      custom_map: {
-        dimension1: "list_head",
-        dimension2: "list_position",
-      },
-    });
     let event_data = {
       event_category: "engagement",
       event_label: row.getData().search_item,

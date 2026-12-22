@@ -24,6 +24,7 @@
   import { preventDefault, stopPropagation } from "svelte/legacy";
 
   import { browser } from "$app/environment";
+  import { afterNavigate } from "$app/navigation";
 
   const isTauri = browser && window.__TAURI__;
   const breakpoint = 6 - (isTauri ? 2 : 0);
@@ -35,11 +36,18 @@
   }
 
   let { segment } = $props();
+
+  const isActive = (href) => segment === href || segment.startsWith(`${href}/`);
+
+  afterNavigate(() => {
+    isOpen = false;
+    dropdownOpen = false;
+  });
 </script>
 
 <svelte:window onclick={handleWindowClick} />
 
-<nav class="navbar navbar-expand-md navbar-dark bg-primary">
+<nav class="navbar navbar-expand-md navbar-dark bg-primary px-2">
   {#if !isOpen}
     <a class="navbar-brand d-md-none" href="/">
       <img src="/favicon.png" alt="owl of minerva" />
@@ -72,7 +80,8 @@
           <li class="nav-item">
             <a
               class="nav-link"
-              class:active={!segment ? "" == item.href : segment == item.href}
+              class:active={isActive(item.href)}
+              aria-current={isActive(item.href) ? "page" : undefined}
               href={item.href}
               target={item.href.startsWith("https://") ? "_blank" : ""}
             >
@@ -98,6 +107,7 @@
               <li>
                 <a
                   class="dropdown-item"
+                  class:active={isActive(item.href)}
                   href={item.href}
                   target={item.href.startsWith("https://") ? "_blank" : ""}
                 >
@@ -120,5 +130,9 @@
 <style>
   :global(.nav-link) {
     color: rgba(255, 255, 255, 0.95);
+  }
+  .nav-link.active {
+    font-weight: bold;
+    box-shadow: inset 0 -2px #fff;
   }
 </style>

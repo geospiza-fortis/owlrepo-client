@@ -29,6 +29,7 @@
 <input
   type="text"
   placeholder="Search..."
+  aria-label="Search items"
   id="search-box"
   oninput={(e) => (value = e.target.value)}
 />

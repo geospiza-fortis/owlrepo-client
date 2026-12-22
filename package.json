@@ -17,6 +17,7 @@
     "test:e2e:ui": "npx playwright test --ui"
   },
   "devDependencies": {
+    "@fontsource/lato": "5.3.1",
     "@playwright/test": "^1.40.0",
     "@rollup/plugin-inject": "5.0.5",
     "@rollup/plugin-replace": "6.0.3",

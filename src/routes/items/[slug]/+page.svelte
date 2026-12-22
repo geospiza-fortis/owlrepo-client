@@ -5,6 +5,9 @@
 
   let { data } = $props();
 
+  // columns that do not fit on a phone
+  const WIDE = "d-none d-md-table-cell";
+
   function formatDate(ts) {
     return ts ? ts.slice(0, 10) : "";
   }
@@ -39,34 +42,36 @@
       <tr>
         <th>Date</th>
         <th>Listed</th>
-        <th>Bundle</th>
-        <th>Outliers</th>
-        <th title="The share of search results that were read">Valid</th>
-        <th class="text-end">avg</th>
-        <th class="text-end">std</th>
-        <th class="text-end">min</th>
+        <th class={WIDE}>Bundle</th>
+        <th class={WIDE}>Outliers</th>
+        <th class={WIDE} title="The share of search results that were read"
+          >Valid</th
+        >
+        <th class="text-end {WIDE}">avg</th>
+        <th class="text-end {WIDE}">std</th>
+        <th class="text-end {WIDE}">min</th>
         <th class="text-end">p25</th>
         <th class="text-end">p50</th>
         <th class="text-end">p75</th>
-        <th class="text-end">max</th>
+        <th class="text-end {WIDE}">max</th>
         <th>Listing</th>
       </tr>
     </thead>
     <tbody>
       {#each data.listings as row}
         <tr>
-          <td>{formatDate(row.search_item_timestamp)}</td>
+          <td class="text-nowrap">{formatDate(row.search_item_timestamp)}</td>
           <td>{row.search_results}</td>
-          <td>{row.sum_bundle}</td>
-          <td>{row.num_outlier}</td>
-          <td>{formatPercent(row.percent_complete)}</td>
-          <td class="text-end">{formatPrice(row.mean)}</td>
-          <td class="text-end">{formatPrice(row.std)}</td>
-          <td class="text-end">{formatPrice(row.p0)}</td>
+          <td class={WIDE}>{row.sum_bundle}</td>
+          <td class={WIDE}>{row.num_outlier}</td>
+          <td class={WIDE}>{formatPercent(row.percent_complete)}</td>
+          <td class="text-end {WIDE}">{formatPrice(row.mean)}</td>
+          <td class="text-end {WIDE}">{formatPrice(row.std)}</td>
+          <td class="text-end {WIDE}">{formatPrice(row.p0)}</td>
           <td class="text-end">{formatPrice(row.p25)}</td>
           <td class="text-end">{formatPrice(row.p50)}</td>
           <td class="text-end">{formatPrice(row.p75)}</td>
-          <td class="text-end">{formatPrice(row.p100)}</td>
+          <td class="text-end {WIDE}">{formatPrice(row.p100)}</td>
           <td><a href="/listing/{row.task_id}">view</a></td>
         </tr>
       {/each}

@@ -5,6 +5,12 @@ import { PROJECT_ID } from "$env/static/private";
 
 const compress = promisify(gzip);
 
+// Exports can expire before the next one is written, so do not ask for a new one
+// more often than this
+const RECHECK_MS = 60 * 1000;
+// how long an expired export is still used while a new one is downloaded
+const MAX_STALE_MS = 60 * 60 * 1000;
+
 // The exports are up to 17 MB, so keep them compressed and never parse them.
 const cache = new Map();
 const pending = new Map();
@@ -40,29 +46,39 @@ async function load(name) {
   );
   if (status !== 200) return { status };
 
+  const expires = new Date(headers.expires || 0).getTime() || 0;
   const entry = {
     status,
     body: headers["content-encoding"] === "gzip" ? body : await compress(body),
     expires: headers.expires || "",
     lastModified: headers["last-modified"],
+    freshUntil: Math.max(expires, Date.now() + RECHECK_MS),
   };
   cache.set(name, entry);
   return entry;
 }
 
 /**
- * Get the gzipped JSON of an exported query, from memory until it expires.
+ * Get the gzipped JSON of an exported query, from memory until it expires. After
+ * that, the old one is used while the new one downloads, for up to an hour.
  * Simultaneous requests share a download. Errors are not cached.
  */
 export async function getQuery(name) {
   const entry = cache.get(name);
-  if (entry && new Date(entry.expires).getTime() > Date.now()) return entry;
+  const age = entry ? Date.now() - entry.freshUntil : Infinity;
+  if (age < 0) return entry;
 
   if (!pending.has(name)) {
     pending.set(
       name,
       load(name).finally(() => pending.delete(name)),
     );
+  }
+  if (age < MAX_STALE_MS) {
+    pending
+      .get(name)
+      .catch((err) => console.error(`could not refresh ${name}`, err));
+    return entry;
   }
   return pending.get(name);
 }

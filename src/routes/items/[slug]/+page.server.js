@@ -1,46 +1,23 @@
 import { error } from "@sveltejs/kit";
-import { toSlug } from "$lib/slug.js";
+import { getListings } from "$lib/server/listings.js";
 
-let cache = null;
-let cacheExpires = null;
-
-async function fetchListings(fetch) {
-  const stale = !cacheExpires || new Date(cacheExpires).getTime() < Date.now();
-
-  if (cache && !stale) {
-    return cache;
-  }
-
-  const resp = await fetch("/api/v2/query/search_item_listing");
-  if (!resp.ok) {
-    return [];
-  }
-
-  const data = await resp.json();
-  cacheExpires = resp.headers.get("expires");
-  cache = data;
-
-  return data;
-}
-
-export async function load({ params, fetch }) {
+export async function load({ params }) {
   const { slug } = params;
-  const listings = await fetchListings(fetch);
+  let listings;
+  try {
+    listings = await getListings(slug);
+  } catch (err) {
+    console.error("could not load listings", err);
+    error(502, "The price history is unavailable, please try again later");
+  }
 
-  const filtered = listings
-    .filter((row) => toSlug(row.search_item) === slug)
-    .sort(
-      (a, b) =>
-        new Date(b.search_item_timestamp) - new Date(a.search_item_timestamp),
-    );
-
-  if (filtered.length === 0) {
+  if (listings.length === 0) {
     error(404, `No item found for "${slug}"`);
   }
+  listings.sort(
+    (a, b) =>
+      new Date(b.search_item_timestamp) - new Date(a.search_item_timestamp),
+  );
 
-  return {
-    slug,
-    searchItemName: filtered[0].search_item,
-    listings: filtered,
-  };
+  return { slug, searchItemName: listings[0].search_item, listings };
 }

@@ -6,6 +6,8 @@
   import Navbar from "$lib/components/Navbar.svelte";
 
   // bunch of css import for various modules
+  import "@fontsource/lato/latin-400.css";
+  import "@fontsource/lato/latin-700.css";
   import "./_assets/darkly.bootstrap.css";
   /**
    * @typedef {Object} Props
@@ -69,6 +71,16 @@
   :global(a:hover) {
     color: #1d7097;
     text-decoration: underline;
+  }
+
+  /* the theme uses dark outlines that are hard to see on a dark page */
+  :global(.btn-outline-secondary) {
+    --bs-btn-color: #ced4da;
+    --bs-btn-border-color: #6c757d;
+    --bs-btn-disabled-color: #adb5bd;
+  }
+  :global(.btn-outline-primary) {
+    --bs-btn-color: #8ab4f8;
   }
 
   hr {

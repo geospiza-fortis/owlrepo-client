@@ -1,5 +1,6 @@
 <script>
   import { formatPrice } from "$lib/utils.js";
+  import { goto } from "$app/navigation";
   import { toSlug } from "$lib/slug.js";
   import Plot from "$lib/components/Plot.svelte";
   /**
@@ -21,11 +22,13 @@
   onmouseenter={() => (showTooltip = true)}
   onmouseleave={() => (showTooltip = false)}
   onclick={() => {
-    window.location = `/items/${toSlug(row.search_item)}`;
+    goto(`/items/${toSlug(row.search_item)}`);
   }}
 >
   <td class="category-cell">
-    {row.category.replace("one-handed", "1h").replace("two-handed", "2h")}
+    <a href="/items/{toSlug(row.search_item)}" title={row.search_item}>
+      {row.category.replace("one-handed", "1h").replace("two-handed", "2h")}
+    </a>
     {#if showTooltip}
       <div class="tooltip-overlay">
         <div class="tooltip-content">
@@ -70,11 +73,7 @@
   </td>
   <td>{row.stat}</td>
   <td>
-    <span
-      style="background-color: {row.days_since_update > age
-        ? 'grey'
-        : 'transparent'}"
-    >
+    <span class:old={row.days_since_update > age}>
       {formatPrice(row[metric])}
     </span>
   </td>
@@ -83,6 +82,16 @@
 <style>
   td {
     color: #000;
+  }
+  tr {
+    cursor: pointer;
+  }
+  .category-cell > a {
+    color: inherit;
+  }
+  .old {
+    font-style: italic;
+    opacity: 0.65;
   }
   .category-cell {
     position: relative;

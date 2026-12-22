@@ -32,6 +32,10 @@
   let total = $state(0);
   let error = $state(0);
   let errorMessages = $state([]);
+  let dragging = $state(false);
+
+  // larger uploads have failed before
+  const MAX_FILES = 100;
 
   async function appendToFiles(filelist) {
     error = 0;
@@ -59,6 +63,11 @@
     // https://stackoverflow.com/a/6756680
     window.ondragover = window.ondragenter = (ev) => {
       ev.preventDefault();
+      dragging = true;
+    };
+    // there is no related target if the pointer leaves the window
+    window.ondragleave = (ev) => {
+      if (!ev.relatedTarget) dragging = false;
     };
 
     window.onkeydown = (ev) => {
@@ -74,6 +83,7 @@
     if (!disableExternalUpload) {
       window.ondrop = async (ev) => {
         ev.preventDefault();
+        dragging = false;
         await appendToFiles(ev.dataTransfer.files);
       };
       fileInputEl.onchange = async (ev) => {
@@ -177,6 +187,22 @@
   />
 </form>
 
+{#if !disableExternalUpload}
+  <div class="drop-area" class:dragging>
+    <p class="mb-2">Drop your screenshots here, or</p>
+    <button class="btn btn-primary" onclick={() => fileInputEl.click()}>
+      Browse...
+    </button>
+  </div>
+{/if}
+
+{#if files.length > MAX_FILES}
+  <div class="alert alert-warning" role="alert">
+    You have added {files.length} screenshots. Uploads with more than {MAX_FILES}
+    can fail, so please split them into smaller ones. Keep all pages of an item together.
+  </div>
+{/if}
+
 {#if total > 0}
   {#if progress < total}
     Processing {progress}/{total}
@@ -198,16 +224,6 @@
       </div>
       <div id="upload-button-container" class="container">
         <div class="row">
-          {#if !disableExternalUpload}
-            <div class="col">
-              <button
-                class="btn btn-primary"
-                onclick={() => fileInputEl.click()}
-              >
-                Browse...
-              </button>
-            </div>
-          {/if}
           {#if files.length > 0}
             <div class="col">
               <button
@@ -245,6 +261,17 @@
   img {
     /* border: solid 100px red; */
     margin: 5px;
+  }
+  .drop-area {
+    border: 2px dashed #6c757d;
+    border-radius: 0.5rem;
+    margin-bottom: 1rem;
+    padding: 2rem 1rem;
+    text-align: center;
+  }
+  .dragging {
+    background-color: #333;
+    border-color: #2a9fd6;
   }
   .selected {
     box-shadow: 0px 12px 22px 1px #0066cc;

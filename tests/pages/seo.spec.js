@@ -38,9 +38,10 @@ test.describe("meta tags", () => {
       "content",
       "website",
     );
-    await expect(
-      page.locator('meta[property="og:site_name"]'),
-    ).toHaveAttribute("content", "OwlRepo");
+    await expect(page.locator('meta[property="og:site_name"]')).toHaveAttribute(
+      "content",
+      "OwlRepo",
+    );
 
     // Twitter Card tags
     await expect(page.locator('meta[name="twitter:card"]')).toHaveAttribute(
