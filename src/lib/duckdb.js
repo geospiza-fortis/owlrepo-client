@@ -56,14 +56,6 @@ export async function loadData(conn, [index, listing]) {
   await db.registerFileBuffer("item_index.json", index);
   await db.registerFileBuffer("item_listing.json", listing);
 
-  // DuckDB loads this on first use, but the query that needs it fails. It
-  // provides now() and arithmetic with current_date.
-  try {
-    await conn.query("INSTALL icu; LOAD icu; SET TimeZone = 'UTC'");
-  } catch (err) {
-    console.error("could not load date functions", err);
-  }
-
   for (const table of ["item_index", "item_listing"]) {
     await conn.query(`
       CREATE OR REPLACE TABLE ${table} AS
@@ -115,10 +107,26 @@ function formatValue(value, typeId) {
   return value;
 }
 
+// Functions that need the ICU extension, such as now() and arithmetic with
+// current_date. DuckDB loads it on first use, but the query that needs it fails,
+// so load it before. It is large, so do not load it for other queries.
+const NEEDS_ICU = /\b(now|today|current_\w+|interval|age|timestamptz|zone)\b/i;
+let icuLoaded = false;
+
+async function loadDateFunctions(conn) {
+  try {
+    await conn.query("INSTALL icu; LOAD icu; SET TimeZone = 'UTC'");
+    icuLoaded = true;
+  } catch (err) {
+    console.error("could not load date functions", err);
+  }
+}
+
 /**
  * Execute a SQL query and return {columns, rows} for display.
  */
 export async function executeQuery(conn, sql) {
+  if (!icuLoaded && NEEDS_ICU.test(sql)) await loadDateFunctions(conn);
   const result = await conn.query(sql);
   const fields = result.schema.fields;
   const rows = result
