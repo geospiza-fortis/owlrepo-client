@@ -6,6 +6,10 @@ build_env_variables:
   PROJECT_ID: "owlrepo-nonprod"
   PUBLIC_OWLREPO_URL: "https://api-v1-3s5yebp5cq-uc.a.run.app"
 
+env_variables:
+  # Keeps memory from growing with each hourly refresh. Instances have 384 MB.
+  MALLOC_ARENA_MAX: "1"
+
 automatic_scaling:
   max_instances: 3
   min_instances: 0
@@ -13,7 +17,13 @@ automatic_scaling:
   target_throughput_utilization: 0.9
   max_concurrent_requests: 80
 
+inbound_services:
+  - warmup
+
 handlers:
+  # App Engine calls this over HTTP, so do not redirect it
+  - url: /_ah/warmup
+    script: auto
   - url: /.*
     script: auto
     secure: always
