@@ -1,10 +1,12 @@
 <script>
   import { page } from "$app/state";
-  import { dev } from "$app/environment";
-  import Seo from "$lib/components/Seo.svelte";
+  import { dev } from "$app/env";
+  import Seo from "#lib/components/Seo.svelte";
 
   // only there during development
-  let stack = $derived(/** @type {any} */ (page.error)?.stack);
+  let stack = $derived(
+    page.error && "stack" in page.error ? page.error.stack : undefined,
+  );
 </script>
 
 <Seo

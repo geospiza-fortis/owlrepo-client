@@ -1,14 +1,14 @@
 <script>
-  import { lastModified } from "$lib/utils.js";
+  import { lastModified } from "#lib/utils.js";
   import { run } from "svelte/legacy";
 
   import { sortBy } from "lodash-es";
   import { onMount } from "svelte";
   import Recommendations from "./Rec.svelte";
-  import LoadError from "$lib/components/LoadError.svelte";
-  import { download } from "$lib/download.js";
-  import { daysSinceUpdate } from "$lib/age.js";
-  import Seo from "$lib/components/Seo.svelte";
+  import LoadError from "#lib/components/LoadError.svelte";
+  import { download } from "#lib/download.js";
+  import { daysSinceUpdate } from "#lib/age.js";
+  import Seo from "#lib/components/Seo.svelte";
   import { Stretch } from "svelte-loading-spinners";
   import localforage from "localforage";
 

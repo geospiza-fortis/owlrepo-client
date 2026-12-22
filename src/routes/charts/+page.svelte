@@ -1,13 +1,13 @@
 <script>
-  import Table from "$lib/components/Table.svelte";
-  import SearchBox from "$lib/components/SearchBox.svelte";
-  import PriceQuantityCharts from "$lib/components/PriceQuantityCharts.svelte";
-  import LoadError from "$lib/components/LoadError.svelte";
-  import Preload from "$lib/components/Preload.svelte";
-  import { downloadJSON } from "$lib/download.js";
-  import { CORE_SCROLLS } from "$lib/scrolls.js";
-  import { toSlug } from "$lib/slug.js";
-  import Seo from "$lib/components/Seo.svelte";
+  import Table from "#lib/components/Table.svelte";
+  import SearchBox from "#lib/components/SearchBox.svelte";
+  import PriceQuantityCharts from "#lib/components/PriceQuantityCharts.svelte";
+  import LoadError from "#lib/components/LoadError.svelte";
+  import Preload from "#lib/components/Preload.svelte";
+  import { downloadJSON } from "#lib/download.js";
+  import { CORE_SCROLLS } from "#lib/scrolls.js";
+  import { toSlug } from "#lib/slug.js";
+  import Seo from "#lib/components/Seo.svelte";
   import { onMount } from "svelte";
   import { chunk } from "lodash-es";
   import moment from "moment";

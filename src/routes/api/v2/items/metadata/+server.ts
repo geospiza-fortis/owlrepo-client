@@ -1,6 +1,5 @@
-import { json } from "@sveltejs/kit";
-import type { IndexedItem } from "$lib/prices.js";
-import { toSlug } from "$lib/slug.js";
+import type { IndexedItem } from "#lib/prices.js";
+import { toSlug } from "#lib/slug.js";
 import type { RequestHandler } from "./$types";
 
 type Metadata = Pick<IndexedItem, "search_item" | "search_item_timestamp"> & {
@@ -14,12 +13,12 @@ export const GET: RequestHandler = async ({ fetch }) => {
   const stale = !cacheExpires || new Date(cacheExpires).getTime() < Date.now();
 
   if (cache && !stale) {
-    return json(cache);
+    return Response.json(cache);
   }
 
   const resp = await fetch("/api/v2/query/search_item_index");
   if (!resp.ok) {
-    return json(
+    return Response.json(
       { error: `GCS returned ${resp.status}` },
       { status: resp.status },
     );
@@ -36,5 +35,5 @@ export const GET: RequestHandler = async ({ fetch }) => {
   cacheExpires = resp.headers.get("expires");
   cache = metadata;
 
-  return json(metadata);
+  return Response.json(metadata);
 };

@@ -1,7 +1,7 @@
 <script>
   import { goto } from "$app/navigation";
-  import { formatPrice } from "$lib/utils.js";
-  import Seo from "$lib/components/Seo.svelte";
+  import { formatPrice } from "#lib/utils.js";
+  import Seo from "#lib/components/Seo.svelte";
 
   let { data } = $props();
 
@@ -35,8 +35,10 @@
 
   function handleSearch() {
     clearTimeout(debounceTimer);
-    debounceTimer = setTimeout(() => {
-      goto(buildHref({ q: searchInput }), { keepFocus: true });
+    debounceTimer = setTimeout(async () => {
+      // keep typing in the search box, but show the first results
+      await goto(buildHref({ q: searchInput }), { reset: false });
+      scrollTo(0, 0);
     }, 300);
   }
 

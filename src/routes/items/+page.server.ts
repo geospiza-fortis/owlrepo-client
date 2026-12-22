@@ -1,6 +1,6 @@
 import Fuse from "fuse.js";
-import type { IndexedItem } from "$lib/prices.js";
-import { toSlug } from "$lib/slug.js";
+import type { IndexedItem } from "#lib/prices.js";
+import { toSlug } from "#lib/slug.js";
 import type { PageServerLoad } from "./$types";
 
 const PAGE_SIZE = 20;

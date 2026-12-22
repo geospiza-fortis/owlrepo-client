@@ -1,5 +1,5 @@
-import { getListings } from "$lib/server/listings.js";
-import { getPage } from "$lib/server/pages.js";
+import { getListings } from "#lib/server/listings.js";
+import { getPage } from "#lib/server/pages.js";
 import type { RequestHandler } from "./$types";
 
 // App Engine calls this before it sends visitors to a new instance

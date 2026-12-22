@@ -4,11 +4,5 @@
     "checkJs": false,
     "strict": true
   },
-  "include": [
-    ".svelte-kit/ambient.d.ts",
-    ".svelte-kit/env.d.ts",
-    ".svelte-kit/non-ambient.d.ts",
-    ".svelte-kit/types/**/$types.d.ts",
-    "src/**/*.ts"
-  ]
+  "include": ["src/**/*.ts"]
 }

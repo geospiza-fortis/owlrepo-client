@@ -6,19 +6,19 @@
     loadData,
     getSchema,
     executeQuery,
-  } from "$lib/duckdb.js";
+  } from "#lib/duckdb.js";
   import {
     encode,
     decode,
     buildShareUrl,
-  } from "$lib/components/explore/share.js";
-  import Plot from "$lib/components/Plot.svelte";
-  import SqlEditor from "$lib/components/explore/SqlEditor.svelte";
-  import ResultsTable from "$lib/components/explore/ResultsTable.svelte";
-  import ChartConfigurator from "$lib/components/explore/ChartConfigurator.svelte";
-  import TemplateQueries from "$lib/components/explore/TemplateQueries.svelte";
-  import SchemaPanel from "$lib/components/explore/SchemaPanel.svelte";
-  import PromptBuilder from "$lib/components/explore/PromptBuilder.svelte";
+  } from "#lib/components/explore/share.js";
+  import Plot from "#lib/components/Plot.svelte";
+  import SqlEditor from "#lib/components/explore/SqlEditor.svelte";
+  import ResultsTable from "#lib/components/explore/ResultsTable.svelte";
+  import ChartConfigurator from "#lib/components/explore/ChartConfigurator.svelte";
+  import TemplateQueries from "#lib/components/explore/TemplateQueries.svelte";
+  import SchemaPanel from "#lib/components/explore/SchemaPanel.svelte";
+  import PromptBuilder from "#lib/components/explore/PromptBuilder.svelte";
 
   let sql = $state(`SELECT search_item, mean, p50, search_results
 FROM items

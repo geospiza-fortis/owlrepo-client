@@ -1,8 +1,8 @@
 <script>
   import { preventDefault } from "svelte/legacy";
 
-  import { signMessage, verifyMessage } from "$lib/token.js";
-  import Seo from "$lib/components/Seo.svelte";
+  import { signMessage, verifyMessage } from "#lib/token.js";
+  import Seo from "#lib/components/Seo.svelte";
 
   let plaintext = $state();
   let ciphertext = $state();

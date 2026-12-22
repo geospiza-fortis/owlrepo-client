@@ -2,8 +2,8 @@
   import { onMount } from "svelte";
   import LoadError from "./LoadError.svelte";
   import Table from "./Table.svelte";
-  import { downloadJSON } from "$lib/download.js";
-  import { getThumbprint } from "$lib/token.js";
+  import { downloadJSON } from "#lib/download.js";
+  import { getThumbprint } from "#lib/token.js";
   import { Stretch } from "svelte-loading-spinners";
 
   // from the guide colors

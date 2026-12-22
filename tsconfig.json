@@ -1,19 +1,12 @@
 {
-  "extends": "./.svelte-kit/tsconfig.json",
+  "extends": "$app/tsconfig",
   "compilerOptions": {
-    "allowJs": true,
-    "checkJs": true,
     "strict": false,
-    "skipLibCheck": true,
-    "resolveJsonModule": true,
-    "esModuleInterop": true,
-    "types": ["node", "vite/client", "mdsvex/globals"]
+    "types": ["$app/types", "node", "vite/client", "mdsvex/globals"],
+    "checkJs": true,
+    "allowJs": true
   },
   "include": [
-    ".svelte-kit/ambient.d.ts",
-    ".svelte-kit/env.d.ts",
-    ".svelte-kit/non-ambient.d.ts",
-    ".svelte-kit/types/**/$types.d.ts",
     "vite.config.js",
     "src/**/*.js",
     "src/**/*.ts",

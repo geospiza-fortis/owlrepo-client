@@ -1,7 +1,7 @@
 import { pickBy } from "lodash-es";
-import { percentFormatter, shortFormatter } from "$lib/utils.js";
-import { daysSinceUpdate } from "$lib/age.js";
-import { toSlug } from "$lib/slug.js";
+import { percentFormatter, shortFormatter } from "#lib/utils.js";
+import { daysSinceUpdate } from "#lib/age.js";
+import { toSlug } from "#lib/slug.js";
 
 const columns = [
   {

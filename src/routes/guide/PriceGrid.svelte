@@ -1,7 +1,7 @@
 <script>
   import { sortBy } from "lodash-es";
   import { untrack } from "svelte";
-  import { fitColumns } from "$lib/columns.js";
+  import { fitColumns } from "#lib/columns.js";
   import CardRow from "./CardRow.svelte";
   import { CATEGORIES, getBackgroundColor } from "./index.js";
 

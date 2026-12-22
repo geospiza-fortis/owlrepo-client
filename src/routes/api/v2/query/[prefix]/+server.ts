@@ -1,6 +1,5 @@
-import { json } from "@sveltejs/kit";
-import { getQuery, isExport } from "$lib/server/queries.js";
-import { respond } from "$lib/server/respond.js";
+import { getQuery, isExport } from "#lib/server/queries.js";
+import { respond } from "#lib/server/respond.js";
 import type { RequestHandler } from "./$types";
 
 export const GET: RequestHandler = async ({ params, request }) => {
@@ -9,10 +8,10 @@ export const GET: RequestHandler = async ({ params, request }) => {
     result = await getQuery(params.prefix);
   } catch (err) {
     console.error(`could not load ${params.prefix}`, err);
-    return json({ error: "GCS is unavailable" }, { status: 502 });
+    return Response.json({ error: "GCS is unavailable" }, { status: 502 });
   }
   if (!isExport(result)) {
-    return json(
+    return Response.json(
       { error: `GCS returned ${result.status}` },
       { status: result.status },
     );

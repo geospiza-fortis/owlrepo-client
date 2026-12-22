@@ -1,5 +1,5 @@
 <script>
-  import { page } from "$app/stores";
+  import { page } from "$app/state";
 
   /**
    * @typedef {Object} Props
@@ -24,8 +24,7 @@
   } = $props();
 
   const BASE_URL = "https://owlrepo.com";
-
-  let canonical = $derived(`${BASE_URL}${canonicalPath ?? $page.url.pathname}`);
+  let canonical = $derived(`${BASE_URL}${canonicalPath ?? page.url.pathname}`);
   let ogImageUrl = $derived(
     ogImage.startsWith("http") ? ogImage : `${BASE_URL}${ogImage}`,
   );

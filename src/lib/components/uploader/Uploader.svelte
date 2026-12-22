@@ -1,11 +1,11 @@
 <script>
   import { onMount } from "svelte";
   import LastUpload, { refreshLastUpload } from "./LastUpload.svelte";
-  import { cropImage, dataURItoBlob, readDataAsync } from "$lib/image.js";
+  import { cropImage, dataURItoBlob, readDataAsync } from "#lib/image.js";
   import moment from "moment";
-  import { requestUploadToken } from "$lib/token.js";
+  import { requestUploadToken } from "#lib/token.js";
   import { parseFile, updatePersonalUploads } from "./uploader.js";
-  import { PUBLIC_OWLREPO_URL } from "$env/static/public";
+  import { PUBLIC_OWLREPO_URL } from "$app/env/public";
 
   /**
    * @typedef {Object} Props

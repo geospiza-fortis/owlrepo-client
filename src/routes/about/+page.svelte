@@ -1,11 +1,11 @@
 <script>
-  import FrontMatter from "$lib/docs/FrontMatter.svx";
-  import PriceQuantityCharts from "$lib/components/PriceQuantityCharts.svelte";
-  import IndexDescription from "$lib/docs/IndexDescription.svx";
-  import References from "$lib/docs/References.svx";
-  import LoadError from "$lib/components/LoadError.svelte";
-  import { downloadJSON } from "$lib/download.js";
-  import Seo from "$lib/components/Seo.svelte";
+  import FrontMatter from "#lib/docs/FrontMatter.svx";
+  import PriceQuantityCharts from "#lib/components/PriceQuantityCharts.svelte";
+  import IndexDescription from "#lib/docs/IndexDescription.svx";
+  import References from "#lib/docs/References.svx";
+  import LoadError from "#lib/components/LoadError.svelte";
+  import { downloadJSON } from "#lib/download.js";
+  import Seo from "#lib/components/Seo.svelte";
   import { Stretch } from "svelte-loading-spinners";
   import { onMount } from "svelte";
 

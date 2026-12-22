@@ -1,8 +1,8 @@
 <script>
-  import { dropOutliers, generateSummary } from "$lib/prices.js";
+  import { dropOutliers, generateSummary } from "#lib/prices.js";
   import { summaryColumns } from "./columns.js";
-  import Table from "$lib/components/Table.svelte";
-  import Plot from "$lib/components/Plot.svelte";
+  import Table from "#lib/components/Table.svelte";
+  import Plot from "#lib/components/Plot.svelte";
 
   /**
    * @typedef {Object} Props

@@ -27,8 +27,8 @@
     "@playwright/test": "^1.40.0",
     "@rollup/plugin-inject": "5.0.5",
     "@rollup/plugin-replace": "6.0.3",
-    "@sveltejs/adapter-node": "5.5.8",
-    "@sveltejs/kit": "2.70.4",
+    "@sveltejs/adapter-node": "6.0.7",
+    "@sveltejs/kit": "3.5.3",
     "@sveltejs/vite-plugin-svelte": "7.3.3",
     "@tauri-apps/cli": "^1.0.3",
     "@types/lodash-es": "4.17.12",
@@ -65,5 +65,9 @@
     "numeral": "^2.0.6",
     "simple-statistics": "^7.6.0",
     "tabulator-tables": "^4.9.3"
+  },
+  "imports": {
+    "#lib": "./src/lib/index.js",
+    "#lib/*": "./src/lib/*"
   }
 }

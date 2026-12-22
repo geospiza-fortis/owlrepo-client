@@ -1,10 +1,9 @@
-import { json } from "@sveltejs/kit";
-import { PROJECT_ID, TAURI_MODE } from "$env/static/private";
-import { PUBLIC_OWLREPO_URL } from "$env/static/public";
+import { PROJECT_ID, TAURI_MODE } from "$app/env/private";
+import { PUBLIC_OWLREPO_URL } from "$app/env/public";
 import type { RequestHandler } from "./$types";
 
 export const GET: RequestHandler = async () => {
-  return json({
+  return Response.json({
     status: "ok",
     mode: import.meta.env.MODE,
     project_id: PROJECT_ID,

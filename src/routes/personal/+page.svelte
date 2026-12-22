@@ -1,9 +1,9 @@
 <script>
   import { onMount } from "svelte";
   import localforage from "localforage";
-  import Table from "$lib/components/Table.svelte";
-  import PublicKey from "$lib/docs/PublicKey.svelte";
-  import Seo from "$lib/components/Seo.svelte";
+  import Table from "#lib/components/Table.svelte";
+  import PublicKey from "#lib/docs/PublicKey.svelte";
+  import Seo from "#lib/components/Seo.svelte";
   import { uploadColumns, curationColumns } from "./columns.js";
 
   let uploads = $state([]);

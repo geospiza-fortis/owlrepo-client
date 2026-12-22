@@ -2,8 +2,8 @@
   import { Stretch } from "svelte-loading-spinners";
   import { onMount } from "svelte";
   import LoadError from "./LoadError.svelte";
-  import { DownloadError } from "$lib/download.js";
-  import { PUBLIC_OWLREPO_URL } from "$env/static/public";
+  import { DownloadError } from "#lib/download.js";
+  import { PUBLIC_OWLREPO_URL } from "$app/env/public";
 
   let listings = $state([]);
   let is_cached = $state(true);
