@@ -79,20 +79,23 @@
         16,
   );
 
-  onMount(async () => {
-    uploads = (await localforage.getItem("personal-uploads")) || [];
-    uploadsLoaded = true;
-    const { index, category } = await (await fetch(PAGE_URL)).json();
-    price_data = transform(index, category);
-  });
-
-  onMount(async () => {
+  async function loadSettings() {
     age = (await localforage.getItem("guide-age")) || 28;
     threshold =
       (await localforage.getItem("guide-threshold")) || DEFAULT_THRESHOLD;
     metric = (await localforage.getItem("guide-metric")) || "p50";
     settingsLoaded = true;
     // TODO: I wish I had some documentation on the schema of these...
+  }
+
+  onMount(async () => {
+    const settings = loadSettings();
+    uploads = (await localforage.getItem("personal-uploads")) || [];
+    uploadsLoaded = true;
+    const { index, category } = await (await fetch(PAGE_URL)).json();
+    // otherwise the prices are shown twice, and move when the filter changes
+    await settings.catch(console.error);
+    price_data = transform(index, category);
   });
 </script>
 

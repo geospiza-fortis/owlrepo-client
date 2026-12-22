@@ -67,3 +67,25 @@ test("Home shows everything on a larger screen", async ({ page }) => {
   await expect(page.getByText("About this site")).toBeHidden();
   await expect(page.getByRole("button", { name: /^Filters/ })).toBeHidden();
 });
+
+test("Home does not jump with a saved price filter", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.addInitScript(() => {
+    window.shift = 0;
+    new PerformanceObserver((list) => {
+      for (const entry of list.getEntries()) window.shift += entry.value;
+    }).observe({ type: "layout-shift", buffered: true });
+  });
+  await page.goto("/");
+  const rows = page.locator(".guide [data-item]");
+  await expect(rows.first()).toBeVisible();
+  const before = await rows.count();
+  await page.getByRole("button", { name: /Filters/ }).click();
+  await page.locator('input[type="range"]').nth(1).fill("50000");
+  await expect.poll(() => rows.count()).toBeGreaterThan(before);
+
+  await page.reload();
+  await expect.poll(() => rows.count()).toBeGreaterThan(before);
+  await page.waitForTimeout(500);
+  expect(await page.evaluate(() => window.shift)).toBeLessThan(0.1);
+});
