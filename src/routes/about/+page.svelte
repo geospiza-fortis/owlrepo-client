@@ -3,19 +3,22 @@
   import PriceQuantityCharts from "$lib/components/PriceQuantityCharts.svelte";
   import IndexDescription from "$lib/docs/IndexDescription.svx";
   import References from "$lib/docs/References.svx";
+  import LoadError from "$lib/components/LoadError.svelte";
+  import { downloadJSON } from "$lib/download.js";
   import Seo from "$lib/components/Seo.svelte";
   import { Stretch } from "svelte-loading-spinners";
   import { onMount } from "svelte";
 
   let random_listing = $state();
+  let failed = $state(false);
 
   onMount(async () => {
-    const fetchData = async (url) => {
-      let resp = await fetch(url);
-      return await resp.json();
-    };
-
-    random_listing = await fetchData("/api/v2/query/random_listing");
+    try {
+      random_listing = await downloadJSON("/api/v2/query/random_listing");
+    } catch (err) {
+      console.error(err);
+      failed = true;
+    }
   });
 </script>
 
@@ -41,6 +44,8 @@
     data={random_listing}
     search_item_name={random_listing[0].search_item}
   />
+{:else if failed}
+  <LoadError what="The example" />
 {:else}
   <div style="text-align: center;">
     <Stretch size="60" color="#FF3E00" unit="px" />

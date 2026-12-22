@@ -13,6 +13,7 @@
 
   let { itemData, last_modified } = $props();
 
+  /** @type {{ paginationSize?: number }} */
   let settings = $state({});
   const initialSort = [{ column: "search_item_timestamp", dir: "desc" }];
 

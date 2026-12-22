@@ -1,6 +1,6 @@
-import moment from "moment";
 import { pickBy } from "lodash-es";
 import { percentFormatter, shortFormatter } from "$lib/utils.js";
+import { daysSinceUpdate } from "$lib/age.js";
 import { toSlug } from "$lib/slug.js";
 
 const columns = [
@@ -95,8 +95,7 @@ function transform(data) {
   const fields = ["p0", "p75", "p100", ...columns.map((row) => row.field)];
   return data.map((obj) => ({
     ...pickBy(obj, (_, key) => fields.includes(key)),
-    days_since_update:
-      moment().diff(moment(obj.search_item_timestamp), "days") || -1,
+    days_since_update: daysSinceUpdate(obj.search_item_timestamp),
   }));
 }
 

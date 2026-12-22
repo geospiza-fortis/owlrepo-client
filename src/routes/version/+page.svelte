@@ -1,13 +1,13 @@
 <script>
   import { run } from "svelte/legacy";
 
+  import { downloadJSON } from "$lib/download.js";
   import Table from "$lib/components/Table.svelte";
   import { browser } from "$app/environment";
   let status_data = $state(null);
   run(() => {
     browser &&
-      fetch("/api/v2/status")
-        .then((resp) => resp.json())
+      downloadJSON("/api/v2/status")
         .then((data) => {
           status_data = Object.entries(data).map(([key, value]) => {
             return {
@@ -15,7 +15,8 @@
               value: value,
             };
           });
-        });
+        })
+        .catch(console.error);
   });
 </script>
 

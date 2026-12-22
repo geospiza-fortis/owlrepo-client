@@ -1,8 +1,9 @@
 import { json } from "@sveltejs/kit";
 import { PROJECT_ID, TAURI_MODE } from "$env/static/private";
 import { PUBLIC_OWLREPO_URL } from "$env/static/public";
+import type { RequestHandler } from "./$types";
 
-export async function GET() {
+export const GET: RequestHandler = async () => {
   return json({
     status: "ok",
     mode: import.meta.env.MODE,
@@ -18,4 +19,4 @@ export async function GET() {
         }
       : {}),
   });
-}
+};

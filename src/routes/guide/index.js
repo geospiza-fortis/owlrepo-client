@@ -1,4 +1,4 @@
-import moment from "moment";
+import { daysSinceUpdate } from "$lib/age.js";
 
 const CATEGORIES = [
   "10",
@@ -143,8 +143,7 @@ function transform(index, category) {
     .map((row) => ({
       ...category_data[row.search_item],
       ...row,
-      days_since_update:
-        moment().diff(moment(row.search_item_timestamp), "days") || -1,
+      days_since_update: daysSinceUpdate(row.search_item_timestamp),
     }));
 
   return price_data;

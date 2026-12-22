@@ -6,11 +6,14 @@
 
   import Table from "$lib/components/Table.svelte";
   import SummaryView from "../SummaryView.svelte";
+  import LoadError from "$lib/components/LoadError.svelte";
+  import { downloadJSON } from "$lib/download.js";
   import Seo from "$lib/components/Seo.svelte";
 
   let task_id = $derived($page.params.task_id);
   let flattened = $state(null);
   let status = $state(null);
+  let failed = $state(false);
   let initialFilterItem = $state(null);
 
   let table = $state(null);
@@ -30,13 +33,16 @@
 
   onMount(async () => {
     const url = `/api/v2/data/${task_id}/slim.json`;
-    const resp = await fetch(url);
-
-    status = resp.status;
-    if (status == 404) {
+    try {
+      flattened = flatten(await downloadJSON(url));
+    } catch (err) {
+      status = err.status;
+      if (status !== 404) {
+        console.error(err);
+        failed = true;
+      }
       return;
     }
-    flattened = flatten(await resp.json());
     initialFilterItem = flattened?.at(0)?.item;
   });
 </script>
@@ -59,11 +65,13 @@
 </p>
 
 {#if flattened}
-  <SummaryView {flattened} {cutoff} />
+  <SummaryView {flattened} />
   <h2>Results</h2>
   <button class="btn btn-info" onclick={table.copyToClipboard("active", true)}>
     Copy to Clipboard
   </button>
+{:else if failed}
+  <LoadError what="The results" />
 {:else if status == 404}
   Data for {task_id} is not ready yet. Results may take up to 10 minutes to appear.
 {:else}

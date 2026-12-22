@@ -46,7 +46,7 @@
           id="signed-message"
           rows="3"
           bind:this={signedArea}
-          value={JSON.stringify(data, 2)}
+          value={JSON.stringify(data)}
         ></textarea>
       </div>
       <button

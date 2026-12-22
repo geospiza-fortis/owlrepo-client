@@ -81,7 +81,7 @@
   placeholder="Search..."
   aria-label="Search items"
   id="search-box"
-  oninput={(e) => updateTable(e.target.value)}
-  onkeyup={(e) => debounce(e.target.value)}
+  oninput={(e) => updateTable(e.currentTarget.value)}
+  onkeyup={(e) => debounce(e.currentTarget.value)}
 />
 {results} results

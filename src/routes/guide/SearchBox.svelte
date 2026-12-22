@@ -31,6 +31,6 @@
   placeholder="Search..."
   aria-label="Search items"
   id="search-box"
-  oninput={(e) => (value = e.target.value)}
+  oninput={(e) => (value = e.currentTarget.value)}
 />
 {result.length} results

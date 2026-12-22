@@ -1,6 +1,6 @@
 <script>
   import Plot from "./Plot.svelte";
-  import { calculateModifiedZScore } from "../../routes/listing/stats.js";
+  import { dropOutliersBy, typicalLimit, validSearches } from "$lib/prices.js";
 
   /**
    * @typedef {Object} Props
@@ -25,24 +25,14 @@
     { value: 5, label: "5 (loose)" },
   ];
 
-  function validItems(data, search_item) {
-    return data.filter(
-      (item) => item.search_item === search_item && item.percent_complete > 0.6,
-    );
-  }
-
   function filterItems(data, search_item) {
-    let items = validItems(data, search_item);
-    if (outlierCutoff > 0 && items.length >= 2) {
-      let p50Values = items.map((item) => item.p50);
-      let scores = calculateModifiedZScore(p50Values);
-      let filtered = items.filter((_, index) => scores[index] < outlierCutoff);
-      if (filtered.length > 0) items = filtered;
-    }
-    return items;
+    let items = validSearches(data, search_item);
+    return outlierCutoff > 0
+      ? dropOutliersBy(items, (item) => item.p50, outlierCutoff)
+      : items;
   }
 
-  let totalCount = $derived(validItems(data, search_item_name).length);
+  let totalCount = $derived(validSearches(data, search_item_name).length);
   let filteredCount = $derived(
     totalCount - filterItems(data, search_item_name).length,
   );
@@ -72,17 +62,14 @@
   function transformLine(data, search_item) {
     let items = filterItems(data, search_item);
     let x = items.map((item) => new Date(item.search_item_timestamp));
-    return ["p0", "p25", "p50", "p75", "p100"]
-      .map((label) => {
-        return {
-          x: x,
-          y: items.map((item) => item[label]),
-          name: label === "p0" ? "min" : label === "p100" ? "max" : label,
-          mode: "lines+markers",
-          visible: label == "p50" ? true : "legendonly",
-        };
-      })
-      .concat(secondaryTraces(items));
+    let prices = ["p0", "p25", "p50", "p75", "p100"].map((label) => ({
+      x: x,
+      y: items.map((item) => item[label]),
+      name: label === "p0" ? "min" : label === "p100" ? "max" : label,
+      mode: "lines+markers",
+      visible: label == "p50" ? true : "legendonly",
+    }));
+    return [...prices, ...secondaryTraces(items)];
   }
 
   function transformBand(data, search_item) {
@@ -129,20 +116,17 @@
     ];
   }
 
-  // A single misread price can be thousands of times higher than the others, so
-  // do not let the maximum decide the range. Zooming out still shows it.
+  // Zooming out still shows the prices above this
   function priceRange(data, search_item) {
     if (chartMode !== "band" || outlierCutoff === 0) return {};
-    let items = filterItems(data, search_item);
-    let typical = 1.5 * Math.max(...items.map((item) => item.p75));
-    let highest = Math.max(...items.map((item) => item.p100));
-    return items.length && highest > typical ? { range: [0, typical] } : {};
+    let limit = typicalLimit(filterItems(data, search_item));
+    return limit === null ? {} : { range: [0, limit] };
   }
 
   let transformFn = $derived(
     chartMode === "band"
-      ? (d) => transformBand(d, search_item_name, outlierCutoff)
-      : (d) => transformLine(d, search_item_name, outlierCutoff),
+      ? (d) => transformBand(d, search_item_name)
+      : (d) => transformLine(d, search_item_name),
   );
 
   let price_layout = $derived({

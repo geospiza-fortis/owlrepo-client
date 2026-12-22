@@ -1,9 +1,10 @@
 import { error } from "@sveltejs/kit";
 import { getListings } from "$lib/server/listings.js";
+import type { PageServerLoad } from "./$types";
 
-export async function load({ params }) {
+export const load: PageServerLoad = async ({ params }) => {
   const { slug } = params;
-  let listings;
+  let listings: Awaited<ReturnType<typeof getListings>>;
   try {
     listings = await getListings(slug);
   } catch (err) {
@@ -16,8 +17,9 @@ export async function load({ params }) {
   }
   listings.sort(
     (a, b) =>
-      new Date(b.search_item_timestamp) - new Date(a.search_item_timestamp),
+      new Date(b.search_item_timestamp).getTime() -
+      new Date(a.search_item_timestamp).getTime(),
   );
 
   return { slug, searchItemName: listings[0].search_item, listings };
-}
+};

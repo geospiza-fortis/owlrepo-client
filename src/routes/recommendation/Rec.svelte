@@ -1,4 +1,5 @@
 <script>
+  import { CORE_SCROLLS } from "$lib/scrolls.js";
   import Table from "$lib/components/Table.svelte";
 
   /**
@@ -11,14 +12,6 @@
   /** @type {Props} */
   let { predData, data, threshold_age = 28 } = $props();
 
-  const core_scrolls = [
-    "Dark scroll for Claw for ATT 30%",
-    "Scroll for Gloves for ATT 60%",
-    "Scroll for Overall Armor for DEX 60%",
-    "Dark Scroll for Pet Equip. for HP 30%",
-    "Scroll for Helmet for DEX 60%",
-    "Scroll for Overall Armor for INT 60%",
-  ];
   let core_scroll_update = 4;
 
   function createOptions(initialFilter) {
@@ -82,7 +75,7 @@
   // be fine
   let scroll_names = $derived(predData.map((obj) => obj.name));
   let coreData = $derived(
-    data.filter((obj) => core_scrolls.includes(obj.name)),
+    data.filter((obj) => CORE_SCROLLS.includes(obj.name)),
   );
   let staleData = $derived(
     data.filter((obj) => scroll_names.includes(obj.name)),

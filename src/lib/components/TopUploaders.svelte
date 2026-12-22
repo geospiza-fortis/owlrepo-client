@@ -1,6 +1,8 @@
 <script>
   import { onMount } from "svelte";
+  import LoadError from "./LoadError.svelte";
   import Table from "./Table.svelte";
+  import { downloadJSON } from "$lib/download.js";
   import { getThumbprint } from "$lib/token.js";
   import { Stretch } from "svelte-loading-spinners";
 
@@ -8,6 +10,7 @@
   const BG_GREEN = "#a3c3b0";
 
   let data = $state();
+  let failed = $state(false);
   let client_thumbprint = $state();
 
   let options = $derived({
@@ -37,17 +40,20 @@
   onMount(async () => {
     client_thumbprint = await getThumbprint();
 
-    let resp = await fetch("/api/v2/query/top_uploaders");
-    data = await resp.json();
-    // add rank to the data
-    for (let i = 0; i < data.length; i++) {
-      data[i].rank = i + 1;
+    try {
+      const rows = await downloadJSON("/api/v2/query/top_uploaders");
+      data = rows.map((row, i) => ({ ...row, rank: i + 1 }));
+    } catch (err) {
+      console.error(err);
+      failed = true;
     }
   });
 </script>
 
 {#if data}
   <Table {data} {options} />
+{:else if failed}
+  <LoadError what="The top uploaders" />
 {:else}
   <div style="text-align: center;">
     <Stretch size="60" color="#FF3E00" unit="px" />

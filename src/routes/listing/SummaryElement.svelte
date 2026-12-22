@@ -1,5 +1,5 @@
 <script>
-  import { dropOutliers, generateSummary } from "./stats.js";
+  import { dropOutliers, generateSummary } from "$lib/prices.js";
   import { summaryColumns } from "./columns.js";
   import Table from "$lib/components/Table.svelte";
   import Plot from "$lib/components/Plot.svelte";
