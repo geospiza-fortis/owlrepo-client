@@ -1,6 +1,6 @@
 <script>
   import Guide from "./guide/Guide.svelte";
-  import Seo from "$lib/components/Seo.svelte";
+  import Seo from "#lib/components/Seo.svelte";
 </script>
 
 <Seo

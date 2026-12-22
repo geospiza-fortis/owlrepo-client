@@ -1,6 +1,6 @@
 import { Worker } from "node:worker_threads";
-import { toSlug } from "$lib/slug.js";
-import type { PriceSummary } from "$lib/prices.js";
+import { toSlug } from "#lib/slug.js";
+import type { PriceSummary } from "#lib/prices.js";
 import { getQuery, isExport, type Export } from "./queries.js";
 import workerCode from "./listings.worker.js?raw";
 

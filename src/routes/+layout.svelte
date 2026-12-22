@@ -1,9 +1,10 @@
 <script>
   import { run } from "svelte/legacy";
 
-  import { page } from "$app/stores";
-  import { browser } from "$app/environment";
-  import Navbar from "$lib/components/Navbar.svelte";
+  import { page } from "$app/state";
+  import { browser, dev } from "$app/env";
+  import { onMount } from "svelte";
+  import Navbar from "#lib/components/Navbar.svelte";
 
   // bunch of css import for various modules
   import "@fontsource/lato/latin-400.css";
@@ -17,19 +18,28 @@
   /** @type {Props} */
   let { children } = $props();
 
-  let segment = $derived($page.url.pathname);
+  let segment = $derived(page.url.pathname);
+
+  // SvelteKit registers the service worker as a module, which older versions of
+  // Firefox do not support. The build has no imports, so it does not need that.
+  onMount(() => {
+    if (!("serviceWorker" in navigator)) return;
+    const register = () =>
+      navigator.serviceWorker
+        .register("/service-worker.js", { type: dev ? "module" : "classic" })
+        .catch(console.error);
+    if (document.readyState === "complete") register();
+    else addEventListener("load", register, { once: true });
+  });
 
   // pageview for analytics
   run(() => {
-    browser && $page && gtag("config", "G-NBGZYVSFSH");
+    browser && page && gtag("config", "G-NBGZYVSFSH");
   });
 </script>
 
 <Navbar {segment} />
-<main>
-  {@render children?.()}
-</main>
-
+<main>{@render children?.()}</main>
 <hr />
 <footer>
   <a href="/version">OwlRepo __VERSION__</a> (

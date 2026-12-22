@@ -2,7 +2,7 @@ import type { IncomingHttpHeaders } from "node:http";
 import https from "node:https";
 import { promisify } from "node:util";
 import { gzip } from "node:zlib";
-import { PROJECT_ID } from "$env/static/private";
+import { PROJECT_ID } from "$app/env/private";
 
 const compress = promisify(gzip);
 

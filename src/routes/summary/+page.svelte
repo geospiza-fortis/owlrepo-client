@@ -1,12 +1,12 @@
 <script>
-  import { lastModified } from "$lib/utils.js";
-  import ActivityHeatmap from "$lib/components/ActivityHeatmap.svelte";
-  import PriceSummary from "$lib/components/PriceSummary/View.svelte";
-  import { transform as transformPriceSummary } from "$lib/components/PriceSummary/columns.js";
-  import LoadError from "$lib/components/LoadError.svelte";
-  import { download, downloadJSON } from "$lib/download.js";
-  import Preload from "$lib/components/Preload.svelte";
-  import Seo from "$lib/components/Seo.svelte";
+  import { lastModified } from "#lib/utils.js";
+  import ActivityHeatmap from "#lib/components/ActivityHeatmap.svelte";
+  import PriceSummary from "#lib/components/PriceSummary/View.svelte";
+  import { transform as transformPriceSummary } from "#lib/components/PriceSummary/columns.js";
+  import LoadError from "#lib/components/LoadError.svelte";
+  import { download, downloadJSON } from "#lib/download.js";
+  import Preload from "#lib/components/Preload.svelte";
+  import Seo from "#lib/components/Seo.svelte";
   import { Stretch } from "svelte-loading-spinners";
   import { onMount } from "svelte";
 

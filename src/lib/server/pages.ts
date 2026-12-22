@@ -1,10 +1,10 @@
 import { promisify } from "node:util";
 import { gunzip } from "node:zlib";
-import { CORE_SCROLLS } from "$lib/scrolls.js";
-import { toSlug } from "$lib/slug.js";
+import { CORE_SCROLLS } from "#lib/scrolls.js";
+import { toSlug } from "#lib/slug.js";
 import { transform as transformGuide } from "../../routes/guide/index.js";
 import { getCounts, getListings } from "./listings.js";
-import type { IndexedItem, PriceSummary } from "$lib/prices.js";
+import type { IndexedItem, PriceSummary } from "#lib/prices.js";
 import { getQuery, isExport, type Export } from "./queries.js";
 import { toEntry, type Entry } from "./respond.js";
 

@@ -1,3 +1,5 @@
+import adapter from "@sveltejs/adapter-node";
+import { vitePreprocess } from "@sveltejs/vite-plugin-svelte";
 import { sveltekit } from "@sveltejs/kit/vite";
 import { mdsvex } from "mdsvex";
 import dotenv from "dotenv";
@@ -47,7 +49,17 @@ const config = {
       moment: "moment",
     }),
     mdsvex({ extensions: [".svx"], smart_punctuation: true }),
-    sveltekit(),
+    sveltekit({
+      extensions: [".svelte", ".svx"],
+      preprocess: vitePreprocess(),
+      adapter: adapter(),
+      // as headers, these start before the page itself is read
+      output: { linkHeaderPreload: true },
+      // see src/routes/+layout.svelte
+      serviceWorker: { register: false },
+      // nothing uses this, so do not ask the server for new versions
+      version: { pollInterval: 0 },
+    }),
   ],
 };
 

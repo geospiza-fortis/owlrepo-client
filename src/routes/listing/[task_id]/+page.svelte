@@ -1,16 +1,16 @@
 <script>
-  import { page } from "$app/stores";
+  import { page } from "$app/state";
   import { onMount } from "svelte";
   import { Stretch } from "svelte-loading-spinners";
   import { resultColumns } from "../columns.js";
 
-  import Table from "$lib/components/Table.svelte";
+  import Table from "#lib/components/Table.svelte";
   import SummaryView from "../SummaryView.svelte";
-  import LoadError from "$lib/components/LoadError.svelte";
-  import { downloadJSON } from "$lib/download.js";
-  import Seo from "$lib/components/Seo.svelte";
+  import LoadError from "#lib/components/LoadError.svelte";
+  import { downloadJSON } from "#lib/download.js";
+  import Seo from "#lib/components/Seo.svelte";
 
-  let task_id = $derived($page.params.task_id);
+  let task_id = $derived(page.params.task_id);
   let flattened = $state(null);
   let status = $state(null);
   let failed = $state(false);

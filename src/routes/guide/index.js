@@ -1,4 +1,4 @@
-import { daysSinceUpdate } from "$lib/age.js";
+import { daysSinceUpdate } from "#lib/age.js";
 
 const CATEGORIES = [
   "10",

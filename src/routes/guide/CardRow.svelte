@@ -1,8 +1,8 @@
 <script>
-  import { formatPrice } from "$lib/utils.js";
+  import { formatPrice } from "#lib/utils.js";
   import { goto } from "$app/navigation";
-  import { toSlug } from "$lib/slug.js";
-  import Plot from "$lib/components/Plot.svelte";
+  import { toSlug } from "#lib/slug.js";
+  import Plot from "#lib/components/Plot.svelte";
   /**
    * @typedef {Object} Props
    * @property {any} row

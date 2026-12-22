@@ -3,7 +3,7 @@ import { test, expect } from "@playwright/test";
 // This test runs in the "service-worker" project (see playwright.config.js)
 // with serviceWorkers: "allow" (vs "block" in the main chromium project).
 // Verifies the SW registers, activates, and caches static assets under
-// SvelteKit v2's build output.
+// SvelteKit's build output.
 //
 // The full 302 → GCS → cache flow requires CORS from the production domain
 // and is verified via staging deploy smoke test.
@@ -47,7 +47,7 @@ test.describe("Service worker lifecycle", () => {
     expect(swInfo.scope).toBe(new URL("/", page.url()).href);
     expect(swInfo.cacheNames.length).toBeGreaterThan(0);
     expect(swInfo.cachedAssetCount).toBeGreaterThan(0);
-    // In dev mode, $service-worker's build[] is empty so only static files
+    // In dev mode, the list of built files is empty so only static files
     // are cached — no /_app/ assets exist until a production build.
     if (!isDevServer) {
       expect(swInfo.hasAppAssets).toBe(true);

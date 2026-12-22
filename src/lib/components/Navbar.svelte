@@ -23,7 +23,7 @@
 <script>
   import { preventDefault, stopPropagation } from "svelte/legacy";
 
-  import { browser } from "$app/environment";
+  import { browser } from "$app/env";
   import { afterNavigate } from "$app/navigation";
 
   const isTauri = browser && window.__TAURI__;
@@ -39,7 +39,9 @@
 
   const isActive = (href) => segment === href || segment.startsWith(`${href}/`);
 
-  afterNavigate(() => {
+  afterNavigate(({ shallow, type }) => {
+    if (shallow && type === "goto") return;
+
     isOpen = false;
     dropdownOpen = false;
   });
@@ -59,9 +61,9 @@
     type="button"
     aria-label="Toggle navigation"
     onclick={() => (isOpen = !isOpen)}
+    ><span class="navbar-toggler-icon"></span></button
   >
-    <span class="navbar-toggler-icon"></span>
-  </button>
+
   <div class="collapse navbar-collapse" class:show={isOpen}>
     <ul class="nav mx-auto">
       <li class="nav-item">
@@ -97,10 +99,9 @@
           role="button"
           onclick={stopPropagation(
             preventDefault(() => (dropdownOpen = !dropdownOpen)),
-          )}
+          )}>Other</a
         >
-          Other
-        </a>
+
         <ul class="dropdown-menu dropdown-menu-end" class:show={dropdownOpen}>
           {#each items as item, index}
             {#if index >= breakpoint}

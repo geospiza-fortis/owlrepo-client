@@ -1,6 +1,6 @@
 <script>
   import Plot from "./Plot.svelte";
-  import { dropOutliersBy, typicalLimit, validSearches } from "$lib/prices.js";
+  import { dropOutliersBy, typicalLimit, validSearches } from "#lib/prices.js";
 
   /**
    * @typedef {Object} Props

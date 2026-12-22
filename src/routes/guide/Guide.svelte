@@ -2,19 +2,19 @@
   import { run } from "svelte/legacy";
 
   import { onMount } from "svelte";
-  import { downloadJSON } from "$lib/download.js";
-  import { formatPrice } from "$lib/utils.js";
+  import { downloadJSON } from "#lib/download.js";
+  import { formatPrice } from "#lib/utils.js";
   import { groupBy, random } from "lodash-es";
   import localforage from "localforage";
   import { transform } from "./index.js";
   import { Stretch } from "svelte-loading-spinners";
   import SearchBox from "./SearchBox.svelte";
-  import LoadError from "$lib/components/LoadError.svelte";
-  import Preload from "$lib/components/Preload.svelte";
+  import LoadError from "#lib/components/LoadError.svelte";
+  import Preload from "#lib/components/Preload.svelte";
   import PriceGrid from "./PriceGrid.svelte";
   import Changelog from "./Changelog.svelte";
   import moment from "moment";
-  import FrontMatter from "$lib/docs/FrontMatter.svx";
+  import FrontMatter from "#lib/docs/FrontMatter.svx";
 
   const metric_choices = ["p25", "p50", "p75", "mean"];
   const metric_names = {

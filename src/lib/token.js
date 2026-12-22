@@ -1,7 +1,7 @@
 import localforage from "localforage";
 import * as jose from "jose";
 import moment from "moment";
-import { PUBLIC_OWLREPO_URL } from "$env/static/public";
+import { PUBLIC_OWLREPO_URL } from "$app/env/public";
 
 async function getOrCreateCryptoKey(
   path = "contributor-keys",

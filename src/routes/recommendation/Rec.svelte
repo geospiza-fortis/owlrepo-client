@@ -1,6 +1,6 @@
 <script>
-  import { CORE_SCROLLS } from "$lib/scrolls.js";
-  import Table from "$lib/components/Table.svelte";
+  import { CORE_SCROLLS } from "#lib/scrolls.js";
+  import Table from "#lib/components/Table.svelte";
 
   /**
    * @typedef {Object} Props

@@ -2,7 +2,7 @@
   import { onMount } from "svelte";
   import { Stretch } from "svelte-loading-spinners";
   import moment from "moment";
-  import { loadCalHeatMap } from "$lib/scripts.js";
+  import { loadCalHeatMap } from "#lib/scripts.js";
 
   /**
    * @typedef {Object} Props

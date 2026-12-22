@@ -1,7 +1,7 @@
 <script>
-  import PriceQuantityCharts from "$lib/components/PriceQuantityCharts.svelte";
-  import { formatPercent, formatPrice } from "$lib/utils.js";
-  import Seo from "$lib/components/Seo.svelte";
+  import PriceQuantityCharts from "#lib/components/PriceQuantityCharts.svelte";
+  import { formatPercent, formatPrice } from "#lib/utils.js";
+  import Seo from "#lib/components/Seo.svelte";
 
   let { data } = $props();
 

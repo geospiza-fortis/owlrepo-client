@@ -1,5 +1,5 @@
 <script>
-  import { loadPlotly } from "$lib/scripts.js";
+  import { loadPlotly } from "#lib/scripts.js";
   import { merge } from "lodash-es";
   let { data, transform = (res) => res, layout = {} } = $props();
   let plotElement = $state();
