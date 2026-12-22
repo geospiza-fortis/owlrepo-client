@@ -2,12 +2,14 @@
   import { run } from "svelte/legacy";
 
   import { onMount } from "svelte";
+  import { downloadJSON } from "$lib/download.js";
   import { formatPrice } from "$lib/utils.js";
   import { groupBy, random } from "lodash-es";
   import localforage from "localforage";
   import { transform } from "./index.js";
   import { Stretch } from "svelte-loading-spinners";
   import SearchBox from "./SearchBox.svelte";
+  import LoadError from "$lib/components/LoadError.svelte";
   import Preload from "$lib/components/Preload.svelte";
   import PriceGrid from "./PriceGrid.svelte";
   import Changelog from "./Changelog.svelte";
@@ -42,6 +44,7 @@
   let filtered_price_data = $state.raw([]);
   let uploads = $state([]);
   let uploadsLoaded = $state(false);
+  let failed = $state(false);
 
   let age = $state(28);
   let threshold = $state(DEFAULT_THRESHOLD);
@@ -92,16 +95,21 @@
     const settings = loadSettings();
     uploads = (await localforage.getItem("personal-uploads")) || [];
     uploadsLoaded = true;
-    const { index, category } = await (await fetch(PAGE_URL)).json();
-    // otherwise the prices are shown twice, and move when the filter changes
-    await settings.catch(console.error);
-    price_data = transform(index, category);
+    try {
+      const { index, category } = await downloadJSON(PAGE_URL);
+      // otherwise the prices are shown twice, and move when the filter changes
+      await settings.catch(console.error);
+      price_data = transform(index, category);
+    } catch (err) {
+      console.error(err);
+      failed = true;
+    }
   });
 </script>
 
 <Preload href={PAGE_URL} />
 
-{#if !price_data.length && (!uploadsLoaded || prompt_upload)}
+{#if !failed && !price_data.length && (!uploadsLoaded || prompt_upload)}
   <!-- keeps the space free for the message below -->
   <div class="alert alert-info placeholder-alert" aria-hidden="true">
     Want to help out? Search for <i>Dark Scroll for Shield for STR 30%</i> (350 days
@@ -220,7 +228,9 @@
   <Changelog />
 </div>
 
-{#if grouped_price_data}
+{#if failed}
+  <LoadError what="The prices" />
+{:else if grouped_price_data}
   <div class="guide-container" class:loading={!price_data.length}>
     <PriceGrid groups={grouped_price_data} {metric} {age} />
   </div>
