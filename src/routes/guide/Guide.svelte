@@ -3,18 +3,13 @@
 
   import { onMount } from "svelte";
   import { formatPrice } from "$lib/utils.js";
-  import { sortBy, groupBy, random } from "lodash-es";
+  import { groupBy, random } from "lodash-es";
   import localforage from "localforage";
-  import {
-    CATEGORIES,
-    chunkList,
-    getBackgroundColor,
-    transform,
-  } from "./index.js";
+  import { transform } from "./index.js";
   import { Stretch } from "svelte-loading-spinners";
   import SearchBox from "./SearchBox.svelte";
   import Preload from "$lib/components/Preload.svelte";
-  import CardRow from "./CardRow.svelte";
+  import PriceGrid from "./PriceGrid.svelte";
   import Changelog from "./Changelog.svelte";
   import moment from "moment";
   import FrontMatter from "$lib/docs/FrontMatter.svx";
@@ -71,9 +66,6 @@
   );
   let grouped_price_data = $derived(
     groupBy(filtered_price_data, (v) => v.percent),
-  );
-  let valid_categories = $derived(
-    CATEGORIES.filter((key) => key in grouped_price_data),
   );
 
   // data for the alert
@@ -226,47 +218,7 @@
 
 {#if grouped_price_data}
   <div class="guide-container" class:loading={!price_data.length}>
-    <div class="card-columns guide">
-      {#each valid_categories as key}
-        {#each chunkList(sortBy( grouped_price_data[key], ["category", "stat"], ), 15) as chunk, i}
-          <div
-            class="card"
-            style="background-color: {getBackgroundColor(key)};"
-          >
-            <div
-              class="card-header"
-              style="background-color: {getBackgroundColor(key)};"
-            >
-              {#if parseInt(key)}
-                <h5>{key}% Scrolls</h5>
-              {:else}
-                <h5>
-                  {{
-                    coins: "Prestigious Coin",
-                    mastery: "Mastery Book",
-                    etc: "Et cetera",
-                    ores: "Ores",
-                  }[key]}
-                </h5>
-              {/if}
-            </div>
-
-            <div class="card-body">
-              <table
-                class="table table-sm table-hover"
-                style="background-color: {getBackgroundColor(key)};"
-              >
-                <tbody>
-                  {#each chunk as row, j}
-                    <CardRow {row} {metric} {age} id={`row${key}-${i}-${j}`} />
-                  {/each}
-                </tbody>
-              </table>
-            </div>
-          </div>
-        {/each}
-      {/each}
-    </div>
+    <PriceGrid groups={grouped_price_data} {metric} {age} />
   </div>
 {:else}
   <div style="text-align: center;">
@@ -368,69 +320,5 @@
   .placeholder-alert {
     padding-right: 3rem;
     visibility: hidden;
-  }
-
-  .guide {
-    color: #000;
-    padding: 0 2em;
-  }
-
-  /* Override BS5.3 dark theme variables so inline pastel backgrounds show through */
-  .guide :global(.card) {
-    --bs-card-bg: transparent;
-    --bs-card-cap-bg: transparent;
-    --bs-body-color: #000;
-    display: inline-block;
-    width: 100%;
-    margin-bottom: 0.75rem;
-  }
-
-  .guide :global(.table) {
-    --bs-table-bg: transparent;
-  }
-
-  .guide :global(.table > :not(caption) > * > *) {
-    box-shadow: none;
-  }
-
-  @media (max-width: 900px) {
-    .guide {
-      padding: 0 0.5rem;
-    }
-  }
-
-  /* https://stackoverflow.com/a/43117538 */
-
-  .card-columns {
-    column-gap: 1.25rem;
-  }
-
-  @media (min-width: 550px) {
-    .card-columns {
-      column-count: 2;
-    }
-  }
-
-  @media (min-width: 768px) {
-    .card-columns {
-      column-count: 2;
-    }
-  }
-
-  @media (min-width: 992px) {
-    .card-columns {
-      column-count: 3;
-    }
-  }
-
-  @media (min-width: 1200px) {
-    .card-columns {
-      column-count: 4;
-    }
-  }
-  @media (min-width: 1600px) {
-    .card-columns {
-      column-count: 5;
-    }
   }
 </style>

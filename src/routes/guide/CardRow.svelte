@@ -19,6 +19,7 @@
 
 <tr
   {id}
+  data-item={row.search_item}
   onmouseenter={() => (showTooltip = true)}
   onmouseleave={() => (showTooltip = false)}
   onclick={() => {
