@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { fitColumns } from "../../src/lib/columns.js";
+import { fitColumns } from "../../src/lib/columns.ts";
 
 const FRAME = 111;
 

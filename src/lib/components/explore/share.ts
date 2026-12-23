@@ -18,14 +18,41 @@
 
 const CURRENT_VERSION = 1;
 
+/** How to show the results of a query. Later versions can have more fields. */
+export interface ChartConfig {
+  type: string;
+  x: string;
+  y: string;
+  color: string | null;
+  [field: string]: unknown;
+}
+
+/** What is shared: a query, and a chart unless that is hidden. */
+export interface ExplorerState {
+  sql: string;
+  chart?: unknown;
+}
+
+/** A shared link after decoding. Later versions can have more fields. */
+export interface SharedState {
+  v: number;
+  sql: string;
+  chart: ChartConfig | null;
+  [field: string]: unknown;
+}
+
+function isObject(value: unknown): value is Record<string, unknown> {
+  return !!value && typeof value === "object";
+}
+
 // btoa and atob only support Latin-1, so encode other characters as UTF-8.
 // This is the same as before for plain ASCII.
-function toBase64(text) {
+function toBase64(text: string): string {
   const bytes = new TextEncoder().encode(text);
   return btoa(Array.from(bytes, (b) => String.fromCharCode(b)).join(""));
 }
 
-function fromBase64(base64) {
+function fromBase64(base64: string): string {
   const text = atob(base64);
   try {
     const bytes = Uint8Array.from(text, (c) => c.charCodeAt(0));
@@ -43,32 +70,32 @@ const VALID_CHART_TYPES = ["scatter", "line", "bar", "box", "whisker"];
  * Preserves unknown properties for forward compatibility with future versions.
  * Returns the config if valid, null otherwise.
  */
-function validateChart(chart) {
-  if (!chart || typeof chart !== "object") return null;
-  if (!VALID_CHART_TYPES.includes(chart.type)) return null;
-  if (typeof chart.x !== "string" || !chart.x) return null;
-  if (typeof chart.y !== "string" || !chart.y) return null;
+function validateChart(chart: unknown): ChartConfig | null {
+  if (!isObject(chart)) return null;
+  const { type, x, y } = chart;
+  if (typeof type !== "string" || !VALID_CHART_TYPES.includes(type))
+    return null;
+  if (typeof x !== "string" || !x) return null;
+  if (typeof y !== "string" || !y) return null;
   // color is optional — string or null
-  const color =
-    chart.color != null && typeof chart.color === "string" ? chart.color : null;
+  const color = typeof chart.color === "string" ? chart.color : null;
   // Spread unknown properties through for forward compat
-  return { ...chart, type: chart.type, x: chart.x, y: chart.y, color };
+  return { ...chart, type, x, y, color };
 }
 
 /**
  * Encode explorer state into a URL fragment value (without the #q= prefix).
  * Throws if sql is missing or empty.
- *
- * @param {object} state
- * @param {string} state.sql - The SQL query text (must be non-empty)
- * @param {object} [state.chart] - Chart configuration (omit if chart hidden)
- * @returns {string} base64-encoded payload
+ * The chart is omitted if it is hidden or not valid.
  */
-export function encode(state) {
+export function encode(state: ExplorerState): string {
   if (!state || typeof state.sql !== "string" || !state.sql.trim()) {
     throw new Error("encode: sql is required and must be non-empty");
   }
-  const payload = { v: CURRENT_VERSION, sql: state.sql };
+  const payload: { v: number; sql: string; chart?: ChartConfig } = {
+    v: CURRENT_VERSION,
+    sql: state.sql,
+  };
   if (state.chart) {
     const validated = validateChart(state.chart);
     if (validated) payload.chart = validated;
@@ -81,26 +108,24 @@ export function encode(state) {
  * Requires a version field. Attempts best-effort on future versions.
  * Preserves unknown fields from future versions for passthrough.
  *
- * @param {string} fragment - The raw hash string (e.g. "#q=eyJ...")
- * @returns {{ v: number, sql: string, chart: object|null } | null} Decoded state, or null if invalid
+ * @param fragment - The raw hash string (e.g. "#q=eyJ...")
+ * @returns Decoded state, or null if invalid
  */
-export function decode(fragment) {
+export function decode(fragment: string): SharedState | null {
   if (!fragment || !fragment.startsWith("#q=")) return null;
 
   try {
-    const raw = JSON.parse(fromBase64(fragment.slice(3)));
-    if (!raw || typeof raw !== "object") return null;
+    const raw: unknown = JSON.parse(fromBase64(fragment.slice(3)));
+    if (!isObject(raw)) return null;
+    // a later version is fine, the known fields stay the same
     if (typeof raw.v !== "number") return null;
-
-    if (raw.v > CURRENT_VERSION) {
-      // Future version — still try best-effort on known fields
-    }
 
     if (typeof raw.sql !== "string" || !raw.sql.trim()) return null;
 
     // Spread unknown root fields through for forward compat
     return {
       ...raw,
+      v: raw.v,
       sql: raw.sql,
       chart: validateChart(raw.chart),
     };
@@ -112,11 +137,14 @@ export function decode(fragment) {
 /**
  * Build a full shareable URL from explorer state.
  *
- * @param {string} origin - window.location.origin
- * @param {string} pathname - window.location.pathname
- * @param {object} state - { sql, chart? }
- * @returns {string} Full URL with fragment
+ * @param origin - window.location.origin
+ * @param pathname - window.location.pathname
+ * @returns Full URL with fragment
  */
-export function buildShareUrl(origin, pathname, state) {
+export function buildShareUrl(
+  origin: string,
+  pathname: string,
+  state: ExplorerState,
+): string {
   return `${origin}${pathname}#q=${encode(state)}`;
 }

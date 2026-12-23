@@ -7,7 +7,23 @@ import {
 } from "#lib/image.js";
 import moment from "moment";
 
-function validateFilename(filename) {
+/** A cropped screenshot that is ready for the upload. */
+export interface ParsedFile {
+  img: string;
+  name: string;
+  selected: boolean;
+}
+
+/** An upload of this visitor, as it is kept in the browser. */
+export interface PersonalUpload {
+  task_id: string;
+  timestamp: string;
+  batch_id: string | null;
+}
+
+type Dimensions = [y0: number, y1: number, x0: number, x1: number];
+
+function validateFilename(filename: string): boolean {
   let re = /MapleLegends[_ ](.*).png/;
   let results = re.exec(filename);
   if (!results || results.length != 2) {
@@ -21,7 +37,7 @@ function validateFilename(filename) {
 }
 
 // TODO: add rigorous testing of some kind...
-function validateFilenameMac(filename) {
+function validateFilenameMac(filename: string): boolean {
   let re = /Screen[ _]Shot[_ ](.*).png/;
   let results = re.exec(filename);
   if (!results || results.length != 2) {
@@ -33,7 +49,7 @@ function validateFilenameMac(filename) {
   if (!date.isValid()) {
     // try again in 24 hour mode
     date = moment(target, "YYYY-MM-DD at HH.mm.ss", true);
-    if (!date.isValid) {
+    if (!date.isValid()) {
       console.log("Not a mac date in AM/PM or 24 hour format");
       return false;
     }
@@ -41,14 +57,17 @@ function validateFilenameMac(filename) {
   return date.isBetween(moment("2015-04-01"), moment().add(1, "day"));
 }
 
-async function parseFile(filename, dataUrl) {
+async function parseFile(
+  filename: string,
+  dataUrl: string,
+): Promise<ParsedFile> {
   if (!validateFilename(filename) && !validateFilenameMac(filename)) {
     throw `Bad filename for screenshot: ${filename}`;
   }
 
   let uncropped = await readImageAsync(dataUrl);
-  let cropDim;
-  let getDim = (x, y) => {
+  let cropDim: Dimensions;
+  let getDim = (x: number, y: number): Dimensions => {
     return [x, x + 380, y, y + 435];
   };
   if (uncropped.height == 600 && uncropped.width == 800) {
@@ -84,9 +103,13 @@ async function parseFile(filename, dataUrl) {
   return { img: img, name: filename, selected: false };
 }
 
-async function updatePersonalUploads(task_id, batch_id = null) {
+async function updatePersonalUploads(
+  task_id: string,
+  batch_id: string | null = null,
+): Promise<void> {
   // This key is used in multiple places
-  let uploads = (await localforage.getItem("personal-uploads")) || [];
+  let uploads =
+    (await localforage.getItem<PersonalUpload[]>("personal-uploads")) || [];
   uploads.push({
     task_id: task_id,
     timestamp: moment().format(),

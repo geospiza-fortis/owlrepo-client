@@ -1,6 +1,11 @@
 import { version } from "$app/env";
 import { assets, immutable } from "$app/manifest";
 
+// TypeScript only knows that this is some kind of worker
+declare const self: ServiceWorkerGlobalScope;
+
+type PostMessage = (message: unknown) => void;
+
 const dev = import.meta.env.DEV;
 const ASSETS = `cache${version}`;
 
@@ -17,7 +22,8 @@ self.addEventListener("install", (event) => {
       .open(ASSETS)
       .then((cache) => cache.addAll(to_cache))
       .then(() => {
-        self.skipWaiting();
+        // this only resolves later, so do not wait for it
+        void self.skipWaiting();
       }),
   );
 });
@@ -30,15 +36,31 @@ self.addEventListener("activate", (event) => {
         if (key !== ASSETS) await caches.delete(key);
       }
 
-      self.clients.claim();
+      await self.clients.claim();
     }),
   );
 });
 
 /**
+ * Save a response without delaying it. The browser may stop the worker once the
+ * page has its response, unless it knows that this is still running.
+ */
+function save(event: FetchEvent, cache: Cache, response: Response): void {
+  event.waitUntil(
+    cache
+      .put(event.request, response.clone())
+      .catch((err) => console.error("could not save a response", err)),
+  );
+}
+
+/**
  * Caches that expire based on expires headers
  */
-async function sessionFetchOrCache(request, postMessage) {
+async function sessionFetchOrCache(
+  event: FetchEvent,
+  postMessage: PostMessage,
+): Promise<Response> {
+  const { request } = event;
   // session cache
   dev &&
     postMessage({
@@ -67,7 +89,7 @@ async function sessionFetchOrCache(request, postMessage) {
   }
 
   // otherwise, try from the network and the offline cache
-  response = await fetchAndCache(request);
+  response = await fetchAndCache(event);
   dev &&
     postMessage({
       reason: "log fresh responses",
@@ -75,7 +97,7 @@ async function sessionFetchOrCache(request, postMessage) {
       "cache-control": response.headers.get("cache-control"),
       expires: response.headers.get("expires"),
     });
-  cache.put(request, response.clone());
+  save(event, cache, response);
   return response;
 }
 
@@ -83,12 +105,13 @@ async function sessionFetchOrCache(request, postMessage) {
  * Fetch the asset from the network and store it in the cache.
  * Fall back to the cache if the user is offline.
  */
-async function fetchAndCache(request) {
+async function fetchAndCache(event: FetchEvent): Promise<Response> {
+  const { request } = event;
   const cache = await caches.open(`offline${version}`);
 
   try {
     const response = await fetch(request);
-    cache.put(request, response.clone());
+    save(event, cache, response);
     return response;
   } catch (err) {
     const response = await cache.match(request);
@@ -116,9 +139,10 @@ self.addEventListener("fetch", (event) => {
   if (isHttp && !isDevServerRequest && !skipBecauseUncached) {
     event.respondWith(
       (async () => {
-        const client = await clients.get(event.clientId);
-        const postMessage = (msg) =>
-          dev && client ? client.postMessage(JSON.stringify(msg)) : () => {};
+        const client = await self.clients.get(event.clientId);
+        const postMessage: PostMessage = (msg) => {
+          if (dev && client) client.postMessage(JSON.stringify(msg));
+        };
 
         // always serve static files and bundler-generated assets from cache.
         // if your application has other URLs with data that will never change,
@@ -134,7 +158,7 @@ self.addEventListener("fetch", (event) => {
 					return caches.match('/service-worker-index.html');
 				}
 				*/
-        return cachedAsset || sessionFetchOrCache(event.request, postMessage);
+        return cachedAsset || sessionFetchOrCache(event, postMessage);
       })(),
     );
   }

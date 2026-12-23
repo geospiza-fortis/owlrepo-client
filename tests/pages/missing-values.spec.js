@@ -6,7 +6,7 @@ import {
   typicalLimit,
 } from "../../src/lib/prices.ts";
 import { summaryBox } from "../../src/lib/missing.ts";
-import { formatPrice } from "../../src/lib/utils.js";
+import { formatPrice } from "../../src/lib/utils.ts";
 
 // A field that could not be read from a screenshot is null. It is shown as an
 // empty cell and is not part of any number.

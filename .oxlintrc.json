@@ -22,6 +22,22 @@
         "ignoreRestSiblings": true,
         "argsIgnorePattern": "^_"
       }
-    ]
+    ],
+    "typescript/no-floating-promises": "error",
+    "typescript/no-misused-promises": [
+      "error",
+      {
+        "checksConditionals": false
+      }
+    ],
+    "typescript/await-thenable": "error",
+    "typescript/restrict-plus-operands": "error",
+    "typescript/no-unsafe-unary-minus": "error",
+    "typescript/restrict-template-expressions": "off",
+    "typescript/unbound-method": "off",
+    "typescript/no-useless-default-assignment": "off"
+  },
+  "options": {
+    "typeAware": true
   }
 }

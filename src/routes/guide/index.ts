@@ -1,4 +1,19 @@
 import { daysSinceUpdate } from "#lib/age.js";
+import type { IndexedItem } from "#lib/prices.js";
+
+/** Where an item is shown on Home. */
+interface Place {
+  /** the card, see CATEGORIES */
+  percent: string;
+  /** items of one category are next to each other */
+  category: string;
+  stat: string;
+}
+
+/** A scroll of the export mllib_scrolls_category. */
+export interface CategorizedScroll extends Place {
+  name: string;
+}
 
 const CATEGORIES = [
   "10",
@@ -80,7 +95,7 @@ const ORES = Object.fromEntries(
   ]),
 );
 
-function getBackgroundColor(percent, opacity = 1.0) {
+function getBackgroundColor(percent: string, opacity = 1.0): string {
   // https://www.schemecolor.com/pastel-calm.php
   // https://www.colorhexa.com/b19cd9
   // https://www.colorhexa.com/cfcfc4
@@ -97,8 +112,8 @@ function getBackgroundColor(percent, opacity = 1.0) {
   return colors[CATEGORIES.indexOf(percent) % colors.length];
 }
 
-function transform(index, category) {
-  let category_data = {
+function transform(index: IndexedItem[], category: CategorizedScroll[]) {
+  let category_data: Record<string, Place> = {
     // normal scrolls
     ...Object.fromEntries(category.map((row) => [row.name, row])),
     // mastery books

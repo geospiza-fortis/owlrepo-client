@@ -16,8 +16,8 @@
     "gcp-build": "npm run build",
     "start": "node build",
     "tauri": "cross-env TAURI_MODE=true tauri",
-    "lint": "oxlint --deny-warnings",
-    "check": "svelte-kit sync && svelte-check --threshold error && tsc -p tsconfig.strict.json",
+    "lint": "svelte-kit sync && oxlint --deny-warnings",
+    "check": "svelte-kit sync && svelte-check --threshold error && tsc -p tsconfig.strict.json && tsc -p src/service-worker",
     "bench": "node bench/columns.js",
     "test:e2e": "npx playwright test",
     "test:e2e:ui": "npx playwright test --ui"
@@ -54,6 +54,7 @@
     "moment": "^2.29.1",
     "numeral": "^2.0.6",
     "oxlint": "1.98.0",
+    "oxlint-tsgolint": "7.1.2000",
     "prettier": "3.8.1",
     "prettier-plugin-svelte": "3.5.0",
     "simple-statistics": "^7.6.0",

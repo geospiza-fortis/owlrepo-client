@@ -1,13 +1,22 @@
-let db = null;
-let initPromise = null;
+import type { AsyncDuckDB, AsyncDuckDBConnection } from "@duckdb/duckdb-wasm";
+
+/** The result of a query, for display. */
+export interface QueryResult {
+  columns: string[];
+  rows: unknown[][];
+}
+
+/** The columns of each table. */
+export type Schema = Record<string, { name: string; type: string }[]>;
+
+let initPromise: Promise<AsyncDuckDB> | null = null;
 
 /**
  * Lazy singleton — only initializes DuckDB-Wasm when first called.
  * Uses dynamic import so the ~150KB DuckDB JS bundle isn't in the initial chunk,
  * allowing the page spinner to render while DuckDB downloads.
  */
-export async function getDB() {
-  if (db) return db;
+export async function getDB(): Promise<AsyncDuckDB> {
   if (initPromise) return initPromise;
 
   initPromise = (async () => {
@@ -23,7 +32,7 @@ export async function getDB() {
     );
     const worker = new Worker(workerUrl);
     const logger = new duckdb.ConsoleLogger();
-    db = new duckdb.AsyncDuckDB(logger, worker);
+    const db = new duckdb.AsyncDuckDB(logger, worker);
     await db.instantiate(bundle.mainModule, bundle.pthreadWorker);
     URL.revokeObjectURL(workerUrl);
     // Decimals would otherwise arrive as integers, without the decimal point
@@ -38,7 +47,7 @@ export async function getDB() {
  * Fetch the exports as they are, for loadData. This does not need the database,
  * so both can be downloaded at the same time.
  */
-export async function fetchData() {
+export async function fetchData(): Promise<Uint8Array[]> {
   const names = ["search_item_index", "search_item_listing"];
   return Promise.all(
     names.map(async (name) => {
@@ -51,11 +60,12 @@ export async function fetchData() {
 
 /**
  * Register the exports as tables in DuckDB.
- *
- * @param {any} conn
- * @param {Uint8Array[]} exports
  */
-export async function loadData(conn, [index, listing]) {
+export async function loadData(
+  conn: AsyncDuckDBConnection,
+  [index, listing]: Uint8Array[],
+): Promise<void> {
+  const db = await getDB();
   await db.registerFileBuffer("item_index.json", index);
   await db.registerFileBuffer("item_listing.json", listing);
 
@@ -77,8 +87,8 @@ export async function loadData(conn, [index, listing]) {
 /**
  * Returns schema info: { tableName: [{name, type}] }
  */
-export async function getSchema(conn) {
-  const schema = {};
+export async function getSchema(conn: AsyncDuckDBConnection): Promise<Schema> {
+  const schema: Schema = {};
   const tables = await conn.query(
     `SELECT table_name FROM information_schema.tables WHERE table_schema = 'main'`,
   );
@@ -98,7 +108,7 @@ export async function getSchema(conn) {
 const DATE = 8;
 const TIMESTAMP = 10;
 
-function formatValue(value, typeId) {
+function formatValue(value: unknown, typeId: number): unknown {
   if (value === null || value === undefined) return null;
   // Arrow returns dates as milliseconds
   if (typeId === DATE)
@@ -116,7 +126,7 @@ function formatValue(value, typeId) {
 const NEEDS_ICU = /\b(now|today|current_\w+|interval|age|timestamptz|zone)\b/i;
 let icuLoaded = false;
 
-async function loadDateFunctions(conn) {
+async function loadDateFunctions(conn: AsyncDuckDBConnection): Promise<void> {
   try {
     await conn.query("INSTALL icu; LOAD icu; SET TimeZone = 'UTC'");
     icuLoaded = true;
@@ -128,7 +138,10 @@ async function loadDateFunctions(conn) {
 /**
  * Execute a SQL query and return {columns, rows} for display.
  */
-export async function executeQuery(conn, sql) {
+export async function executeQuery(
+  conn: AsyncDuckDBConnection,
+  sql: string,
+): Promise<QueryResult> {
   if (!icuLoaded && NEEDS_ICU.test(sql)) await loadDateFunctions(conn);
   const result = await conn.query(sql);
   const fields = result.schema.fields;
