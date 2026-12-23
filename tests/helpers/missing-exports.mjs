@@ -1,0 +1,72 @@
+// Preload this into the built site (node --import) to replace the exports in
+// storage with a few items that have missing values.
+import { EventEmitter } from "node:events";
+import https from "node:https";
+import { Readable } from "node:stream";
+
+const prices = { p0: 1e6, p25: 2e6, p50: 3e6, p75: 4e6, p100: 5e6 };
+const complete = {
+  task_id: "complete",
+  client_thumbprint: null,
+  search_item_timestamp: "2026-12-01T00:00:00",
+  search_item: "Heartstopper",
+  search_results: 20,
+  sum_bundle: 30,
+  num_outlier: 0,
+  percent_complete: 0.9,
+  ...prices,
+  mean: 3e6,
+  std: 1e6,
+  n_owled: 5,
+};
+const withoutPrices = {
+  ...complete,
+  sum_bundle: null,
+  ...Object.fromEntries(Object.keys(prices).map((key) => [key, null])),
+  mean: null,
+  std: null,
+};
+const EXPORTS = {
+  search_item_index: [
+    complete,
+    { ...withoutPrices, search_item: "Onyx Apple", n_owled: 4 },
+    { ...complete, search_item: null },
+    { ...complete, search_item: "Sunburst", p50: 9e6, n_owled: 1 },
+  ],
+  search_item_listing: [
+    complete,
+    {
+      ...withoutPrices,
+      search_item_timestamp: "2026-12-02T00:00:00",
+      search_results: 25,
+    },
+    {
+      ...complete,
+      search_item_timestamp: "2026-12-03T00:00:00",
+      search_results: 30,
+    },
+    { ...withoutPrices, search_item: "Onyx Apple" },
+    { ...complete, search_item: null },
+  ],
+  mllib_scrolls_category: [],
+  scrolls_predict: [],
+  heatmap: [],
+};
+
+const get = https.get;
+https.get = (url, options, callback) => {
+  const name = String(url).match(/\/v1\/queries\/(\w+)\.json$/)?.[1];
+  if (!name) return get(url, options, callback);
+  const request = new EventEmitter();
+  request.destroy = () => {};
+  const response = Readable.from([
+    Buffer.from(JSON.stringify(EXPORTS[name] ?? [])),
+  ]);
+  response.statusCode = name in EXPORTS ? 200 : 404;
+  response.headers = {
+    expires: new Date(Date.now() + 3600_000).toUTCString(),
+    "last-modified": new Date().toUTCString(),
+  };
+  setImmediate(callback, response);
+  return request;
+};

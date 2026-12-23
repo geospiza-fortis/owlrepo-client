@@ -92,7 +92,7 @@
         <tr>
           <td>{entry.completion_timestamp.split(".")[0]}</td>
           <td>
-            <a href="/listing/{entry.id}">{entry.metadata.mode}</a>
+            <a href="/listing/{entry.id}">{entry.metadata.mode || "unknown"}</a>
           </td>
           <td>{entry.metadata.items}</td>
           <td>{entry.metadata.pages}</td>

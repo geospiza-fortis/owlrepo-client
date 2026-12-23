@@ -43,7 +43,7 @@
       }
       return;
     }
-    initialFilterItem = flattened?.at(0)?.item;
+    initialFilterItem = flattened?.find((row) => row.item)?.item;
   });
 </script>
 

@@ -4,6 +4,7 @@ import { CORE_SCROLLS } from "#lib/scrolls.js";
 import { toSlug } from "#lib/slug.js";
 import { transform as transformGuide } from "../../routes/guide/index.js";
 import { getCounts, getListings } from "./listings.js";
+import { isNamed } from "#lib/missing.js";
 import type { IndexedItem, PriceSummary } from "#lib/prices.js";
 import { getQuery, isExport, type Export } from "./queries.js";
 import { toEntry, type Entry } from "./respond.js";
@@ -87,7 +88,7 @@ const PAGES: Record<string, () => Promise<Entry>> = {
         getExport("mllib_scrolls_category"),
       ]),
     async (source, categorySource) => {
-      const index = await parse<IndexedItem[]>(source);
+      const index = (await parse<IndexedItem[]>(source)).filter(isNamed);
       const category = await parse<{ name: string }[]>(categorySource);
       const shown = new Set(
         transformGuide(index, category).map(
@@ -101,7 +102,7 @@ const PAGES: Record<string, () => Promise<Entry>> = {
   summary: oncePerExport(
     async () => [await getExport("search_item_index")],
     async (source) => {
-      const index = await parse<IndexedItem[]>(source);
+      const index = (await parse<IndexedItem[]>(source)).filter(isNamed);
       return { source, data: pick(index, SUMMARY_FIELDS) };
     },
   ),

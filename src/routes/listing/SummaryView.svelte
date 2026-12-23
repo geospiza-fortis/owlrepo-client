@@ -8,7 +8,7 @@
   let keys = $state();
 
   onMount(() => {
-    grouped = groupBy(flattened, "item");
+    grouped = groupBy(flattened, (row) => row.item || "Unknown item");
     keys = Object.keys(grouped);
   });
 </script>

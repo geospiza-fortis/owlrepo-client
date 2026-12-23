@@ -8,6 +8,7 @@
   import LoadError from "#lib/components/LoadError.svelte";
   import { download } from "#lib/download.js";
   import { daysSinceUpdate } from "#lib/age.js";
+  import { isNamed } from "#lib/missing.js";
   import Seo from "#lib/components/Seo.svelte";
   import { Stretch } from "svelte-loading-spinners";
   import localforage from "localforage";
@@ -67,12 +68,9 @@
       scrolls_predict = await getData("/api/v2/query/scrolls_predict");
 
       // convert front page data for this page
-      search_item_index = (
-        await getData("/api/v2/query/search_item_index")
-      ).map((obj) => ({
-        ...obj,
-        name: obj.search_item,
-      }));
+      search_item_index = (await getData("/api/v2/query/search_item_index"))
+        .filter(isNamed)
+        .map((obj) => ({ ...obj, name: obj.search_item }));
     } catch (err) {
       console.error(err);
       failed = true;

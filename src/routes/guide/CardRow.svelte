@@ -1,4 +1,5 @@
 <script>
+  import { summaryBox } from "#lib/missing.js";
   import { formatPrice } from "#lib/utils.js";
   import { goto } from "$app/navigation";
   import { toSlug } from "#lib/slug.js";
@@ -34,22 +35,7 @@
           <b>{row.search_item}</b>
           <Plot
             data={row}
-            transform={(r) => {
-              return [
-                {
-                  type: "box",
-                  name: r.search_item,
-                  q1: [r.p25.toPrecision(2)],
-                  median: [r.p50.toPrecision(2)],
-                  q3: [r.p75.toPrecision(2)],
-                  lowerfence: [r.p0.toPrecision(2)],
-                  upperfence: [r.p100.toPrecision(2)],
-                  mean: [r.mean.toPrecision(2)],
-                  sd: [r.std.toPrecision(2)],
-                  orientation: "h",
-                },
-              ];
-            }}
+            transform={summaryBox}
             layout={{
               height: 100,
               margin: {
