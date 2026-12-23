@@ -4,7 +4,7 @@ const uploadColumns = [
     field: "timestamp",
     formatter: "datetime",
     formatterParams: {
-      outputFormat: "YYYY-MM-DD HH:MM",
+      outputFormat: "YYYY-MM-DD HH:mm",
     },
   },
   {

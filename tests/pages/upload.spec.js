@@ -2,6 +2,40 @@ import fs from "node:fs";
 import { test, expect } from "@playwright/test";
 import { calculateJwkThumbprint, generalVerify, importJWK } from "jose";
 
+const NAMES = [1, 2, 3, 4].map(
+  (i) => `MapleLegends_01-12-2026_10-00-0${i}.png`,
+);
+const file = (name, buffer) => ({ name, mimeType: "image/png", buffer });
+
+/** A window of the game that only has the header of the search results. */
+async function makeScreenshot(page) {
+  const source = fs.readFileSync("src/lib/image.ts", "utf8");
+  const header = source.match(/data:image\/png;base64,[^"]+/)[0];
+  const png = await page.evaluate(async (header) => {
+    const image = new Image();
+    image.src = header;
+    await image.decode();
+    const canvas = document.createElement("canvas");
+    canvas.width = 800;
+    canvas.height = 600;
+    const context = canvas.getContext("2d");
+    context.fillRect(0, 0, 800, 600);
+    context.drawImage(image, 182, 131);
+    // continue the last line, since an edge would look different
+    context.drawImage(image, 0, 24, 435, 1, 182, 156, 435, 355);
+    return canvas.toDataURL("image/png").split(",")[1];
+  }, header);
+  return Buffer.from(png, "base64");
+}
+
+/** Answer an upload like the backend would. */
+async function answerUploads(page, response) {
+  await page.route("**/api/v1/token", (route) =>
+    route.fulfill({ json: { access_token: "secret" } }),
+  );
+  await page.route("**/api/v1/upload", (route) => route.fulfill(response));
+}
+
 test.describe("Upload page", () => {
   test("renders heading", async ({ page }) => {
     await page.goto("/upload");
@@ -43,24 +77,8 @@ test.describe("Upload page", () => {
   });
 
   test("crops, signs and uploads a screenshot", async ({ page }) => {
-    // a window of the game that only has the header of the search results
-    const source = fs.readFileSync("src/lib/image.ts", "utf8");
-    const header = source.match(/data:image\/png;base64,[^"]+/)[0];
     await page.goto("/upload", { waitUntil: "networkidle" });
-    const png = await page.evaluate(async (header) => {
-      const image = new Image();
-      image.src = header;
-      await image.decode();
-      const canvas = document.createElement("canvas");
-      canvas.width = 800;
-      canvas.height = 600;
-      const context = canvas.getContext("2d");
-      context.fillRect(0, 0, 800, 600);
-      context.drawImage(image, 182, 131);
-      // continue the last line, since an edge would look different
-      context.drawImage(image, 0, 24, 435, 1, 182, 156, 435, 355);
-      return canvas.toDataURL("image/png").split(",")[1];
-    }, header);
+    const png = await makeScreenshot(page);
 
     let token;
     await page.route("**/api/v1/token", (route) => {
@@ -74,11 +92,7 @@ test.describe("Upload page", () => {
     });
 
     const name = "MapleLegends_01-12-2026_10-00-00.png";
-    await page.setInputFiles("#fileInput", {
-      name,
-      mimeType: "image/png",
-      buffer: Buffer.from(png, "base64"),
-    });
+    await page.setInputFiles("#fileInput", file(name, png));
     const cropped = page.locator(`img[alt="${name}"]`);
     await expect(cropped).toBeVisible();
     expect(
@@ -102,5 +116,87 @@ test.describe("Upload page", () => {
     expect(token.public_key.d, "the private key stays here").toBeUndefined();
     expect(upload.headers().authorization).toBe("Bearer secret");
     expect(upload.postData()).toContain(`filename="${name}"`);
+  });
+
+  test("names damaged files and continues with the others", async ({
+    page,
+  }) => {
+    await page.goto("/upload", { waitUntil: "networkidle" });
+    const png = await makeScreenshot(page);
+    await page.setInputFiles("#fileInput", [
+      file(NAMES[0], Buffer.from("not an image")),
+      file(NAMES[1], Buffer.alloc(0)),
+      // browsers show the part that they can read
+      file(NAMES[2], png.subarray(0, png.length - 100)),
+      file(NAMES[3], png),
+    ]);
+    await expect(page.getByText("Processed 4/4 with 3 errors")).toBeVisible();
+    const messages = page.locator(".alert-danger li");
+    await expect(messages).toHaveText(
+      NAMES.slice(0, 3).map(
+        (name) => `Could not read ${name}. The file may be damaged.`,
+      ),
+    );
+    await expect(page.locator("#screenshots img")).toHaveAttribute(
+      "alt",
+      NAMES[3],
+    );
+  });
+
+  test("shows the files that the server rejected", async ({ page }) => {
+    const rejected = [
+      { name: NAMES[1], reason: "another file has the same name" },
+      { name: NAMES[2], reason: "something new" },
+    ];
+    await answerUploads(page, { json: { task_id: "new-task", rejected } });
+    await page.goto("/upload", { waitUntil: "networkidle" });
+    const png = await makeScreenshot(page);
+    const files = NAMES.slice(0, 3).map((name) => file(name, png));
+    await page.setInputFiles("#fileInput", files);
+    await page.locator("#upload-button").click();
+
+    const alert = page.locator(".alert-danger");
+    await expect(alert).toContainText("but all others were");
+    await expect(alert.locator("li")).toHaveText([
+      `${NAMES[1]}: another file in this upload has the same name`,
+      `${NAMES[2]}: something new`,
+    ]);
+    // the others were uploaded
+    await expect(page.locator("#last-upload a")).toBeVisible();
+    await alert.getByLabel("Close").click();
+    await expect(alert).toHaveCount(0);
+  });
+
+  test("tells why an upload failed", async ({ page }) => {
+    let response;
+    await page.route("**/api/v1/token", (route) =>
+      route.fulfill({ json: { access_token: "secret" } }),
+    );
+    await page.route("**/api/v1/upload", (route) =>
+      response ? route.fulfill(response) : route.abort(),
+    );
+    await page.goto("/upload", { waitUntil: "networkidle" });
+    const png = await makeScreenshot(page);
+    await page.setInputFiles("#fileInput", file(NAMES[0], png));
+
+    const reason = "not a screenshot of a search";
+    const cases = [
+      [
+        { status: 400, json: { rejected: [{ name: NAMES[0], reason }] } },
+        "Nothing was uploaded",
+      ],
+      [{ status: 503, json: {} }, "could not process the upload"],
+      [{ status: 429, body: "<html>" }, "too many uploads"],
+      [{ status: 401, body: "" }, "status 401"],
+      [null, "check your connection"],
+    ];
+    for (const [answer, text] of cases) {
+      response = answer;
+      await page.locator("#upload-button").click();
+      await expect(page.locator(".alert-danger")).toContainText(text);
+      // the screenshot stays, so that one can try again
+      await expect(page.locator("#screenshots img")).toHaveCount(1);
+      await expect(page.locator("#upload-button")).toBeEnabled();
+    }
   });
 });

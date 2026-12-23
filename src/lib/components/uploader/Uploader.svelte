@@ -4,7 +4,11 @@
   import { cropImage, dataURItoBlob, readDataAsync } from "#lib/image.js";
   import moment from "moment";
   import { requestUploadToken } from "#lib/token.js";
-  import { parseFile, updatePersonalUploads } from "./uploader.js";
+  import {
+    describeRejected,
+    parseFile,
+    updatePersonalUploads,
+  } from "./uploader.js";
   import { PUBLIC_OWLREPO_URL } from "$app/env/public";
 
   /**
@@ -32,14 +36,20 @@
   let total = $state(0);
   let error = $state(0);
   let errorMessages = $state([]);
+  let errorTitle = $state("");
   let dragging = $state(false);
 
   // larger uploads have failed before
   const MAX_FILES = 100;
 
-  async function appendToFiles(filelist) {
+  function clearErrors() {
     error = 0;
     errorMessages = [];
+    errorTitle = "";
+  }
+
+  async function appendToFiles(filelist) {
+    clearErrors();
     total = filelist.length;
     for (let i = 0; i < filelist.length; i++) {
       progress = i;
@@ -95,6 +105,8 @@
     event.preventDefault();
     // TODO: disable more file uploads
     uploadButtonEl.disabled = true;
+    errorMessages = [];
+    errorTitle = "";
     // ignore everything in the current form
     let formData = new FormData();
     // also include some other metadata
@@ -123,10 +135,22 @@
         }),
         body: formData,
       });
-      if (resp.status !== 200) {
-        throw `Upload failed with status ${resp.status}: ${resp.statusText}`;
+      // an error does not always have a body
+      let data = await resp.json().catch(() => ({}));
+      let rejected = (data.rejected ?? []).map(describeRejected);
+      if (resp.status !== 200 || !data.task_id) {
+        if (rejected.length) {
+          errorTitle = "Nothing was uploaded, because of these files:";
+          errorMessages = rejected;
+          uploadButtonEl.disabled = false;
+          return;
+        }
+        if (resp.status === 429)
+          throw "There were too many uploads. Please try again later.";
+        if (resp.status >= 500)
+          throw "The server could not process the upload. Please try again later.";
+        throw `The upload failed with status ${resp.status}.`;
       }
-      let data = await resp.json();
 
       let preview = files[0];
       files = [];
@@ -137,19 +161,28 @@
       let cropped = await cropImage(preview.img, 35, 35 + 50, 10, 10 + 413);
       refreshLastUpload(cropped, data.task_id);
       await updatePersonalUploads(data.task_id, batch_id);
+      if (rejected.length) {
+        errorTitle = "These files were not uploaded, but all others were:";
+        errorMessages = rejected;
+      }
       onUpload();
     } catch (e) {
       console.log(e);
-      errorMessages = [e];
+      errorMessages = [
+        typeof e === "string"
+          ? e
+          : "The upload failed. Please check your connection and try again.",
+      ];
       uploadButtonEl.disabled = false;
     }
   }
 </script>
 
 <!-- Display errors during upload -->
-{#if error}
+{#if errorMessages.length}
   <div class="alert alert-danger alert-dismissible" role="alert">
-    <ul>
+    {#if errorTitle}<p class="mb-1">{errorTitle}</p>{/if}
+    <ul class="mb-0">
       {#each errorMessages as message}
         <li>{message}</li>
       {/each}
@@ -158,10 +191,7 @@
       type="button"
       class="btn-close"
       aria-label="Close"
-      onclick={() => {
-        error = 0;
-        errorMessages = [];
-      }}
+      onclick={clearErrors}
     ></button>
   </div>
 {/if}
