@@ -1,5 +1,6 @@
 import { version } from "$app/env";
 import { assets, immutable } from "$app/manifest";
+import { TEMPORARY_HEADER } from "#lib/temporary.js";
 
 // TypeScript only knows that this is some kind of worker
 declare const self: ServiceWorkerGlobalScope;
@@ -46,6 +47,8 @@ self.addEventListener("activate", (event) => {
  * page has its response, unless it knows that this is still running.
  */
 function save(event: FetchEvent, cache: Cache, response: Response): void {
+  // an earlier response is better than this one
+  if (response.headers.has(TEMPORARY_HEADER)) return;
   event.waitUntil(
     cache
       .put(event.request, response.clone())

@@ -3,6 +3,12 @@ import { percentFormatter, shortFormatter } from "#lib/utils.js";
 import { daysSinceUpdate } from "#lib/age.js";
 import { toSlug } from "#lib/slug.js";
 
+// Items without a value are last in both directions, like on the Items page
+const sortNumbers = {
+  sorter: "number",
+  sorterParams: { alignEmptyValues: "bottom" },
+};
+
 const columns = [
   {
     title: "Search Item",
@@ -27,12 +33,14 @@ const columns = [
   {
     title: "Uploads",
     field: "n_owled",
+    ...sortNumbers,
     headerVertical: true,
     headerTooltip: "The number of distinct owl uploads.",
   },
   {
     title: "Listed",
     field: "search_results",
+    ...sortNumbers,
     headerVertical: true,
     headerTooltip:
       "The number of search results for the most recent owl search for this item.",
@@ -40,6 +48,7 @@ const columns = [
   {
     title: "Bundle",
     field: "sum_bundle",
+    ...sortNumbers,
     headerVertical: true,
     headerTooltip:
       "The sum of all item bundles. This field may be unreliable due to overlapping text from the price.",
@@ -47,6 +56,7 @@ const columns = [
   {
     title: "min",
     field: "p0",
+    ...sortNumbers,
     formatter: shortFormatter,
     align: "right",
     headerTooltip: "The minimum price in the cleaned search results.",
@@ -54,6 +64,7 @@ const columns = [
   {
     title: "p25",
     field: "p25",
+    ...sortNumbers,
     formatter: shortFormatter,
     align: "right",
     headerTooltip:
@@ -62,6 +73,7 @@ const columns = [
   {
     title: "p50",
     field: "p50",
+    ...sortNumbers,
     formatter: shortFormatter,
     align: "right",
     headerTooltip:
@@ -70,6 +82,7 @@ const columns = [
   {
     title: "avg",
     field: "mean",
+    ...sortNumbers,
     formatter: shortFormatter,
     align: "right",
     headerTooltip: "The average price of the cleaned search results.",
@@ -77,6 +90,7 @@ const columns = [
   {
     title: "std",
     field: "std",
+    ...sortNumbers,
     formatter: shortFormatter,
     align: "right",
     headerTooltip: "The standard deviation of the cleaned search results.",
@@ -84,6 +98,7 @@ const columns = [
   {
     title: "Valid",
     field: "percent_complete",
+    ...sortNumbers,
     formatter: percentFormatter,
     headerVertical: true,
     headerTooltip:

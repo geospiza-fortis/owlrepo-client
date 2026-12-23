@@ -1,6 +1,6 @@
-import { spawn } from "node:child_process";
-import { writeFileSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { test, expect } from "@playwright/test";
+import { startServer } from "../helpers/upload-server.mjs";
 
 // Old uploads were read again by a better reader. Their pages use the new results
 // only while the prices do, which the export says in uploads.json.
@@ -10,26 +10,16 @@ test.describe("Uploads that were read again", () => {
   let server;
   let url;
   let setState;
+  let countRequests;
   test.beforeEach(async () => {
     const file = test.info().outputPath("state.json");
     setState = (state) => writeFileSync(file, JSON.stringify(state));
+    countRequests = () =>
+      existsSync(`${file}.log`)
+        ? readFileSync(`${file}.log`, "utf8").split("\n").length - 1
+        : 0;
     setState({});
-    server = spawn(
-      process.execPath,
-      ["--import", "./tests/helpers/upload-files.mjs", "build"],
-      { env: { ...process.env, PORT: "0", STATE: file } },
-    );
-    url = await new Promise((resolve, reject) => {
-      let output = "";
-      const read = (chunk) => {
-        output += chunk;
-        const port = output.match(/Listening on \S+:(\d+)/)?.[1];
-        if (port) resolve(`http://localhost:${port}`);
-      };
-      server.stdout.on("data", read);
-      server.stderr.on("data", read);
-      server.once("exit", () => reject(new Error(output)));
-    });
+    ({ server, url } = await startServer(file));
   });
   test.afterEach(() => server?.kill());
 
@@ -83,6 +73,91 @@ test.describe("Uploads that were read again", () => {
     setState({ folder: null, hours: 3 });
     expect(await load(request, "both")).toBe("Old result");
   });
+
+  const FAILURES = [
+    "server error",
+    "dropped connection",
+    "invalid file",
+    "no answer",
+  ];
+  // the item, and whether the response can be saved
+  const loadBoth = async (request) => {
+    const response = await request.get(`${url}/api/v2/data/both/slim.json`);
+    expect(response.status()).toBe(200);
+    const headers = response.headers();
+    const temporary = headers["x-temporary"] === "1";
+    expect(headers["cache-control"] === "no-store").toBe(temporary);
+    const item = (await response.json()).payload[0].search.item;
+    return temporary ? `${item}, temporary` : item;
+  };
+
+  for (const failure of FAILURES) {
+    test(`${failure} without an earlier answer`, async ({ request }) => {
+      setState({ folder: "glyphs2", failure });
+      const start = Date.now();
+      expect(await loadBoth(request)).toBe("Old result, temporary");
+      expect(Date.now() - start).toBeLessThan(4000);
+      // it only asks again if there is time left
+      expect(countRequests()).toBe(failure === "no answer" ? 1 : 2);
+      // the failure is not remembered
+      setState({ folder: "glyphs2" });
+      expect(await loadBoth(request)).toBe("New result");
+    });
+
+    for (const { name, answer, expected } of [
+      {
+        name: "a missing file",
+        answer: { exportStatus: 404 },
+        expected: "Old result",
+      },
+      { name: "no folder", answer: { folder: null }, expected: "Old result" },
+      {
+        name: "a folder",
+        answer: { folder: "glyphs2" },
+        expected: "New result",
+      },
+    ]) {
+      test(`${failure} after ${name}`, async ({ request }) => {
+        setState(answer);
+        expect(await loadBoth(request)).toBe(expected);
+        // the answer expired, a short and a long time ago
+        for (const hours of [1.5, 48]) {
+          setState({ failure, hours });
+          const start = Date.now();
+          expect(await loadBoth(request)).toBe(expected);
+          expect(Date.now() - start).toBeLessThan(4000);
+        }
+        // the failure did not replace the answer, and a new one does
+        const folder = expected === "New result" ? null : "glyphs2";
+        setState({ folder, hours: 96 });
+        await expect
+          .poll(() => loadBoth(request))
+          .toBe(folder ? "New result" : "Old result");
+      });
+    }
+  }
+
+  test("a single failure is not noticed", async ({ request }) => {
+    setState({
+      folder: "glyphs2",
+      failure: "dropped connection",
+      failures: 1,
+    });
+    expect(await loadBoth(request)).toBe("New result");
+  });
+
+  for (const answer of [
+    { exportStatus: 404 },
+    { folder: null },
+    { folder: "glyphs2" },
+  ]) {
+    test(`${JSON.stringify(answer)} is remembered`, async ({ request }) => {
+      setState(answer);
+      const first = await loadBoth(request);
+      expect(await loadBoth(request)).toBe(first);
+      expect(countRequests()).toBe(1);
+    });
+  }
 
   test("a name that is not a folder is ignored", async ({ request }) => {
     setState({ folder: "../uploads" });

@@ -1,8 +1,9 @@
 // Preload this into the built site (node --import) to replace the uploads in
 // storage. The file STATE says which folder the export names, or what storage
-// answers instead, and how much time has passed.
+// answers instead, and how much time has passed. The export can also fail, always
+// or only `failures` times. Each request for it adds a line to STATE.log.
 import { EventEmitter } from "node:events";
-import { readFileSync } from "node:fs";
+import { appendFileSync, readFileSync } from "node:fs";
 import https from "node:https";
 import { Readable } from "node:stream";
 
@@ -32,13 +33,34 @@ const FILES = {
   "reread/glyphs2/both/slim.json": upload("New result"),
 };
 
+let failed = 0;
+
 https.get = (url, options, callback) => {
   const request = new EventEmitter();
   request.destroy = () => {};
-  const { folder = null, exportStatus = 200 } = state();
   const known = String(url).endsWith("/queries/uploads.json");
-  const body = known && exportStatus === 200 ? { folder } : [];
-  const response = Readable.from([Buffer.from(JSON.stringify(body))]);
+  let { folder = null, exportStatus = 200, failure, failures } = state();
+  if (known) appendFileSync(`${process.env.STATE}.log`, "asked\n");
+  if (failures !== undefined && failed >= failures) failure = undefined;
+  if (known && failure) {
+    failed++;
+    if (failure === "server error") exportStatus = 503;
+    if (failure === "dropped connection") {
+      setImmediate(() => request.emit("error", new Error("ECONNRESET")));
+      return request;
+    }
+    if (failure === "no answer") {
+      options.signal?.addEventListener("abort", () =>
+        request.emit("error", options.signal.reason),
+      );
+      return request;
+    }
+  }
+  const body =
+    known && failure === "invalid file"
+      ? "<html>"
+      : JSON.stringify(known && exportStatus === 200 ? { folder } : []);
+  const response = Readable.from([Buffer.from(body)]);
   response.statusCode = known ? exportStatus : 404;
   response.headers = { expires: new Date(Date.now() + 3600_000).toUTCString() };
   setImmediate(() => callback(response));
