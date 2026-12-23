@@ -31,11 +31,12 @@ async function readDataAsync(file: Blob): Promise<string> {
 
 // TODO: hack, fix this later
 async function readImageAsync(dataUrl: string): Promise<HTMLImageElement> {
-  return new Promise((resolve, _) => {
+  return new Promise((resolve, reject) => {
     let img = new Image();
     img.onload = () => {
       resolve(img);
     };
+    img.onerror = () => reject(new Error("could not read the image"));
     img.src = dataUrl;
   });
 }
@@ -47,8 +48,19 @@ function getContext(canvas: HTMLCanvasElement): CanvasRenderingContext2D {
   return context;
 }
 
+/**
+ * Fail if a part of the image is damaged. An image element shows what it can
+ * read and leaves the rest empty.
+ */
+async function checkImage(dataUrl: string): Promise<void> {
+  // Safari 14 does not have this
+  if (!("createImageBitmap" in window)) return;
+  const bitmap = await createImageBitmap(dataURItoBlob(dataUrl));
+  bitmap.close();
+}
+
 function canvasFromImage(dataUrl: string): Promise<HTMLCanvasElement> {
-  return new Promise((resolve, _) => {
+  return new Promise((resolve, reject) => {
     let canvas = document.createElement("canvas");
     let context = getContext(canvas);
     let img = new Image();
@@ -58,6 +70,7 @@ function canvasFromImage(dataUrl: string): Promise<HTMLCanvasElement> {
       context.drawImage(img, 0, 0);
       resolve(canvas);
     };
+    img.onerror = () => reject(new Error("could not read the image"));
     img.src = dataUrl;
   });
 }
@@ -157,6 +170,7 @@ async function resizeImage(
 }
 
 export {
+  checkImage,
   cropImage,
   resizeImage,
   readDataAsync,

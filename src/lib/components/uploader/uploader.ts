@@ -1,5 +1,6 @@
 import localforage from "localforage";
 import {
+  checkImage,
   cropImage,
   resizeImage,
   validateOwl,
@@ -19,6 +20,26 @@ export interface PersonalUpload {
   task_id: string;
   timestamp: string;
   batch_id: string | null;
+}
+
+/** A file that the server did not take, although it took the others. */
+export interface RejectedFile {
+  name: string;
+  reason: string;
+}
+
+// the reasons of save_screenshots in the backend
+const REASONS: Record<string, string> = {
+  "not a png file": "it is not a PNG file",
+  "another file has the same name":
+    "another file in this upload has the same name",
+  "not a screenshot of a search":
+    "it does not show the results of an owl search",
+};
+
+/** Tell in plain words why a file was not uploaded. */
+function describeRejected({ name, reason }: RejectedFile): string {
+  return `${name}: ${REASONS[reason] ?? reason}`;
 }
 
 type Dimensions = [y0: number, y1: number, x0: number, x1: number];
@@ -65,7 +86,13 @@ async function parseFile(
     throw `Bad filename for screenshot: ${filename}`;
   }
 
-  let uncropped = await readImageAsync(dataUrl);
+  let uncropped: HTMLImageElement;
+  try {
+    uncropped = await readImageAsync(dataUrl);
+    await checkImage(dataUrl);
+  } catch {
+    throw `Could not read ${filename}. The file may be damaged.`;
+  }
   let cropDim: Dimensions;
   let getDim = (x: number, y: number): Dimensions => {
     return [x, x + 380, y, y + 435];
@@ -118,4 +145,4 @@ async function updatePersonalUploads(
   await localforage.setItem("personal-uploads", uploads);
 }
 
-export { parseFile, updatePersonalUploads };
+export { describeRejected, parseFile, updatePersonalUploads };
