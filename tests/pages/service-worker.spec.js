@@ -1,4 +1,6 @@
+import { writeFileSync } from "node:fs";
 import { test, expect } from "@playwright/test";
+import { startServer } from "../helpers/upload-server.mjs";
 
 // This test runs in the "service-worker" project (see playwright.config.js)
 // with serviceWorkers: "allow" (vs "block" in the main chromium project).
@@ -53,5 +55,49 @@ test.describe("Service worker lifecycle", () => {
       expect(swInfo.hasAppAssets).toBe(true);
     }
     expect(swInfo.hasStaticAssets).toBe(true);
+  });
+
+  test("does not save the temporary results of an upload", async ({ page }) => {
+    test.skip(isDevServer, "needs the build");
+    const file = test.info().outputPath("state.json");
+    const setState = (state) => writeFileSync(file, JSON.stringify(state));
+    setState({ folder: "glyphs2", failure: "server error" });
+    const { server, url } = await startServer(file);
+    try {
+      await page.goto(`${url}/about`);
+      await page.evaluate(async () => {
+        await navigator.serviceWorker.ready;
+        if (navigator.serviceWorker.controller) return;
+        await new Promise((resolve) =>
+          navigator.serviceWorker.addEventListener("controllerchange", resolve),
+        );
+      });
+      const open = async (item) => {
+        await page.goto(`${url}/listing/both`);
+        await expect(
+          page.locator(".tabulator-row", { hasText: item }).first(),
+        ).toBeVisible();
+      };
+      const getSaved = () =>
+        page.evaluate(async () => {
+          const response = await caches.match("/api/v2/data/both/slim.json");
+          return response && (await response.json()).payload[0].search.item;
+        });
+
+      await open("Old result");
+      // the page itself is saved after its data was requested
+      await expect
+        .poll(() =>
+          page.evaluate(async () => !!(await caches.match("/listing/both"))),
+        )
+        .toBe(true);
+      expect(await getSaved()).toBeUndefined();
+
+      setState({ folder: "glyphs2" });
+      await open("New result");
+      await expect.poll(getSaved).toBe("New result");
+    } finally {
+      server.kill();
+    }
   });
 });

@@ -36,18 +36,18 @@ interface Download {
 // more often than this
 const RECHECK_MS = 60 * 1000;
 // how long an expired export is still used while a new one is downloaded
-const MAX_STALE_MS = 60 * 60 * 1000;
+export const MAX_STALE_MS = 60 * 60 * 1000;
 
 // The exports are up to 17 MB, so keep them compressed and never parse them.
 const cache = new Map<string, Export>();
 const pending = new Map<string, Promise<Result>>();
 
 // fetch always decompresses the body, so use https to keep it as it is stored
-function download(url: string): Promise<Download> {
+export function download(url: string, signal?: AbortSignal): Promise<Download> {
   return new Promise((resolve, reject) => {
     const request = https.get(
       url,
-      { headers: { "accept-encoding": "gzip" }, timeout: 30_000 },
+      { headers: { "accept-encoding": "gzip" }, timeout: 30_000, signal },
       (response) => {
         const chunks: Buffer[] = [];
         response.on("data", (chunk) => chunks.push(chunk));
@@ -66,6 +66,12 @@ function download(url: string): Promise<Download> {
   });
 }
 
+/** Until when an answer of storage is used without asking again. */
+export function getFreshUntil(headers: IncomingHttpHeaders): number {
+  const expires = new Date(headers.expires || 0).getTime() || 0;
+  return Math.max(expires, Date.now() + RECHECK_MS);
+}
+
 async function load(name: string): Promise<Result> {
   const file = encodeURIComponent(name);
   const { status, headers, body } = await download(
@@ -73,13 +79,12 @@ async function load(name: string): Promise<Result> {
   );
   if (status !== 200) return { status };
 
-  const expires = new Date(headers.expires || 0).getTime() || 0;
   const entry: Export = {
     status: 200,
     body: headers["content-encoding"] === "gzip" ? body : await compress(body),
     expires: headers.expires || "",
     lastModified: headers["last-modified"],
-    freshUntil: Math.max(expires, Date.now() + RECHECK_MS),
+    freshUntil: getFreshUntil(headers),
   };
   cache.set(name, entry);
   return entry;
