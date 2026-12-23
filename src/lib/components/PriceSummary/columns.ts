@@ -9,7 +9,8 @@ const columns = [
     field: "search_item",
     formatter: "link",
     formatterParams: {
-      url: (cell) => `/items/${toSlug(cell.getValue())}`,
+      url: (cell: { getValue(): string }) =>
+        `/items/${toSlug(cell.getValue())}`,
     },
     headerTooltip:
       "The name of the item that was searched using the Owl of Minerva.",
@@ -90,7 +91,7 @@ const columns = [
   },
 ];
 
-function transform(data) {
+function transform<T extends { search_item_timestamp: string }>(data: T[]) {
   // a few fields for plots too
   const fields = ["p0", "p75", "p100", ...columns.map((row) => row.field)];
   return data.map((obj) => ({

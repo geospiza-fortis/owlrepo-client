@@ -15,7 +15,9 @@ repos:
           [javascript, ts, svelte, css, scss, json, yaml, markdown, html]
       - id: oxlint
         name: oxlint
-        entry: npx oxlint --deny-warnings
+        # checks everything, since a change can break the types elsewhere
+        entry: npm run lint
+        pass_filenames: false
         language: system
         types_or: [javascript, ts, svelte]
   - repo: https://github.com/doublify/pre-commit-rust

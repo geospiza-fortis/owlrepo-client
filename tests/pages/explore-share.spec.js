@@ -5,9 +5,9 @@ import {
   encode,
   decode,
   buildShareUrl,
-} from "../../src/lib/components/explore/share.js";
+} from "../../src/lib/components/explore/share.ts";
 
-// share.js is pure logic (btoa/atob, both Node globals), so these run
+// share.ts is pure logic (btoa/atob, both Node globals), so these run
 // directly in the test's Node context — no dev server or browser needed.
 
 const schema = JSON.parse(

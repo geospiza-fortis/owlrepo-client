@@ -1,9 +1,10 @@
 // Large libraries that only some pages need, so load them on first use
-const scripts = new Map();
+const scripts = new Map<string, Promise<unknown>>();
 
-function loadScript(src) {
-  if (!scripts.has(src)) {
-    const loaded = new Promise((resolve, reject) => {
+function loadScript(src: string): Promise<unknown> {
+  let loaded = scripts.get(src);
+  if (!loaded) {
+    loaded = new Promise((resolve, reject) => {
       const script = document.createElement("script");
       script.src = src;
       script.onload = resolve;
@@ -17,7 +18,7 @@ function loadScript(src) {
     });
     scripts.set(src, loaded);
   }
-  return scripts.get(src);
+  return loaded;
 }
 
 export async function loadPlotly() {

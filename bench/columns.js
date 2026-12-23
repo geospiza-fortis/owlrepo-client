@@ -1,5 +1,5 @@
 // How long it takes to put the prices on Home into columns: npm run bench
-import { fitColumns } from "../src/lib/columns.js";
+import { fitColumns } from "../src/lib/columns.ts";
 
 // rows of each category in December 2026: 10%, 30%, 60%, 70%, 100%, coins,
 // etc, ores and mastery books

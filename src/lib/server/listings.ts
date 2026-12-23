@@ -22,7 +22,8 @@ interface Listings {
   source: Export;
 }
 
-interface Grouped {
+/** What listings.worker.js sends back. */
+export interface Grouped {
   block: Uint8Array<ArrayBuffer>;
   positions: [name: string | null, start: number, end: number, count: number][];
 }

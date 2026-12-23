@@ -12,5 +12,5 @@
     "src/**/*.ts",
     "src/**/*.svelte"
   ],
-  "exclude": ["src/service-worker.js", "src/lib/server/listings.worker.js"]
+  "exclude": ["src/service-worker"]
 }

@@ -3,11 +3,17 @@ import * as jose from "jose";
 import moment from "moment";
 import { PUBLIC_OWLREPO_URL } from "$app/env/public";
 
+/** The keys of a visitor, as they are kept in the browser. */
+interface StoredKeys {
+  public: jose.JWK;
+  private: jose.JWK;
+}
+
 async function getOrCreateCryptoKey(
   path = "contributor-keys",
   is_public = false,
-) {
-  let storage = await localforage.getItem(path);
+): Promise<CryptoKey> {
+  let storage = await localforage.getItem<StoredKeys>(path);
   if (storage) {
     let key = await crypto.subtle.importKey(
       "jwk",
@@ -42,10 +48,13 @@ async function getOrCreateCryptoKey(
   }
 }
 
-async function getOrCreateJWKRaw(path = "contributor-keys", is_public = false) {
+async function getOrCreateJWKRaw(
+  path = "contributor-keys",
+  is_public = false,
+): Promise<jose.JWK> {
   // There are quite a few reads if the key doesn't exist, but this layered
   // approach should make sense.
-  let storage = await localforage.getItem(path);
+  let storage = await localforage.getItem<StoredKeys>(path);
   if (storage) {
     return storage[is_public ? "public" : "private"];
   } else {
@@ -62,12 +71,12 @@ async function getOrCreateJWK(path = "contributor-keys", is_public = false) {
   );
 }
 
-async function getThumbprint() {
+async function getThumbprint(): Promise<string> {
   let public_jwk = await getOrCreateJWKRaw("contributor-keys", true);
   return await jose.calculateJwkThumbprint(public_jwk);
 }
 
-async function requestUploadToken() {
+async function requestUploadToken(): Promise<{ access_token: string }> {
   let private_jwk = await getOrCreateJWK("contributor-keys", false);
   let public_jwk_raw = await getOrCreateJWKRaw("contributor-keys", true);
   // include the timestamp and the key fingerprint
@@ -98,12 +107,12 @@ async function requestUploadToken() {
   return await resp.json();
 }
 
-function pubjwk(jwk) {
+function pubjwk(jwk: jose.JWK): jose.JWK {
   const { d, p, q, dp, dq, qi, ext, alg, ...publicJwk } = jwk;
   return { ...publicJwk };
 }
 
-async function signMessage(message) {
+async function signMessage(message: string): Promise<jose.GeneralJWS> {
   let private_jwk = await getOrCreateJWK("contributor-keys", false);
 
   let sig = await new jose.GeneralSign(new TextEncoder().encode(message))
@@ -116,11 +125,15 @@ async function signMessage(message) {
   return sig;
 }
 
-async function verifyMessage(message) {
+async function verifyMessage(
+  message: jose.GeneralJWSInput,
+): Promise<{ payload: string; thumbprint: string }> {
   const { payload, protectedHeader } = await jose.generalVerify(
     message,
     jose.EmbeddedJWK,
   );
+  // EmbeddedJWK has already failed if there is no key
+  if (!protectedHeader?.jwk) throw new Error("the message has no key");
   let data = {
     payload: new TextDecoder().decode(payload),
     thumbprint: await jose.calculateJwkThumbprint(protectedHeader.jwk),

@@ -1,4 +1,6 @@
-export const templates = [
+import type { ChartConfig } from "./share.js";
+
+export const templates: { name: string; sql: string; chart: ChartConfig }[] = [
   {
     name: "Current Scroll Prices",
     sql: `-- Current Scroll Prices

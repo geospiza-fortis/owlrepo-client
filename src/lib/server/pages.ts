@@ -2,7 +2,10 @@ import { promisify } from "node:util";
 import { gunzip } from "node:zlib";
 import { CORE_SCROLLS } from "#lib/scrolls.js";
 import { toSlug } from "#lib/slug.js";
-import { transform as transformGuide } from "../../routes/guide/index.js";
+import {
+  transform as transformGuide,
+  type CategorizedScroll,
+} from "../../routes/guide/index.js";
 import { getCounts, getListings } from "./listings.js";
 import { isNamed } from "#lib/missing.js";
 import type { IndexedItem, PriceSummary } from "#lib/prices.js";
@@ -89,11 +92,9 @@ const PAGES: Record<string, () => Promise<Entry>> = {
       ]),
     async (source, categorySource) => {
       const index = (await parse<IndexedItem[]>(source)).filter(isNamed);
-      const category = await parse<{ name: string }[]>(categorySource);
+      const category = await parse<CategorizedScroll[]>(categorySource);
       const shown = new Set(
-        transformGuide(index, category).map(
-          (row: IndexedItem) => row.search_item,
-        ),
+        transformGuide(index, category).map((row) => row.search_item),
       );
       const items = index.filter((row) => shown.has(row.search_item));
       return { source, data: { index: pick(items, HOME_FIELDS), category } };

@@ -8,20 +8,38 @@ const KEEP = 1.2;
 // More splits are used only if they make the columns better by this factor
 const SPLIT = 1.1;
 
-/**
- * @typedef {Object} Row
- * @property {string} id
- * @property {string} type rows of one type should stay together
- * @property {number} height
- */
+export interface Row {
+  id: string;
+  /** rows of one type should stay together */
+  type: string;
+  height: number;
+}
+
+/** A row where a column may start. */
+interface Start {
+  /** the position of the row */
+  at: number;
+  top: number;
+  bottom: number;
+  /** 1 if this splits a group */
+  split: number;
+  cost: number;
+}
+
+interface Option {
+  uneven: number;
+  columns: Start[];
+}
 
 /** Flatten groups, and find the rows where a column may start. */
-function prepare(groups, frame) {
-  const ids = [];
-  const starts = [];
+function prepare(
+  groups: Row[][],
+  frame: number,
+): { ids: string[]; starts: Start[]; total: number } {
+  const ids: string[] = [];
+  const starts: Start[] = [];
   // Height of everything before a row, with the frames of all groups up to its
   // own. A column also has the frame of the group that it starts in.
-  const offsets = [];
   let offset = 0;
   for (const group of groups) {
     offset += frame;
@@ -37,7 +55,6 @@ function prepare(groups, frame) {
           cost: whole || group[i - 1].type !== row.type ? 0 : TYPE_COST,
         });
       }
-      offsets.push(offset);
       ids.push(row.id);
       offset += row.height;
     });
@@ -46,10 +63,11 @@ function prepare(groups, frame) {
 }
 
 /** Whether a column that ends at a split has too few rows for that. */
-const isTooShort = (start, stop) => stop.split && stop.at - start.at < MIN_ROWS;
+const isTooShort = (start: Start, stop: Start): boolean =>
+  stop.split === 1 && stop.at - start.at < MIN_ROWS;
 
 /** How good columns are: short and even is best. */
-function score(columns, total) {
+function score(columns: Start[], total: number): number {
   let tallest = 0;
   let shortest = Infinity;
   columns.forEach((start, i) => {
@@ -67,7 +85,14 @@ function score(columns, total) {
  * This looks at the best way to fill 1, 2, ... columns up to each start, so it
  * finds the best result without trying all of them.
  */
-function mostEven(starts, total, count, splits, limit, frame) {
+function mostEven(
+  starts: Start[],
+  total: number,
+  count: number,
+  splits: number,
+  limit: number,
+  frame: number,
+): Option | null {
   const size = starts.length;
   const mean = (total + splits * frame) / count; // each split adds a frame
   // one column can only differ this much if all others make up for it
@@ -78,8 +103,8 @@ function mostEven(starts, total, count, splits, limit, frame) {
   const width = splits + 1;
   let costs = new Float64Array((size + 1) * width).fill(Infinity);
   costs[0] = 0;
-  const froms = [];
-  let result = { cost: Infinity };
+  const froms: Int32Array[] = [];
+  let result = { cost: Infinity, last: -1 };
   for (let c = 0; c < count; c++) {
     const next = new Float64Array((size + 1) * width).fill(Infinity);
     const from = new Int32Array((size + 1) * width);
@@ -112,7 +137,7 @@ function mostEven(starts, total, count, splits, limit, frame) {
   }
   if (result.cost >= limit) return null;
 
-  const columns = [];
+  const columns: Start[] = [];
   let at = size;
   let left = splits;
   for (let c = result.last; c >= 0; c--) {
@@ -125,14 +150,19 @@ function mostEven(starts, total, count, splits, limit, frame) {
 }
 
 /** Use the columns from before, if they can still start at the same rows. */
-function keep(previous, ids, starts, count) {
+function keep(
+  previous: string[],
+  ids: string[],
+  starts: Start[],
+  count: number,
+): Start[] | null {
   if (previous.length > count) return null;
   const wanted = new Set(previous.slice(1));
   const columns = starts.filter(
     (start, i) => i === 0 || wanted.has(ids[start.at]),
   );
   if (columns.length !== previous.length) return null;
-  return columns.some((stop, i) => i && isTooShort(columns[i - 1], stop))
+  return columns.some((stop, i) => i > 0 && isTooShort(columns[i - 1], stop))
     ? null
     : columns;
 }
@@ -142,33 +172,39 @@ function keep(previous, ids, starts, count) {
  * same: down first, then to the side. Groups stay whole if that is about as
  * even, and are split between two columns otherwise.
  *
- * @param {Row[][]} groups
- * @param {number} count number of columns
- * @param {number} frame height that a group adds to its rows
- * @param {string[]} [previous] result for similar groups. It is kept if it is
+ * @param count number of columns
+ * @param frame height that a group adds to its rows
+ * @param previous result for similar groups. It is kept if it is
  *   still good, so that rows do not jump between columns all the time.
- * @returns {string[]} id of the first row in each column
+ * @returns id of the first row in each column
  */
-export function fitColumns(groups, count, frame, previous) {
+export function fitColumns(
+  groups: Row[][],
+  count: number,
+  frame: number,
+  previous?: string[],
+): string[] {
   const { ids, starts, total } = prepare(groups, frame);
   if (!ids.length) return [];
   if (count <= 1) return [ids[0]];
-  const toIds = (columns) => columns.map((start) => ids[start.at]);
+  const toIds = (columns: Start[]) => columns.map((start) => ids[start.at]);
 
   const kept = previous && keep(previous, ids, starts, count);
   const keptScore = kept ? score(kept, total) : Infinity;
   // columns cannot be better than all of the same height
-  if (keptScore <= (KEEP * total) / count) return toIds(kept);
+  if (kept && keptScore <= (KEEP * total) / count) return toIds(kept);
 
   const whole = starts.filter((start) => !start.split);
-  const options = [mostEven(whole, total, count, 0, Infinity, frame)];
+  // without a limit there is always a result
+  let best = mostEven(whole, total, count, 0, Infinity, frame);
+  if (!best) return [ids[0]];
+  const options = [best];
   for (let splits = 1; splits < count; splits++) {
-    const limit = options.at(-1).uneven;
-    const option = mostEven(starts, total, count, splits, limit, frame);
-    if (option) options.push(option);
+    const option = mostEven(starts, total, count, splits, best.uneven, frame);
+    if (option) options.push((best = option));
   }
   const scores = options.map(({ columns }) => score(columns, total));
   const lowest = Math.min(...scores);
-  if (keptScore <= KEEP * lowest) return toIds(kept);
+  if (kept && keptScore <= KEEP * lowest) return toIds(kept);
   return toIds(options[scores.findIndex((x) => x <= SPLIT * lowest)].columns);
 }

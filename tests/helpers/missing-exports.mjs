@@ -67,6 +67,6 @@ https.get = (url, options, callback) => {
     expires: new Date(Date.now() + 3600_000).toUTCString(),
     "last-modified": new Date().toUTCString(),
   };
-  setImmediate(callback, response);
+  setImmediate(() => callback(response));
   return request;
 };
