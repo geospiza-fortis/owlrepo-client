@@ -168,7 +168,7 @@
   });
 </script>
 
-<div class="d-flex flex-wrap align-items-center row-gap-2 mb-2">
+<div class="d-flex flex-wrap align-items-center gap-2 my-2">
   <Choice
     label="Look of the chart"
     options={[
@@ -177,7 +177,7 @@
     ]}
     bind:value={chartMode}
   />
-  <div class="d-flex align-items-center ms-3 position-relative">
+  <div class="d-flex align-items-center position-relative">
     <Select
       label="Filter outliers"
       options={outlierOptions}
@@ -204,7 +204,7 @@
     {/if}
   </div>
   {#if filteredCount > 0}
-    <span class="ms-3 small text-muted mb-0"
+    <span class="small text-muted"
       >{filteredCount} of {totalCount} points filtered</span
     >
   {/if}
