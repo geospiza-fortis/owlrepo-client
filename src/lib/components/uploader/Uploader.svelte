@@ -182,7 +182,12 @@
         errorMessages = [...unread, ...rejected];
         unread = [];
       }
-      await onUpload();
+      // the upload worked, also if the page cannot be refreshed
+      try {
+        await onUpload();
+      } catch (e) {
+        console.error(e);
+      }
     } catch (e) {
       console.log(e);
       errorMessages = [

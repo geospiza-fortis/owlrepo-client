@@ -86,6 +86,9 @@ test.describe("Recommendation page", () => {
     const text = page.locator("p", { hasText: "mesos are sorted by value" });
     await expect(text).toContainText(/510,?000/);
     await expect(text).not.toContainText(/514,?000/);
+    await expect(price).toHaveValue("514000");
+    await price.blur();
+    await expect(price).toHaveValue("510000");
     await page.waitForTimeout(300);
     await page.reload();
     await expect(price).toHaveValue("510000");
