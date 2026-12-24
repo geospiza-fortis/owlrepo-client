@@ -279,6 +279,67 @@ test("suggestions get new prices after the old ones expire", async ({
   await expect(options(page)).toHaveText(/2k/);
 });
 
+test("new prices keep the chosen item, and errors keep the old prices", async ({
+  page,
+}) => {
+  await page.clock.install({ time: new Date() });
+  const names = ["Test Glove A", "Test Glove B"];
+  let status = 200;
+  let requests = 0;
+  let waiting;
+  await page.route(PRICES, async (route) => {
+    requests++;
+    const json = names.map((search_item, i) => ({
+      search_item,
+      search_item_timestamp: `2026-01-0${9 - i}T00:00:00`,
+      p50: 1000,
+    }));
+    await waiting;
+    await route.fulfill({
+      status,
+      headers: { expires: new Date(Date.now() + 3600_000).toUTCString() },
+      json,
+    });
+  });
+  await page.goto("/about", { waitUntil: "networkidle" });
+  const field = jump(page);
+  const chosen = page.locator("#jump-items [aria-selected=true]");
+  await field.fill("test glove");
+  await expect(options(page)).toHaveCount(2);
+
+  // opening the list again with the keyboard asks for new prices
+  await field.press("Escape");
+  await page.clock.fastForward("02:00:00");
+  let release;
+  waiting = new Promise((resolve) => (release = resolve));
+  names.unshift("Test Glove C");
+  await field.press("ArrowDown");
+  await expect(chosen).toContainText("Test Glove A");
+  await expect.poll(() => requests).toBe(2);
+  release();
+  await expect(options(page)).toHaveCount(3);
+  await expect(options(page).first()).toContainText("Test Glove C");
+  await expect(chosen).toContainText("Test Glove A");
+
+  // an error
+  await page.clock.fastForward("04:00:00");
+  status = 502;
+  await field.fill("glove");
+  await expect.poll(() => requests).toBe(3);
+  await expect(options(page)).toHaveCount(3);
+  await field.fill("zzzz");
+  await expect(page.getByText("The items could not be loaded")).toBeVisible();
+  await expect(page.getByText("No items match")).toHaveCount(0);
+
+  // closing ends the next try
+  const before = requests;
+  await field.fill("glove t");
+  await field.press("Escape");
+  await page.clock.fastForward("00:05");
+  await page.waitForTimeout(200);
+  expect(requests).toBe(before);
+});
+
 test("the chosen suggestion is visible, and forgotten after closing", async ({
   page,
 }) => {
@@ -435,6 +496,49 @@ test("a search of Items ends when people go on", async ({ page }) => {
   expect(await page.evaluate(() => scrollY)).toBe(300);
 });
 
+for (const slow of [true, false]) {
+  test(`more letters do not undo a ${slow ? "slow" : "fast"} link of Items`, async ({
+    page,
+  }) => {
+    await page.goto("/items", { waitUntil: "networkidle" });
+    const field = page.getByRole("searchbox");
+    const search = await hold(page, /__data\.json.*q=g(&|$)/);
+    const sort = slow ? await hold(page, /__data\.json.*sort=/) : () => {};
+    const request = page.waitForRequest(/__data\.json.*q=g(&|$)/);
+    await field.pressSequentially("g");
+    await request;
+    // this waits while the first search is still loading
+    await field.pressSequentially("love");
+    await page.getByRole("link", { name: "Uploads" }).click();
+    await page.waitForTimeout(600);
+    sort();
+    await expect(page).toHaveURL(/\/items\?sort=n_owled/);
+    search();
+    await page.waitForTimeout(600);
+    await expect(page).toHaveURL(/\/items\?sort=n_owled/);
+    await expect(field).toHaveValue("");
+  });
+}
+
+for (const [text, address] of [
+  ["glove", "/items?q=glove"],
+  ["", "/items"],
+]) {
+  test(`Items searches for "${text}" from before the scripts`, async ({
+    page,
+  }) => {
+    const release = await hold(page, "**/_app/**/*.js");
+    await page.goto("/items?q=scroll", { waitUntil: "commit" });
+    const field = page.getByRole("searchbox");
+    await field.fill(text);
+    release();
+    await expect(page).toHaveURL(address);
+    await expect(field).toHaveValue(text);
+    if (text)
+      await expect(page.locator("tbody tr").first()).toContainText(/glove/i);
+  });
+}
+
 test("the search of Items follows the address, back and a reload", async ({
   page,
 }) => {
@@ -496,34 +600,85 @@ test("Summary keeps its search if the prices cannot be loaded", async ({
   await expect(page.getByLabel("Rows")).toBeHidden();
 });
 
-test("the tabs hide while the keyboard is open", async ({ page }) => {
-  await page.goto("/about", { waitUntil: "networkidle" });
-  await jump(page).focus();
-  await expect(tabs(page)).toBeVisible();
-  await page.setViewportSize({ width: 390, height: 500 });
-  await expect(tabs(page)).toBeHidden();
-  // the keyboard can close while the field keeps the focus
-  await page.setViewportSize(PHONE);
-  await expect(tabs(page)).toBeVisible();
-  await page.setViewportSize({ width: 390, height: 500 });
-  await expect(tabs(page)).toBeHidden();
-  await jump(page).blur();
-  await expect(tabs(page)).toBeVisible();
-});
+/** Only the visible part of the page gets smaller with a keyboard. */
+const simulateKeyboard = (page) =>
+  page.addInitScript(() => {
+    let keyboard = 0;
+    Object.defineProperty(visualViewport, "height", {
+      get: () => innerHeight - keyboard,
+    });
+    window.setKeyboard = (height, isTold = true) => {
+      keyboard = height;
+      if (isTold) visualViewport.dispatchEvent(new Event("resize"));
+    };
+  });
 
-test("the tabs stay hidden while the keyboard does", async ({ page }) => {
+test("the tabs hide while the keyboard is open", async ({ page }) => {
+  await simulateKeyboard(page);
+  const setKeyboard = (height) =>
+    page.evaluate((height) => window.setKeyboard(height), height);
   await page.goto("/sign", { waitUntil: "networkidle" });
   const fields = page.locator("textarea:visible");
   await fields.nth(0).focus();
-  await page.setViewportSize({ width: 390, height: 500 });
+  await expect(tabs(page)).toBeVisible();
+  await setKeyboard(340);
   await expect(tabs(page)).toBeHidden();
+  // the next field
   await fields.nth(1).focus();
   await page.waitForTimeout(200);
   await expect(tabs(page)).toBeHidden();
-  // turning the phone
-  await page.setViewportSize({ width: 667, height: 200 });
+  // the keyboard can close while the field keeps the focus
+  await setKeyboard(0);
+  await expect(tabs(page)).toBeVisible();
+  await setKeyboard(340);
+  await expect(tabs(page)).toBeHidden();
+  await fields.nth(1).blur();
+  await expect(tabs(page)).toBeVisible();
+});
+
+test("the tabs follow the keyboard when the phone turns", async ({ page }) => {
+  await simulateKeyboard(page);
+  const setKeyboard = (height, isTold) =>
+    page.evaluate((args) => window.setKeyboard(...args), [height, isTold]);
+  await page.goto("/sign", { waitUntil: "networkidle" });
+  await page.locator("textarea:visible").first().focus();
+  await setKeyboard(340);
+  await expect(tabs(page)).toBeHidden();
+  // it closes at the same time
+  await setKeyboard(0, false);
+  await page.setViewportSize({ width: 667, height: 375 });
+  await expect(tabs(page)).toBeVisible();
+  // it stays open, then closes and opens again
+  await page.setViewportSize(PHONE);
+  await setKeyboard(340);
+  await expect(tabs(page)).toBeHidden();
+  await setKeyboard(175, false);
+  await page.setViewportSize({ width: 667, height: 375 });
   await page.waitForTimeout(200);
   await expect(tabs(page)).toBeHidden();
+  await setKeyboard(0);
+  await expect(tabs(page)).toBeVisible();
+  await setKeyboard(175);
+  await expect(tabs(page)).toBeHidden();
+});
+
+test("a keyboard from before the scripts hides the tabs", async ({ page }) => {
+  await simulateKeyboard(page);
+  const release = await hold(page, "**/_app/**/*.js");
+  await page.goto("/about", { waitUntil: "commit" });
+  await jump(page).focus();
+  await page.evaluate(() => window.setKeyboard(340));
+  await expect(tabs(page)).toBeVisible();
+  release();
+  await expect(tabs(page)).toBeHidden();
+});
+
+test("a turned phone never loses the tabs", async ({ page }) => {
+  // some browsers make the whole page smaller for the keyboard
+  await page.goto("/sign", { waitUntil: "networkidle" });
+  await page.locator("textarea:visible").first().focus();
+  await page.setViewportSize({ width: 390, height: 500 });
+  await page.waitForTimeout(200);
   await page.setViewportSize({ width: 667, height: 375 });
   await expect(tabs(page)).toBeVisible();
 });

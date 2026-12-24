@@ -39,7 +39,10 @@
         import("#lib/utils.js"),
       ]);
       formatPrice = utils.formatPrice;
+      const name = results[chosen]?.search_item;
       search = items.createSearch(items.sortLatest(data));
+      // the same item can be in another place now
+      chosen = results.findIndex((item) => item.search_item === name);
       // a late export can have expired already
       const time = Date.parse(response.headers.get("expires") ?? "") || 0;
       expires = Math.max(time, Date.now() + 60_000);
@@ -55,12 +58,14 @@
     chosen = -1;
     // after an error, not for every letter
     clearTimeout(retry);
+    if (!text) return;
     if (failed) retry = setTimeout(load, 1000);
     else load();
   }
   onDestroy(() => clearTimeout(retry));
 
   function close() {
+    clearTimeout(retry);
     open = false;
     chosen = -1;
   }
@@ -77,7 +82,7 @@
       // -1 is the text itself
       const count = results.length + 1;
       chosen = open ? ((chosen + 1 + step + count) % count) - 1 : 0;
-      open = true;
+      if (!open) start();
       await tick();
       form
         .querySelector("[aria-selected=true]")
@@ -147,10 +152,10 @@
       </div>
       {#if !results.length}
         <p role="status">
-          {#if search}
-            No items match your search.
-          {:else if failed}
+          {#if failed}
             The items could not be loaded.
+          {:else if search}
+            No items match your search.
           {:else}
             Loading the items...
           {/if}

@@ -1,5 +1,6 @@
 <script>
-  import { afterNavigate, beforeNavigate, goto } from "$app/navigation";
+  import { afterNavigate, goto } from "$app/navigation";
+  import { navigating } from "$app/state";
   import { onDestroy } from "svelte";
   import { formatPrice } from "#lib/utils.js";
   import Seo from "#lib/components/Seo.svelte";
@@ -18,15 +19,14 @@
       // show the first results
       scrollTo(0, 0);
     } else if (type !== "enter") {
+      cancel();
       searchInput = data.q;
     } else if (searchInput !== data.q) {
       // typed before the scripts were there
       handleSearch();
     }
   });
-  // a waiting search must not take people back
   const cancel = () => clearTimeout(debounceTimer);
-  beforeNavigate(cancel);
   onDestroy(cancel);
 
   // columns that do not fit on a phone
@@ -72,6 +72,8 @@
   function handleSearch() {
     cancel();
     debounceTimer = setTimeout(() => {
+      // do not take people back who already go somewhere else
+      if (navigating.to && navigating.type !== "goto") return;
       // keep typing in the search box
       goto(buildHref({ q: searchInput }), { reset: false });
     }, 300);

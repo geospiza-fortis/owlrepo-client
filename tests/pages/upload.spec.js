@@ -539,8 +539,19 @@ test.describe("Upload on a phone", () => {
     await expect(
       page.getByRole("heading", { name: "Top Uploaders" }),
     ).toBeVisible();
+    // the hidden form takes no files
+    const isUsed = () =>
+      page.evaluate(() => {
+        const event = new DragEvent("dragover", {
+          bubbles: true,
+          cancelable: true,
+        });
+        return !document.body.dispatchEvent(event);
+      });
+    expect(await isUsed()).toBe(false);
 
     await page.getByRole("button", { name: /anyway/ }).tap();
+    expect(await isUsed()).toBe(true);
     await expect(page.getByText("upload them there")).toBeHidden();
     await expect(browse).toBeFocused();
     const screenshot = await makeScreenshot(page);

@@ -77,9 +77,13 @@
     busy = false;
   }
 
+  // a phone shows a note instead of the form at first
+  const isHidden = () => !screenshotsEl.getClientRects().length;
+
   // https://stackoverflow.com/a/38968948
   // https://stackoverflow.com/a/6756680
   function ondragover(ev) {
+    if (isHidden()) return;
     ev.preventDefault();
     dragging = true;
   }
@@ -88,6 +92,7 @@
     if (!ev.relatedTarget) dragging = false;
   }
   async function ondrop(ev) {
+    if (isHidden()) return;
     ev.preventDefault();
     dragging = false;
     await appendToFiles(ev.dataTransfer.files);

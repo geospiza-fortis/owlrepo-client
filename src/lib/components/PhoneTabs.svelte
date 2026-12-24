@@ -30,31 +30,32 @@
   afterNavigate(() => (open = false));
 
   // Hide the tabs while the keyboard of the phone is open. There is no event for
-  // it, but the visible part of the page gets smaller while a field has the focus.
+  // it, but a much smaller part of the page is visible while a field has the
+  // focus. Some browsers make the whole page smaller, and there the tabs stay.
   $effect(() => {
     const view = window.visualViewport;
     if (!view) return;
-    const getHeight = () => view.height * view.scale;
-    let width = innerWidth;
-    let full = getHeight();
-    function update(resized) {
-      const height = getHeight();
-      const inField = isTextField(document.activeElement);
-      const turned = width !== innerWidth;
-      width = innerWidth;
-      if (resized && (turned || !inField)) full = Math.max(height, innerHeight);
-      // a phone that is turned keeps its keyboard
-      if (!inField) typing = false;
-      else if (!turned) typing = full - height > 120;
+    let timeout;
+    function update() {
+      const page = Math.max(innerHeight, document.documentElement.clientHeight);
+      typing =
+        isTextField(document.activeElement) &&
+        page - view.height * view.scale > 120;
     }
-    const onresize = () => update(true);
     // from one field to the next, the page has the focus for a moment
-    const onfocus = () => setTimeout(update);
-    view.addEventListener("resize", onresize);
+    function onfocus() {
+      clearTimeout(timeout);
+      timeout = setTimeout(update);
+    }
+    update();
+    view.addEventListener("resize", update);
+    window.addEventListener("resize", update);
     document.addEventListener("focusin", onfocus);
     document.addEventListener("focusout", onfocus);
     return () => {
-      view.removeEventListener("resize", onresize);
+      clearTimeout(timeout);
+      view.removeEventListener("resize", update);
+      window.removeEventListener("resize", update);
       document.removeEventListener("focusin", onfocus);
       document.removeEventListener("focusout", onfocus);
     };
