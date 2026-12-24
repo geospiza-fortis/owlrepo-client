@@ -1,7 +1,7 @@
 <script>
   import { page } from "$app/state";
   import { onMount } from "svelte";
-  import { Stretch } from "svelte-loading-spinners";
+  import Loading from "#lib/components/ui/Loading.svelte";
   import { resultColumns } from "../columns.js";
 
   import Table from "#lib/components/Table.svelte";
@@ -91,9 +91,7 @@
 {:else if status == 404}
   Data for {task_id} is not ready yet. Results may take up to 10 minutes to appear.
 {:else}
-  <div style="text-align: center;">
-    <Stretch size="60" color="#FF3E00" unit="px" />
-  </div>
+  <Loading what="the results" />
 {/if}
 
 <Table

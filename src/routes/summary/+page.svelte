@@ -7,14 +7,10 @@
   import { download, downloadJSON } from "#lib/download.js";
   import Preload from "#lib/components/Preload.svelte";
   import Seo from "#lib/components/Seo.svelte";
-  import { Stretch } from "svelte-loading-spinners";
+  import Loading from "#lib/components/ui/Loading.svelte";
   import { onMount } from "svelte";
 
   const PAGE_URL = "/api/v2/pages/summary";
-
-  const BG_RED = "#ffaebf";
-  const BG_ORANGE = "#ffc6ae";
-  const BG_YELLOW = "#ffefae";
 
   let heatmap = $state();
   let price_summary = $state();
@@ -67,26 +63,20 @@
   If you find this site useful, the best way to help is to
   <a href="/upload">upload owl searches.</a>
   Items marked in
-  <span style="padding:0 3px; color: #333; background: {BG_YELLOW}">
-    yellow
-  </span>,
-  <span style="padding:0 3px; color: #333; background: {BG_ORANGE}">
-    orange
-  </span>, or
-  <span style="padding:0 3px; color: #333; background: {BG_RED}">red</span>
+  <span class="age-2">yellow</span>,
+  <span class="age-4">orange</span>, or
+  <span class="age-6">red</span>
   are likely worth uploading. Look at the
   <a href="/recommendation">recommendations</a>
   for a list of outdated items ranked by value.
 </p>
 
-<h3>Upload Activity</h3>
+<h2>Upload Activity</h2>
 {#if heatmap}
   <ActivityHeatmap data={heatmap} max_range={14} />
 {:else if failed.heatmap}
   <LoadError what="The upload activity" />
 {:else}
-  <div style="text-align: center;">
-    <Stretch size="60" color="#FF3E00" unit="px" />
-  </div>
+  <Loading what="the calendar" />
 {/if}
 <br />

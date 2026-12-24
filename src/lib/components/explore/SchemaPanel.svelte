@@ -57,7 +57,7 @@
 <style>
   .schema-panel {
     font-size: 0.85em;
-    border: 1px solid #444;
+    border: 1px solid var(--owl-line);
     border-radius: 4px;
     padding: 0.5rem;
     max-height: 250px;

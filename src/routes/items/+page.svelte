@@ -170,7 +170,7 @@
 {/if}
 
 {#if data.lastModified}
-  <p style="text-align: right">
+  <p class="text-end">
     <i>Last modified {formatDate(data.lastModified)}</i>
   </p>
 {/if}
@@ -186,7 +186,7 @@
     text-decoration: underline;
   }
   th.active-sort {
-    border-bottom: 2px solid #0d6efd;
+    border-bottom: 2px solid var(--owl-accent);
   }
   .sort-arrow {
     font-size: 0.75em;

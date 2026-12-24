@@ -10,6 +10,8 @@
   import "@fontsource/lato/latin-400.css";
   import "@fontsource/lato/latin-700.css";
   import "./_assets/darkly.bootstrap.css";
+  import "../styles/tokens.css";
+  import "../styles/site.css";
   /**
    * @typedef {Object} Props
    * @property {import('svelte').Snippet} [children]
@@ -66,38 +68,16 @@
       Ubuntu, Cantarell, "Helvetica Neue", sans-serif;
   }
 
-  @media (max-width: 992px) {
+  @media (max-width: 1008px) {
     main {
       padding: 0 0.5rem;
     }
   }
-  /* from https://bootswatch.com/cyborg/ */
-  :global(a) {
-    color: #2a9fd6;
-    text-decoration: none;
-    background-color: transparent;
-  }
-
-  :global(a:hover) {
-    color: #1d7097;
-    text-decoration: underline;
-  }
-
-  /* the theme uses dark outlines that are hard to see on a dark page */
-  :global(.btn-outline-secondary) {
-    --bs-btn-color: #ced4da;
-    --bs-btn-border-color: #6c757d;
-    --bs-btn-disabled-color: #adb5bd;
-  }
-  :global(.btn-outline-primary) {
-    --bs-btn-color: #8ab4f8;
-  }
-
   hr {
     max-width: 30em;
     margin-left: auto;
     margin-right: auto;
-    border-top: 1px solid lightgray;
+    border-top: 1px solid var(--owl-quiet-text);
   }
 
   footer {

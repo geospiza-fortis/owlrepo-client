@@ -3,7 +3,7 @@
 
   import Table from "../Table.svelte";
   import SearchBox from "../SearchBox.svelte";
-  import { Stretch } from "svelte-loading-spinners";
+  import Loading from "#lib/components/ui/Loading.svelte";
   import Settings from "./Settings.svelte";
   import Plot from "./Plot.svelte";
 
@@ -21,10 +21,6 @@
   run(() => {
     table && !selectedRow && (selectedRow = table.getRows("active")[0]);
   });
-
-  const BG_RED = "#ffaebf";
-  const BG_ORANGE = "#ffc6ae";
-  const BG_YELLOW = "#ffefae";
 
   let timeout;
   function debounce(func) {
@@ -48,24 +44,13 @@
     columns: columns,
     rowFormatter: (row) => {
       // http://tabulator.info/docs/4.0/format
-      // https://www.colorhexa.com/ffc6ae
-      let element = row.getElement();
-      let datum = row.getData();
-
-      // hard-coded based on the position we specify
-      let dateElement = element.children[1];
-      // 6 weeks is really old
-      if (datum.days_since_update > 7 * 6) {
-        dateElement.style.backgroundColor = BG_RED;
-        dateElement.style.color = "#333";
-        // 2 weeks is kind of old
-      } else if (datum.days_since_update > 7 * 4) {
-        dateElement.style.backgroundColor = BG_ORANGE;
-        dateElement.style.color = "#333";
-        // 2 weeks is kind of old
-      } else if (datum.days_since_update > 7 * 2) {
-        dateElement.style.backgroundColor = BG_YELLOW;
-        dateElement.style.color = "#333";
+      const weeks = row.getData().days_since_update / 7;
+      const age = [6, 4, 2].find((n) => weeks > n);
+      if (age) {
+        row
+          .getElement()
+          .querySelector('[tabulator-field="search_item_timestamp"]')
+          .classList.add(`age-${age}`);
       }
     },
   });
@@ -74,25 +59,14 @@
 <Plot {table} row={selectedRow} />
 
 {#if !itemData}
-  <div style=" text-align: center;">
-    <Stretch size="60" color="#FF3E00" unit="px" />
-  </div>
+  <Loading what="the prices" />
 {:else}
   <Settings bind:settings />
-  <span style="float:right">
-    older than [
-    <span style="padding:0 3px; color: #333; background: {BG_YELLOW}">
-      2 weeks
-    </span>
-    |
-    <span style="padding:0 3px; color: #333; background: {BG_ORANGE}">
-      4 weeks
-    </span>
-    |
-    <span style="padding:0 3px; color: #333; background: {BG_RED}">
-      6 weeks
-    </span>
-    ]
+  <span class="float-end">
+    Older than
+    <span class="age-2">2 weeks</span>
+    <span class="age-4">4 weeks</span>
+    <span class="age-6">6 weeks</span>
   </span>
   <SearchBox {itemData} {table} keys={["search_item"]} {initialSort} />
 

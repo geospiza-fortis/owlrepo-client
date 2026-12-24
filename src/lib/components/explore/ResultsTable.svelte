@@ -57,7 +57,7 @@
   .table-wrapper {
     max-height: 400px;
     overflow: auto;
-    border: 1px solid #444;
+    border: 1px solid var(--owl-line);
     border-radius: 4px;
   }
   thead {
@@ -66,8 +66,8 @@
     z-index: 1;
   }
   thead th {
-    background: #2b2b2b;
-    border-bottom: 2px solid #555;
+    background: var(--owl-table-row);
+    border-bottom: 2px solid var(--owl-line);
   }
   .results-info {
     font-size: 0.85em;

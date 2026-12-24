@@ -1,5 +1,6 @@
 <script>
   import Plot from "./Plot.svelte";
+  import { themeColor } from "#lib/theme.js";
   import { isNumber } from "#lib/missing.js";
   import { dropOutliersBy, typicalLimit, validSearches } from "#lib/prices.js";
 
@@ -82,7 +83,8 @@
     let items = shownPriced;
     let x = items.map((item) => new Date(item.search_item_timestamp));
     let xRev = [...x].reverse();
-    let bandColor = "rgba(99, 110, 250, {a})";
+    const band = themeColor("--owl-band");
+    const bandColor = (opacity) => `rgba(${band}, ${opacity})`;
     return [
       // outer band: p0 lower edge, p100 upper edge filled back
       {
@@ -91,7 +93,7 @@
           .map((item) => item.p0)
           .concat([...items].reverse().map((item) => item.p100)),
         fill: "toself",
-        fillcolor: bandColor.replace("{a}", "0.15"),
+        fillcolor: bandColor(0.15),
         line: { color: "transparent" },
         name: "min–max",
         showlegend: true,
@@ -104,7 +106,7 @@
           .map((item) => item.p25)
           .concat([...items].reverse().map((item) => item.p75)),
         fill: "toself",
-        fillcolor: bandColor.replace("{a}", "0.35"),
+        fillcolor: bandColor(0.35),
         line: { color: "transparent" },
         name: "p25–p75",
         showlegend: true,
@@ -115,7 +117,7 @@
         x: x,
         y: items.map((item) => item.p50),
         mode: "lines+markers",
-        line: { color: bandColor.replace("{a}", "1"), width: 2 },
+        line: { color: bandColor(1), width: 2 },
         name: "median",
       },
       ...secondaryTraces(shown),
@@ -184,7 +186,7 @@
       Line
     </button>
   </div>
-  <div class="d-flex align-items-center ms-3" style="position: relative;">
+  <div class="d-flex align-items-center ms-3 position-relative">
     <label class="me-2 mb-0 small" for={id}>Filter outliers</label>
     <select
       class="form-select form-select-sm"
@@ -197,8 +199,7 @@
       {/each}
     </select>
     <span
-      class="ms-2 text-muted"
-      style="cursor: help;"
+      class="help ms-2 text-muted"
       onmouseenter={() => (showTooltip = true)}
       onmouseleave={() => (showTooltip = false)}>&#9432;</span
     >
@@ -234,21 +235,21 @@
 />
 
 <style>
+  .help {
+    cursor: help;
+  }
   .tooltip-overlay {
     position: absolute;
     top: 100%;
     left: 0;
     z-index: 1000;
-    background-color: rgba(0, 0, 0, 0.9);
+    background-color: var(--owl-hover-box);
     border-radius: 4px;
     width: 300px;
   }
   .tooltip-content {
-    color: #fff;
+    color: var(--bs-white);
     padding: 0.5em;
     font-size: 0.85rem;
-  }
-  .tooltip-content a {
-    color: #8ab4f8;
   }
 </style>

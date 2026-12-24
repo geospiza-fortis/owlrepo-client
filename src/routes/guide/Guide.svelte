@@ -7,7 +7,7 @@
   import { groupBy, random } from "lodash-es";
   import localforage from "localforage";
   import { transform } from "./index.js";
-  import { Stretch } from "svelte-loading-spinners";
+  import Loading from "#lib/components/ui/Loading.svelte";
   import SearchBox from "./SearchBox.svelte";
   import LoadError from "#lib/components/LoadError.svelte";
   import Preload from "#lib/components/Preload.svelte";
@@ -236,9 +236,7 @@
     <PriceGrid groups={grouped_price_data} {metric} {age} />
   </div>
 {:else}
-  <div style="text-align: center;">
-    <Stretch size="60" color="#FF3E00" unit="px" />
-  </div>
+  <Loading what="the prices" />
 {/if}
 
 <style>

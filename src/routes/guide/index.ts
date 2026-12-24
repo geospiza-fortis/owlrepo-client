@@ -95,21 +95,9 @@ const ORES = Object.fromEntries(
   ]),
 );
 
-function getBackgroundColor(percent: string, opacity = 1.0): string {
-  // https://www.schemecolor.com/pastel-calm.php
-  // https://www.colorhexa.com/b19cd9
-  // https://www.colorhexa.com/cfcfc4
-  const colors = [
-    `rgba(249, 240, 193, ${opacity})`, // yellow
-    `rgba(177, 156, 217, ${opacity})`, // purple
-    `rgba(244, 205, 166, ${opacity})`, // orange
-    `rgba(207, 207, 196, ${opacity})`, // grey
-    `rgba(165, 200, 228, ${opacity})`, // blue
-    `rgba(192, 236, 204, ${opacity})`, // green
-    // `rgba(242, 221, 192, ${opacity})`, // brown
-    `rgba(246, 168, 166, ${opacity})`, // red
-  ];
-  return colors[CATEGORIES.indexOf(percent) % colors.length];
+/** The color of a card, see --owl-card-1 to --owl-card-7. */
+function cardColor(percent: string): string {
+  return `var(--owl-card-${(CATEGORIES.indexOf(percent) % 7) + 1})`;
 }
 
 function transform(index: IndexedItem[], category: CategorizedScroll[]) {
@@ -164,4 +152,4 @@ function transform(index: IndexedItem[], category: CategorizedScroll[]) {
   return price_data;
 }
 
-export { CATEGORIES, getBackgroundColor, transform };
+export { CATEGORIES, cardColor, transform };

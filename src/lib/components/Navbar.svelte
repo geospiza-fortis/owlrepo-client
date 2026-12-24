@@ -130,10 +130,10 @@
 
 <style>
   :global(.nav-link) {
-    color: rgba(255, 255, 255, 0.95);
+    color: var(--bs-white);
   }
   .nav-link.active {
     font-weight: bold;
-    box-shadow: inset 0 -2px #fff;
+    box-shadow: inset 0 -2px var(--bs-white);
   }
 </style>

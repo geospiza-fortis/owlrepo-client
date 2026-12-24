@@ -198,8 +198,8 @@ LIMIT 25`);
   <title>OwlRepo | SQL Explorer</title>
 </svelte:head>
 
-<div class="container-fluid mt-3">
-  <h1 class="mb-3">SQL Explorer</h1>
+<div>
+  <h1>SQL Explorer</h1>
   <div class="d-flex gap-2 mb-3 flex-wrap">
     <TemplateQueries on:select={handleTemplateSelect} />
     <div class="position-relative">
@@ -220,7 +220,7 @@ LIMIT 25`);
   {#if loadError}
     <div class="alert alert-danger">{loadError}</div>
   {:else}
-    <div class="row">
+    <div class="row gx-3">
       <!-- Left column: schema, editor, controls, results table -->
       <div class="col-lg-6 mb-3">
         <SchemaPanel {schema} />
