@@ -70,6 +70,36 @@ test("turning a phone changes the layout, and keeps the search", async ({
   expect(errors).toEqual([]);
 });
 
+test("turning a phone keeps the page", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 800 });
+  await page.goto("/summary");
+  const more = page.getByRole("button", { name: "More values" });
+  await expect(more.first()).toBeVisible();
+  await page.locator('.tabulator-page[data-page="3"]').click();
+  const active = page.locator(".tabulator-page.active");
+  await expect(active).toHaveText("3");
+  const third = await names(page);
+  await page.setViewportSize({ width: 800, height: 390 });
+  await expect(more).toHaveCount(0);
+  await expect(active).toHaveText("3");
+  expect(await names(page)).toEqual(third);
+});
+
+test("turning a phone works right after a search without results", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 800 });
+  await page.goto("/summary");
+  await expect(rows(page).first()).toBeVisible();
+  await page.waitForTimeout(1000);
+  // the plot still has a row of the table before for half a second
+  await page.getByLabel("Search items").fill("zzzzqqq");
+  await page.setViewportSize({ width: 800, height: 390 });
+  await page.waitForTimeout(1000);
+  // an error replaces the page with a message
+  await expect(page.getByText("No items match your search")).toBeVisible();
+});
+
 test("nothing watches a table after leaving the page", async ({ page }) => {
   await page.addInitScript(() => {
     window.watched = new Map();

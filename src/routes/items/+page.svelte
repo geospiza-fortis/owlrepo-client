@@ -1,5 +1,5 @@
 <script>
-  import { goto } from "$app/navigation";
+  import { afterNavigate, goto } from "$app/navigation";
   import { formatPrice } from "#lib/utils.js";
   import Seo from "#lib/components/Seo.svelte";
   import LoadError from "#lib/components/LoadError.svelte";
@@ -10,6 +10,10 @@
 
   let searchInput = $state(data.q);
   let debounceTimer;
+  // links and the back button change the search too, but do not disturb typing
+  afterNavigate(({ type }) => {
+    if (type !== "goto") searchInput = data.q;
+  });
 
   // columns that do not fit on a phone
   const WIDE = "d-none d-md-table-cell";
