@@ -54,7 +54,7 @@
 </button>
 
 {#if isOpen}
-  <div style="text-align: right" transition:slide>
+  <div class="text-end" transition:slide>
     <label>
       Items per page:
       <select bind:value={paginationSize}>

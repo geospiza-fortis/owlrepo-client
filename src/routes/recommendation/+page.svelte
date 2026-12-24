@@ -10,7 +10,7 @@
   import { daysSinceUpdate } from "#lib/age.js";
   import { isNamed } from "#lib/missing.js";
   import Seo from "#lib/components/Seo.svelte";
-  import { Stretch } from "svelte-loading-spinners";
+  import Loading from "#lib/components/ui/Loading.svelte";
   import localforage from "localforage";
 
   function sortData(data, threshold_search, threshold_price) {
@@ -181,7 +181,5 @@
 {#if data && predData}
   <Recommendations {data} {predData} threshold_age={age} />
 {:else}
-  <div style="text-align: center;">
-    <Stretch size="60" color="#FF3E00" unit="px" />
-  </div>
+  <Loading what="the recommendations" />
 {/if}

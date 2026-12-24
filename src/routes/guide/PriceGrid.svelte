@@ -3,7 +3,7 @@
   import { untrack } from "svelte";
   import { fitColumns } from "#lib/columns.js";
   import CardRow from "./CardRow.svelte";
-  import { CATEGORIES, getBackgroundColor } from "./index.js";
+  import { CATEGORIES, cardColor } from "./index.js";
 
   /**
    * @typedef {Object} Props
@@ -121,11 +121,8 @@
   <div class="font-size" bind:clientHeight={fontSize}></div>
   {#each cards as { key, part, rows, starts } (`${key}-${part}`)}
     <div class="slot" class:starts-column={starts}>
-      <div class="card" style="background-color: {getBackgroundColor(key)};">
-        <div
-          class="card-header"
-          style="background-color: {getBackgroundColor(key)};"
-        >
+      <div class="card" style:--card={cardColor(key)}>
+        <div class="card-header">
           <h5>
             {TITLES[key] ?? `${key}% Scrolls`}
             {#if part}<small>(continued)</small>{/if}
@@ -133,10 +130,7 @@
         </div>
 
         <div class="card-body">
-          <table
-            class="table table-sm table-hover"
-            style="background-color: {getBackgroundColor(key)};"
-          >
+          <table class="table table-sm table-hover">
             <tbody>
               {#each rows as row (row.search_item)}
                 <CardRow {row} {metric} {age} />
@@ -151,7 +145,7 @@
 
 <style>
   .guide {
-    color: #000;
+    color: var(--owl-card-text);
     padding: 0 2em;
     column-gap: 1.25rem;
   }
@@ -174,11 +168,10 @@
     break-before: column;
   }
 
-  /* Override BS5.3 dark theme variables so inline pastel backgrounds show through */
   .card {
-    --bs-card-bg: transparent;
+    --bs-card-bg: var(--card);
     --bs-card-cap-bg: transparent;
-    --bs-body-color: #000;
+    --bs-body-color: var(--owl-card-text);
     /* keeps the hover box in one piece at the end of a column */
     display: inline-block;
     line-height: var(--bs-body-line-height);

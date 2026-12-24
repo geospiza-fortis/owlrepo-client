@@ -1,0 +1,74 @@
+/* What every page looks like without doing anything for it */
+main h1 {
+  margin-top: var(--owl-space);
+  font-size: 2.25rem;
+  overflow-wrap: anywhere;
+}
+main h2 {
+  margin-top: 1.5rem;
+  font-size: 1.5rem;
+}
+main h3 {
+  margin-top: 1rem;
+  font-size: 1.25rem;
+}
+/* the prices should start early on a small screen */
+@media (max-width: 575.98px) {
+  main h1 {
+    margin-top: 0.5rem;
+    font-size: 1.875rem;
+  }
+}
+a {
+  color: var(--owl-link);
+  text-decoration: none;
+}
+a:hover {
+  color: var(--owl-link-hover);
+  text-decoration: underline;
+}
+code {
+  color: var(--owl-code);
+}
+.alert-info {
+  background-color: var(--owl-info);
+}
+.alert-danger {
+  background-color: var(--owl-danger);
+}
+.form-control::placeholder {
+  color: var(--owl-placeholder);
+}
+.btn-outline-primary {
+  --bs-btn-color: var(--owl-link);
+}
+/* the theme uses dark outlines that are hard to see on a dark page */
+.btn-outline-secondary {
+  --bs-btn-color: var(--owl-quiet-text);
+  --bs-btn-border-color: var(--owl-quiet-line);
+  --bs-btn-disabled-color: var(--bs-light);
+}
+/* :root makes this stronger than the rules of the theme for buttons and fields */
+:root :is(a, button, input, select, textarea, summary):focus-visible {
+  outline: 2px solid var(--owl-link);
+  outline-offset: 2px;
+}
+.age-2,
+.age-4,
+.age-6 {
+  padding: 0 0.25rem;
+  color: var(--owl-age-text);
+}
+.age-2 {
+  background-color: var(--owl-age-2);
+}
+.age-4 {
+  background-color: var(--owl-age-4);
+}
+.age-6 {
+  background-color: var(--owl-age-6);
+}
+.own-row {
+  background-color: var(--owl-own-row);
+  color: var(--owl-age-text);
+}

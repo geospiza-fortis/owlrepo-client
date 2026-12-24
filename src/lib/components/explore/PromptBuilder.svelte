@@ -172,7 +172,7 @@
     font-size: 0.8em;
     max-height: 400px;
     overflow-y: auto;
-    border: 1px solid #444;
+    border: 1px solid var(--owl-line);
     border-radius: 4px;
     padding: 0.75rem;
     white-space: pre-wrap;

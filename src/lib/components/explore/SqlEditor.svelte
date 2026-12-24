@@ -124,7 +124,7 @@
 
 <style>
   .editor-wrapper {
-    border: 1px solid #444;
+    border: 1px solid var(--owl-line);
     border-radius: 4px;
     overflow: hidden;
   }

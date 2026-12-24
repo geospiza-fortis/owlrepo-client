@@ -224,7 +224,8 @@
   <!-- Nice way to hide the text: https://stackoverflow.com/a/14806776 -->
   <input
     bind:this={fileInputEl}
-    style="display: none;"
+    class="d-none"
+    aria-label="Screenshots"
     type="file"
     accept="image/png"
     name="file[]"
@@ -233,7 +234,8 @@
   />
   <input
     bind:this={fileSubmitEl}
-    style="display: none;"
+    class="d-none"
+    aria-label="Upload"
     id="fileSubmit"
     type="submit"
     value="Upload"
@@ -326,18 +328,18 @@
     margin: 5px;
   }
   .drop-area {
-    border: 2px dashed #6c757d;
+    border: 2px dashed var(--owl-quiet-line);
     border-radius: 0.5rem;
     margin-bottom: 1rem;
     padding: 2rem 1rem;
     text-align: center;
   }
   .dragging {
-    background-color: #333;
-    border-color: #2a9fd6;
+    background-color: var(--owl-table-row);
+    border-color: var(--owl-link);
   }
   .selected {
-    box-shadow: 0px 12px 22px 1px #0066cc;
+    box-shadow: 0px 12px 22px 1px var(--owl-accent);
   }
 
   /* larger than main: https://stackoverflow.com/a/24895631 */
