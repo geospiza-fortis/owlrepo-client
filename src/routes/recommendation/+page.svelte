@@ -121,9 +121,9 @@
   label="Price above"
   unit="mesos"
   exact
-  min={0}
+  min={10000}
   max={1000000}
-  step={50000}
+  step={10000}
   bind:value={threshold_price}
 />
 
