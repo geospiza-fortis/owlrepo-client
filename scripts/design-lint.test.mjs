@@ -61,7 +61,7 @@ test("the shared components may use raw elements, but not colors", () => {
     "color: #333",
   ]);
   assert.deepEqual(
-    found(":root { --owl-a: #333; }", "src/lib/components/ui/tokens.css"),
+    found(":root { --owl-a: #333; }", "src/styles/tokens.css"),
     [],
   );
 });

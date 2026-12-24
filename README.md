@@ -29,11 +29,19 @@ npm run test:e2e
 
 ## Design rules
 
-`npm run lint` also checks the design with `scripts/design-lint.mjs`:
+The site has four levels. Each one uses only the levels after it, or its own:
+
+1. pages, in `src/routes`
+2. parts, in `src/lib/components`, for example `PriceSummary`
+3. basic parts, in `src/lib/components/ui`, which know nothing about prices
+4. `src/styles/tokens.css` and the Bootstrap theme
+
+`npm run lint` checks this. Oxlint checks the imports, see `overrides` in
+`.oxlintrc.json`. It does not see markup, so `scripts/design-lint.mjs` checks:
 
 - no raw `input`, `select`, `button` or `table` outside `src/lib/components/ui`
 - no inline styles, except `style:--name` for calculated values
-- no color values outside `src/lib/components/ui/tokens.css` and the theme
+- no color values outside `src/styles/tokens.css` and the theme
 - only the Bootstrap button classes that the design uses
 - every field has a label
 

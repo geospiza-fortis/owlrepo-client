@@ -16,12 +16,12 @@ const known = join(root, "design-lint.json");
 // the only place for raw controls and tables
 const COMPONENTS = "src/lib/components/ui/";
 // the only places for color values
-const COLORS = ["src/lib/components/ui/tokens.css", "src/routes/_assets/"];
+const COLORS = ["src/styles/tokens.css", "src/routes/_assets/"];
 
 export const rules = {
   "raw-control": "Use the component from src/lib/components/ui instead",
   "inline-style": "Use a class, or style:--name for a value that is calculated",
-  color: "Use a variable from src/lib/components/ui/tokens.css",
+  color: "Use a variable from src/styles/tokens.css",
   "button-class": "Use the looks of the Button component",
   label: "Give the field a label, or aria-label",
 };
