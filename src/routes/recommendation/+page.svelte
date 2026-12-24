@@ -25,36 +25,60 @@
     );
   }
 
-  let threshold_age = $state();
-  let threshold_price = $state();
-  let threshold_search = $state();
+  let threshold_age = $state(28);
+  let threshold_price = $state(350000);
+  let threshold_search = $state(8);
+  // do not overwrite the saved settings before they are loaded
+  let settingsLoaded = $state(false);
 
   let last_modified = $state();
   let failed = $state(false);
   let scrolls_predict = $state([]);
   let search_item_index = $state([]);
 
-  run(() => {
-    threshold_age && localforage.setItem("rec-age", threshold_age);
-  });
-  run(() => {
-    threshold_price && localforage.setItem("rec-price", threshold_price);
-  });
-  run(() => {
-    threshold_search && localforage.setItem("rec-search", threshold_search);
-  });
+  const LIMITS = {
+    "rec-age": { min: 0, max: 28, step: 1 },
+    "rec-search": { min: 1, max: 20, step: 1 },
+    "rec-price": { min: 10000, max: 1000000, step: 10000 },
+  };
+  // a number field is empty or out of range while someone types
+  const isValid = (key, value) =>
+    typeof value === "number" &&
+    value >= LIMITS[key].min &&
+    value <= LIMITS[key].max;
+  // the value that the slider shows, which is used everywhere
+  function toStep(key, value) {
+    const { min, max, step } = LIMITS[key];
+    const rounded = min + Math.round((value - min) / step) * step;
+    return Math.min(max, Math.max(min, rounded));
+  }
+  // for a number field after leaving it
+  const rounded = (key, value) =>
+    isValid(key, value) ? toStep(key, value) : value;
+  function save(key, value) {
+    if (settingsLoaded && isValid(key, value))
+      localforage.setItem(key, toStep(key, value));
+  }
+  async function load(key, fallback) {
+    const value = await localforage.getItem(key);
+    return typeof value === "number" ? toStep(key, value) : fallback;
+  }
+  let age = $derived(toStep("rec-age", threshold_age));
+  let price = $derived(toStep("rec-price", threshold_price));
+  let search = $derived(toStep("rec-search", threshold_search));
 
-  let predData = $derived(
-    sortData(scrolls_predict, threshold_search, threshold_price),
-  );
-  let data = $derived(
-    sortData(search_item_index, threshold_search, threshold_price),
-  );
+  run(() => save("rec-age", threshold_age));
+  run(() => save("rec-price", threshold_price));
+  run(() => save("rec-search", threshold_search));
+
+  let predData = $derived(sortData(scrolls_predict, search, price));
+  let data = $derived(sortData(search_item_index, search, price));
 
   onMount(async () => {
-    threshold_age = (await localforage.getItem("rec-age")) || 28;
-    threshold_price = (await localforage.getItem("rec-price")) || 350000;
-    threshold_search = (await localforage.getItem("rec-search")) || 8;
+    threshold_age = await load("rec-age", threshold_age);
+    threshold_price = await load("rec-price", threshold_price);
+    threshold_search = await load("rec-search", threshold_search);
+    settingsLoaded = true;
 
     const getData = async (route) => {
       let { data, response } = await download(route);
@@ -92,11 +116,15 @@
 
 <div>
   <label>
-    <input type="number" min={0} max={28} bind:value={threshold_age} />
+    <input
+      type="number"
+      {...LIMITS["rec-age"]}
+      onblur={() => (threshold_age = rounded("rec-age", threshold_age))}
+      bind:value={threshold_age}
+    />
     <input
       type="range"
-      min={0}
-      max={28}
+      {...LIMITS["rec-age"]}
       aria-label="age threshold"
       bind:value={threshold_age}
     /> age threshold
@@ -104,11 +132,16 @@
 </div>
 <div>
   <label>
-    <input type="number" min={1} max={20} bind:value={threshold_search} />
+    <input
+      type="number"
+      {...LIMITS["rec-search"]}
+      onblur={() =>
+        (threshold_search = rounded("rec-search", threshold_search))}
+      bind:value={threshold_search}
+    />
     <input
       type="range"
-      min={1}
-      max={20}
+      {...LIMITS["rec-search"]}
       aria-label="search threshold"
       bind:value={threshold_search}
     /> search threshold
@@ -118,16 +151,13 @@
   <label>
     <input
       type="number"
-      min={10000}
-      max={1000000}
-      step={50000}
+      {...LIMITS["rec-price"]}
+      onblur={() => (threshold_price = rounded("rec-price", threshold_price))}
       bind:value={threshold_price}
     />
     <input
       type="range"
-      min={10000}
-      max={1000000}
-      step={50000}
+      {...LIMITS["rec-price"]}
       aria-label="price threshold"
       bind:value={threshold_price}
     /> price threshold
@@ -135,8 +165,8 @@
 </div>
 
 <p>
-  Items with greater than {threshold_search} search results and valued more than
-  {threshold_price}
+  Items with greater than {search} search results and valued more than
+  {price}
   mesos are sorted by value. All other items are sorted by the number of results.
 </p>
 
@@ -149,7 +179,7 @@
 {/if}
 
 {#if data && predData}
-  <Recommendations {data} {predData} {threshold_age} />
+  <Recommendations {data} {predData} threshold_age={age} />
 {:else}
   <div style="text-align: center;">
     <Stretch size="60" color="#FF3E00" unit="px" />

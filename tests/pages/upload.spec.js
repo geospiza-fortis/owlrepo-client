@@ -73,7 +73,9 @@ test.describe("Upload page", () => {
       mimeType: "image/png",
       buffer: Buffer.from(png, "base64"),
     });
-    await expect(page.getByText("Bad filename")).toBeVisible();
+    await expect(
+      page.getByText("not-a-screenshot.png: the name is not one"),
+    ).toBeVisible();
   });
 
   test("crops, signs and uploads a screenshot", async ({ page }) => {
@@ -130,7 +132,10 @@ test.describe("Upload page", () => {
       file(NAMES[2], png.subarray(0, png.length - 100)),
       file(NAMES[3], png),
     ]);
-    await expect(page.getByText("Processed 4/4 with 3 errors")).toBeVisible();
+    await expect(page.getByText("3 of 4 files cannot be used")).toBeVisible();
+    await expect(
+      page.getByText("1 screenshot is ready to upload."),
+    ).toBeVisible();
     const messages = page.locator(".alert-danger li");
     await expect(messages).toHaveText(
       NAMES.slice(0, 3).map(
@@ -141,6 +146,32 @@ test.describe("Upload page", () => {
       "alt",
       NAMES[3],
     );
+  });
+
+  test("tells what is wrong with a picture", async ({ page }) => {
+    await page.goto("/upload", { waitUntil: "networkidle" });
+    const [small, empty] = await page.evaluate(() =>
+      [
+        [100, 50],
+        [800, 600],
+      ].map(([width, height]) => {
+        const canvas = Object.assign(document.createElement("canvas"), {
+          width,
+          height,
+        });
+        canvas.getContext("2d").fillRect(0, 0, width, height);
+        return canvas.toDataURL("image/png").split(",")[1];
+      }),
+    );
+    await page.setInputFiles("#fileInput", [
+      file(NAMES[0], Buffer.from(small, "base64")),
+      file(NAMES[1], Buffer.from(empty, "base64")),
+    ]);
+    await expect(page.getByText("2 of 2 files cannot be used")).toBeVisible();
+    const messages = page.locator(".alert-danger li");
+    await expect(messages.nth(0)).toContainText("without cropping");
+    await expect(messages.nth(1)).toContainText("no owl search was found");
+    await expect(page.getByText("ready to upload")).toHaveCount(0);
   });
 
   test("shows the files that the server rejected", async ({ page }) => {
@@ -156,7 +187,9 @@ test.describe("Upload page", () => {
     await page.locator("#upload-button").click();
 
     const alert = page.locator(".alert-danger");
-    await expect(alert).toContainText("but all others were");
+    await expect(alert).toContainText(
+      "1 screenshot was uploaded. These files were not:",
+    );
     await expect(alert.locator("li")).toHaveText([
       `${NAMES[1]}: another file in this upload has the same name`,
       `${NAMES[2]}: something new`,
@@ -165,6 +198,159 @@ test.describe("Upload page", () => {
     await expect(page.locator("#last-upload a")).toBeVisible();
     await alert.getByLabel("Close").click();
     await expect(alert).toHaveCount(0);
+  });
+
+  test("counts the files that were not uploaded", async ({ page }) => {
+    const reason = "not a screenshot of a search";
+    const rejected = [{ name: NAMES[0], reason }];
+    await answerUploads(page, { json: { task_id: "new-task", rejected } });
+    await page.goto("/upload", { waitUntil: "networkidle" });
+    const png = await makeScreenshot(page);
+    // each preview has its own color, to see which one is kept
+    const other = await page.evaluate(async (png) => {
+      const image = new Image();
+      image.src = `data:image/png;base64,${png}`;
+      await image.decode();
+      const canvas = document.createElement("canvas");
+      canvas.width = 800;
+      canvas.height = 600;
+      const context = canvas.getContext("2d");
+      context.drawImage(image, 0, 0);
+      context.fillStyle = "red";
+      context.fillRect(200, 170, 20, 10);
+      return canvas.toDataURL("image/png").split(",")[1];
+    }, png.toString("base64"));
+    await page.setInputFiles("#fileInput", [
+      file(NAMES[0], png),
+      file(NAMES[1], Buffer.from(other, "base64")),
+      file(NAMES[2], Buffer.from("not an image")),
+    ]);
+    await expect(page.getByText("1 of 3 files cannot be used")).toBeVisible();
+    await page.locator("#upload-button").click();
+
+    const alert = page.locator(".alert-danger");
+    await expect(alert).toContainText("1 screenshot was uploaded.");
+    await expect(alert.locator("li")).toHaveText([
+      `Could not read ${NAMES[2]}. The file may be damaged.`,
+      `${NAMES[0]}: it does not show the results of an owl search`,
+    ]);
+    const hasRed = await page
+      .locator("#last-upload img")
+      .evaluate(async (img) => {
+        await img.decode();
+        const canvas = document.createElement("canvas");
+        canvas.width = img.naturalWidth;
+        canvas.height = img.naturalHeight;
+        const context = canvas.getContext("2d");
+        context.drawImage(img, 0, 0);
+        const { data } = context.getImageData(
+          0,
+          0,
+          canvas.width,
+          canvas.height,
+        );
+        return data.some(
+          (value, i) => i % 4 === 0 && value > 200 && data[i + 1] < 50,
+        );
+      });
+    expect(hasRed, "the preview is a screenshot that was uploaded").toBe(true);
+  });
+
+  test("still names the unread files after a second try", async ({ page }) => {
+    let response = { status: 503, json: {} };
+    await page.route("**/api/v1/token", (route) =>
+      route.fulfill({ json: { access_token: "secret" } }),
+    );
+    await page.route("**/api/v1/upload", (route) => route.fulfill(response));
+    await page.goto("/upload", { waitUntil: "networkidle" });
+    const png = await makeScreenshot(page);
+    await page.setInputFiles("#fileInput", [
+      file(NAMES[0], png),
+      file(NAMES[1], Buffer.from("not an image")),
+    ]);
+    await page.locator("#upload-button").click();
+    const alert = page.locator(".alert-danger");
+    await expect(alert).toContainText("could not process the upload");
+    response = { json: { task_id: "new-task" } };
+    await page.locator("#upload-button").click();
+    await expect(alert).toContainText("1 screenshot was uploaded.");
+    await expect(alert.locator("li")).toHaveText([
+      `Could not read ${NAMES[1]}. The file may be damaged.`,
+    ]);
+  });
+
+  test("shows no picture if it can be one that was refused", async ({
+    page,
+  }) => {
+    const rejected = [
+      { name: NAMES[0], reason: "not a screenshot of a search" },
+      { name: NAMES[1], reason: "another file has the same name" },
+    ];
+    await answerUploads(page, { json: { task_id: "new-task", rejected } });
+    await page.goto("/upload", { waitUntil: "networkidle" });
+    const png = await makeScreenshot(page);
+    await page.setInputFiles("#fileInput", [
+      file(NAMES[0], png),
+      file(NAMES[1], png),
+      file(NAMES[1], png),
+    ]);
+    await page.locator("#upload-button").click();
+    await expect(page.locator("#last-upload a")).toHaveAttribute(
+      "href",
+      "/listing/new-task",
+    );
+    await expect(page.locator("#last-upload img")).toHaveCount(0);
+  });
+
+  test("takes no other files while it reads or uploads", async ({ page }) => {
+    let answer;
+    const waiting = new Promise((resolve) => (answer = resolve));
+    await page.route("**/api/v1/token", (route) =>
+      route.fulfill({ json: { access_token: "secret" } }),
+    );
+    await page.route("**/api/v1/upload", async (route) => {
+      await waiting;
+      await route.fulfill({ json: { task_id: "new-task" } });
+    });
+    await page.goto("/upload", { waitUntil: "networkidle" });
+    const png = await makeScreenshot(page);
+    const drop = (names, content) =>
+      page.evaluate(
+        ([names, content]) => {
+          const bytes = Uint8Array.from(atob(content), (c) => c.charCodeAt(0));
+          const data = new DataTransfer();
+          for (const name of names)
+            data.items.add(new File([bytes], name, { type: "image/png" }));
+          window.dispatchEvent(new DragEvent("drop", { dataTransfer: data }));
+        },
+        [names, content],
+      );
+    const browse = page.getByRole("button", { name: "Browse..." });
+
+    // both at once, so that the second comes while the first is read
+    await page.evaluate(() => {
+      const read = FileReader.prototype.readAsDataURL;
+      FileReader.prototype.readAsDataURL = function (blob) {
+        setTimeout(() => read.call(this, blob), 300);
+      };
+    });
+    await drop(NAMES.slice(0, 2), png.toString("base64"));
+    await expect(browse).toBeDisabled();
+    await drop([NAMES[2]], btoa("not an image"));
+    await expect(page.getByText("2 screenshots are ready")).toBeVisible();
+    await expect(page.locator(".alert-danger")).toHaveCount(0);
+    await expect(browse).toBeEnabled();
+
+    await page.locator("#upload-button").click();
+    await expect(page.getByText("Uploading...")).toBeVisible();
+    await expect(browse).toBeDisabled();
+    await expect(page.locator("#upload-button")).toBeDisabled();
+    await drop([NAMES[3]], png.toString("base64"));
+    await page.keyboard.press("Delete");
+    await expect(page.locator("#screenshots img")).toHaveCount(2);
+    answer();
+    await expect(page.locator("#last-upload a")).toBeVisible();
+    await expect(browse).toBeEnabled();
   });
 
   test("tells why an upload failed", async ({ page }) => {
@@ -199,4 +385,93 @@ test.describe("Upload page", () => {
       await expect(page.locator("#upload-button")).toBeEnabled();
     }
   });
+});
+
+// shows two batches of the desktop app, where the command in window.fails fails
+async function openBatches(page) {
+  await page.goto("/upload", { waitUntil: "networkidle" });
+  const png = (await makeScreenshot(page)).toString("base64");
+  await page.addInitScript(
+    ([uri, names]) => {
+      const answers = {
+        list_batches: names.map((name, i) => ({
+          name: `batch ${i}`,
+          datetime: `2026-12-0${i + 1}T10:00:00`,
+          items: [{ name, datetime: "2026-12-01T10:00:00" }],
+        })),
+        list_screenshots: [],
+        get_screenshot_uri_batch: [uri],
+      };
+      window.__TAURI__ = {};
+      window.__TAURI_IPC__ = ({ cmd, callback, error }) =>
+        setTimeout(() =>
+          window.fails === cmd
+            ? window[`_${error}`]("no batches")
+            : window[`_${callback}`](answers[cmd]),
+        );
+    },
+    [`data:image/png;base64,${png}`, NAMES.slice(0, 2)],
+  );
+  await page.route("**/api/v1/token", (route) =>
+    route.fulfill({ json: { access_token: "secret" } }),
+  );
+}
+
+test("the desktop app keeps its batch until the upload is done", async ({
+  page,
+}) => {
+  await openBatches(page);
+  let answer;
+  const waiting = new Promise((resolve) => (answer = resolve));
+  await page.route("**/api/v1/upload", async (route) => {
+    await waiting;
+    await route.fulfill({ json: { task_id: "first-task" } });
+  });
+  await page.goto("/screenshots");
+  const choices = page.getByRole("button", {
+    name: "Upload to OwlRepo",
+    exact: true,
+  });
+  await choices.first().click();
+  await expect(page.locator(`img[alt="${NAMES[0]}"]`)).toBeVisible();
+  await page.locator("#upload-button").click();
+  await expect(choices.first()).toBeDisabled();
+  await expect(choices.last()).toBeDisabled();
+  answer();
+  await expect(page.locator("#last-upload a")).toHaveAttribute(
+    "href",
+    "/listing/first-task",
+  );
+  // only the first one was uploaded, and the other can be chosen now
+  await expect(choices).toHaveCount(1);
+  await choices.click();
+  await expect(page.locator(`img[alt="${NAMES[1]}"]`)).toBeVisible();
+});
+
+test("an upload of the desktop app worked, also if the list cannot be read again", async ({
+  page,
+}) => {
+  await openBatches(page);
+  await page.route("**/api/v1/upload", (route) =>
+    route.fulfill({ json: { task_id: "first-task" } }),
+  );
+  await page.goto("/screenshots");
+  const choices = page.getByRole("button", {
+    name: "Upload to OwlRepo",
+    exact: true,
+  });
+  await choices.first().click();
+  await expect(page.locator(`img[alt="${NAMES[0]}"]`)).toBeVisible();
+  await page.evaluate(() => (window.fails = "list_batches"));
+  const failed = page.waitForEvent("console", (message) =>
+    message.text().includes("no batches"),
+  );
+  await page.locator("#upload-button").click();
+  await failed;
+  await expect(page.locator("#last-upload a")).toHaveAttribute(
+    "href",
+    "/listing/first-task",
+  );
+  await expect(page.locator(".alert-danger")).toHaveCount(0);
+  await expect(choices.first()).toBeEnabled();
 });

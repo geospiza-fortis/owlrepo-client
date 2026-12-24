@@ -17,6 +17,8 @@
   });
 </script>
 
+<svelte:head><title>OwlRepo | Version</title></svelte:head>
+
 <h1>Version</h1>
 
 {#if status_data}

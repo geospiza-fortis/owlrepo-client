@@ -28,4 +28,36 @@ test.describe("Home / Guide page", () => {
     await page.goto("/guide");
     await expect(page).toHaveURL("/");
   });
+
+  test("shows no number of results before there are any", async ({ page }) => {
+    let answer;
+    const waiting = new Promise((resolve) => (answer = resolve));
+    await page.route("**/api/v2/pages/home", async (route) => {
+      await waiting;
+      await route.continue();
+    });
+    await page.goto("/");
+    await expect(page.locator("#search-box")).toBeVisible();
+    await expect(page.getByText(/\d+ results/)).toHaveCount(0);
+    answer();
+    await expect(page.getByText(/[1-9]\d* results/)).toBeVisible();
+  });
+
+  test("shows that there are no prices if the answer is empty", async ({
+    page,
+  }) => {
+    let answer;
+    const waiting = new Promise((resolve) => (answer = resolve));
+    await page.route("**/api/v2/pages/home", async (route) => {
+      await waiting;
+      await route.fulfill({ json: { index: [], category: [] } });
+    });
+    await page.goto("/", { waitUntil: "domcontentloaded" });
+    await page.locator("#search-box").fill("glove");
+    await expect(page.locator(".guide-container.loading")).toHaveCount(1);
+    await expect(page.getByText("0 results")).toHaveCount(0);
+    answer();
+    await expect(page.getByText("0 results")).toBeVisible();
+    await expect(page.locator(".guide-container.loading")).toHaveCount(0);
+  });
 });
