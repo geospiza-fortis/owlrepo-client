@@ -52,6 +52,9 @@
     const rounded = min + Math.round((value - min) / step) * step;
     return Math.min(max, Math.max(min, rounded));
   }
+  // for a number field after leaving it
+  const rounded = (key, value) =>
+    isValid(key, value) ? toStep(key, value) : value;
   function save(key, value) {
     if (settingsLoaded && isValid(key, value))
       localforage.setItem(key, toStep(key, value));
@@ -113,7 +116,12 @@
 
 <div>
   <label>
-    <input type="number" {...LIMITS["rec-age"]} bind:value={threshold_age} />
+    <input
+      type="number"
+      {...LIMITS["rec-age"]}
+      onblur={() => (threshold_age = rounded("rec-age", threshold_age))}
+      bind:value={threshold_age}
+    />
     <input
       type="range"
       {...LIMITS["rec-age"]}
@@ -127,6 +135,8 @@
     <input
       type="number"
       {...LIMITS["rec-search"]}
+      onblur={() =>
+        (threshold_search = rounded("rec-search", threshold_search))}
       bind:value={threshold_search}
     />
     <input
@@ -142,6 +152,7 @@
     <input
       type="number"
       {...LIMITS["rec-price"]}
+      onblur={() => (threshold_price = rounded("rec-price", threshold_price))}
       bind:value={threshold_price}
     />
     <input
