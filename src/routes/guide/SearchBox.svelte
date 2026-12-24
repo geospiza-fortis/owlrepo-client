@@ -3,7 +3,7 @@
 
   import Fuse from "fuse.js";
 
-  let { data = {}, result = $bindable() } = $props();
+  let { data = {}, result = $bindable(), loaded = true } = $props();
 
   let value = $state("");
 
@@ -33,4 +33,4 @@
   id="search-box"
   oninput={(e) => (value = e.currentTarget.value)}
 />
-{result.length} results
+{#if loaded}{result.length} results{/if}

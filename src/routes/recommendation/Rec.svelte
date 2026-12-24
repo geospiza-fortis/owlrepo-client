@@ -1,5 +1,6 @@
 <script>
   import { CORE_SCROLLS } from "#lib/scrolls.js";
+  import { toSlug } from "#lib/slug.js";
   import Table from "#lib/components/Table.svelte";
 
   /**
@@ -22,6 +23,10 @@
         {
           title: "Search Item",
           field: "name",
+          formatter: "link",
+          formatterParams: {
+            url: (cell) => `/items/${toSlug(cell.getValue())}`,
+          },
         },
         {
           title: "Days since update",

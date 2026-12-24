@@ -3,6 +3,7 @@
   import { dropOutliers, generateSummary } from "#lib/prices.js";
   import { summaryColumns } from "./columns.js";
   import Table from "#lib/components/Table.svelte";
+  import { formatTime } from "#lib/utils.js";
   import Plot from "#lib/components/Plot.svelte";
 
   /**
@@ -50,9 +51,10 @@
 </script>
 
 <h3>{key}</h3>
-<div class="row">
+<!-- the space between the columns fits the edge of the page on a phone -->
+<div class="row gx-3">
   <div class="col-sm-7">
-    <p>Screenshots were taken around {data[0].timestamp}.</p>
+    <p>Screenshots were taken around {formatTime(data[0].timestamp)}.</p>
     <p>
       {#if data[0].results}
         There are

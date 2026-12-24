@@ -36,7 +36,7 @@
   by merchants in the Free Market. Click on one of the items in the items table
   or visit the
   <a href="/charts">charting page</a>
-  to see more plots this this.
+  to see more plots like this.
 </p>
 
 {#if random_listing}

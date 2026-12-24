@@ -8,6 +8,7 @@
   import SummaryView from "../SummaryView.svelte";
   import LoadError from "#lib/components/LoadError.svelte";
   import { downloadJSON } from "#lib/download.js";
+  import { formatTime } from "#lib/utils.js";
   import Seo from "#lib/components/Seo.svelte";
 
   let task_id = $derived(page.params.task_id);
@@ -31,6 +32,19 @@
     });
   }
 
+  // the time of the first screenshot
+  let title = $derived.by(() => {
+    const times = (flattened ?? []).map((row) => row.timestamp).filter(Boolean);
+    return times.length ? `Upload of ${formatTime(times.sort()[0])}` : "Upload";
+  });
+
+  let copied = $state(false);
+  function copy() {
+    table.copyToClipboard("active");
+    copied = true;
+    setTimeout(() => (copied = false), 2000);
+  }
+
   onMount(async () => {
     const url = `/api/v2/data/${task_id}/slim.json`;
     try {
@@ -48,11 +62,13 @@
 </script>
 
 <Seo
-  title="OwlRepo | Listing"
+  title="OwlRepo | {title}"
   description="Owl search listing details and transcription results."
   noindex={true}
   includeOg={false}
 />
+
+<h1>{title}</h1>
 
 <h2>Summary</h2>
 
@@ -67,8 +83,8 @@
 {#if flattened}
   <SummaryView {flattened} />
   <h2>Results</h2>
-  <button class="btn btn-info" onclick={table.copyToClipboard("active", true)}>
-    Copy to Clipboard
+  <button class="btn btn-info" onclick={copy}>
+    {copied ? "Copied" : "Copy to Clipboard"}
   </button>
 {:else if failed}
   <LoadError what="The results" />
