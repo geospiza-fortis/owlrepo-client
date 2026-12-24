@@ -1,6 +1,8 @@
 <script>
   import Loading from "#lib/components/ui/Loading.svelte";
+  import Table from "./ui/Table.svelte";
   import { onMount } from "svelte";
+  import { formatTime } from "#lib/utils.js";
   import LoadError from "./LoadError.svelte";
   import { DownloadError } from "#lib/download.js";
   import { PUBLIC_OWLREPO_URL } from "$app/env/public";
@@ -78,11 +80,11 @@
 </script>
 
 {#if listings.length > 0}
-  <table class="table table-sm table-bordered">
+  <Table>
     <thead>
       <tr>
-        <th scope="col">Submission</th>
-        <th scope="col">Search Item</th>
+        <th scope="col">Uploaded</th>
+        <th scope="col">Item</th>
         <th scope="col">Items</th>
         <th scope="col">Pages</th>
       </tr>
@@ -90,7 +92,7 @@
     <tbody>
       {#each listings as entry}
         <tr>
-          <td>{entry.completion_timestamp.split(".")[0]}</td>
+          <td>{formatTime(entry.completion_timestamp)}</td>
           <td>
             <a href="/listing/{entry.id}">{entry.metadata.mode || "unknown"}</a>
           </td>
@@ -99,7 +101,7 @@
         </tr>
       {/each}
     </tbody>
-  </table>
+  </Table>
 
   {#if offset > 0}
     <button

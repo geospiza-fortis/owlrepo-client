@@ -1,7 +1,7 @@
 <script>
   import { CORE_SCROLLS } from "#lib/scrolls.js";
   import { toSlug } from "#lib/slug.js";
-  import Table from "#lib/components/Table.svelte";
+  import DataTable from "#lib/components/ui/DataTable.svelte";
 
   /**
    * @typedef {Object} Props
@@ -15,13 +15,16 @@
 
   let core_scroll_update = 4;
 
+  const phone = { name: undefined, days_since_update: 56, p25: 84 };
+  const unseenPhone = { name: undefined, p25_pred: 112 };
+
   function createOptions(initialFilter) {
     return {
       initialFilter: initialFilter,
       layout: "fitDataFill",
       columns: [
         {
-          title: "Search Item",
+          title: "Item",
           field: "name",
           formatter: "link",
           formatterParams: {
@@ -29,7 +32,7 @@
           },
         },
         {
-          title: "Days since update",
+          title: "Days",
           field: "days_since_update",
           sorter: "number",
         },
@@ -53,7 +56,7 @@
     layout: "fitDataFill",
     columns: [
       {
-        title: "Search Item",
+        title: "Item",
         field: "name",
       },
       {
@@ -109,14 +112,14 @@
   should be measured every ~{core_scroll_update} days.
 </p>
 
-<Table data={coreData} options={coreOptions} />
+<DataTable {phone} data={coreData} options={coreOptions} />
 
 <h2>Stale Scrolls</h2>
-<Table data={staleData} options={staleOptions} />
+<DataTable {phone} data={staleData} options={staleOptions} />
 
 <h2>Weapons, Mastery Books, Etc.</h2>
-<Table data={etcData} options={etcOptions} />
+<DataTable {phone} data={etcData} options={etcOptions} />
 
 <h2>Unseen Scrolls</h2>
 
-<Table data={predData} options={unseenOptions} />
+<DataTable phone={unseenPhone} data={predData} options={unseenOptions} />

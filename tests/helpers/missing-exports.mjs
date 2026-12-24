@@ -1,5 +1,5 @@
 // Preload this into the built site (node --import) to replace the exports in
-// storage with a few items that have missing values.
+// storage with a few items that have missing values. With FAIL=1, there are none.
 import { EventEmitter } from "node:events";
 import https from "node:https";
 import { Readable } from "node:stream";
@@ -62,7 +62,7 @@ https.get = (url, options, callback) => {
   const response = Readable.from([
     Buffer.from(JSON.stringify(EXPORTS[name] ?? [])),
   ]);
-  response.statusCode = name in EXPORTS ? 200 : 404;
+  response.statusCode = process.env.FAIL ? 503 : name in EXPORTS ? 200 : 404;
   response.headers = {
     expires: new Date(Date.now() + 3600_000).toUTCString(),
     "last-modified": new Date().toUTCString(),

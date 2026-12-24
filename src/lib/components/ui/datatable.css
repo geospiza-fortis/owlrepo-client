@@ -1,0 +1,108 @@
+/* gives Tabulator the look of the other tables, with less space */
+.data-table.tabulator {
+  margin-bottom: var(--owl-space);
+  border: 0;
+  background-color: var(--owl-table-row);
+}
+.data-table .tabulator-header,
+.data-table .tabulator-header .tabulator-col {
+  border-color: var(--owl-line);
+  border-right: 0;
+  background-color: var(--owl-table-row);
+}
+.data-table .tabulator-header .tabulator-col.tabulator-sortable:hover {
+  background-color: var(--owl-table-hover);
+}
+.data-table .tabulator-row {
+  border-bottom: 1px solid var(--owl-line);
+  background-color: var(--owl-table-row);
+}
+.data-table .tabulator-row.tabulator-row-odd {
+  background-color: var(--owl-table-stripe);
+}
+.data-table .tabulator-row.tabulator-selectable:hover {
+  background-color: var(--owl-table-hover);
+}
+.data-table .tabulator-row .tabulator-cell {
+  border-right: 0;
+}
+.data-table .tabulator-tableHolder .tabulator-placeholder span {
+  padding: 1rem;
+  color: var(--bs-white);
+  font-size: 1rem;
+  font-weight: normal;
+}
+.data-table .tabulator-footer {
+  border-top: 0;
+  background-color: transparent;
+}
+.data-table .tabulator-footer .tabulator-page {
+  min-height: 31px;
+  border-color: var(--owl-line);
+  background-color: var(--owl-table-row);
+  color: var(--owl-link);
+}
+.data-table .tabulator-footer .tabulator-page:not(:disabled):hover {
+  background-color: var(--owl-table-hover);
+  color: var(--owl-link-hover);
+}
+.data-table .tabulator-footer .tabulator-page.active {
+  background-color: var(--bs-primary);
+  color: var(--bs-white);
+}
+.data-table .tabulator-footer .tabulator-page:disabled {
+  opacity: 1;
+  color: var(--bs-light);
+}
+/* only the sorted column has an arrow on a phone, so that the names fit */
+.data-table.phone .tabulator-col.tabulator-sortable .tabulator-col-title {
+  padding-right: 0;
+}
+.data-table.phone .tabulator-col[aria-sort="none"] .tabulator-col-sorter {
+  display: none;
+}
+.data-table.phone .tabulator-col .tabulator-col-sorter {
+  right: 0;
+}
+.data-table.phone .tabulator-col .tabulator-col-sorter .tabulator-arrow {
+  border-right-width: 4px;
+  border-left-width: 4px;
+}
+/* on a phone, long names use more lines, and a button opens the other values */
+.data-table.phone .tabulator-row {
+  display: flex;
+  flex-wrap: wrap;
+}
+/* Tabulator sets the height of all closed rows, which adds a second scrollbar */
+.data-table.phone .tabulator-tableHolder {
+  height: auto !important;
+}
+.data-table.phone .tabulator-row .tabulator-cell {
+  /* Tabulator sets the height of one line */
+  height: auto !important;
+  white-space: normal;
+}
+.data-table.phone .tabulator-row .tabulator-responsive-collapse {
+  display: none;
+  width: 100%;
+  border: 0;
+  padding: 0 0 0.5rem 2rem;
+}
+.data-table.phone .tabulator-row.open .tabulator-responsive-collapse {
+  display: block;
+}
+.data-table .tabulator-cell .row-toggle {
+  position: absolute;
+  inset: 0;
+  border: 0;
+  background: none;
+  color: var(--owl-link);
+  /* the cell hides what is outside of it */
+  outline-offset: -2px;
+}
+.data-table .row-toggle::before {
+  content: "+";
+}
+.data-table .row-toggle[aria-expanded="true"]::before {
+  content: "\2212";
+}

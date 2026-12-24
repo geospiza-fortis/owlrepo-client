@@ -2,6 +2,7 @@
   import { sortBy } from "lodash-es";
   import { untrack } from "svelte";
   import { fitColumns } from "#lib/columns.js";
+  import Table from "#lib/components/ui/Table.svelte";
   import CardRow from "./CardRow.svelte";
   import { CATEGORIES, cardColor } from "./index.js";
 
@@ -130,13 +131,13 @@
         </div>
 
         <div class="card-body">
-          <table class="table table-sm table-hover">
+          <Table look="card">
             <tbody>
               {#each rows as row (row.search_item)}
                 <CardRow {row} {metric} {age} />
               {/each}
             </tbody>
-          </table>
+          </Table>
         </div>
       </div>
     </div>

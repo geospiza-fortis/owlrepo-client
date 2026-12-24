@@ -1,7 +1,7 @@
 <script>
   import { run } from "svelte/legacy";
 
-  import Table from "../Table.svelte";
+  import DataTable from "#lib/components/ui/DataTable.svelte";
   import SearchBox from "../SearchBox.svelte";
   import Loading from "#lib/components/ui/Loading.svelte";
   import Settings from "./Settings.svelte";
@@ -22,6 +22,13 @@
     table && !selectedRow && (selectedRow = table.getRows("active")[0]);
   });
 
+  // the other values are behind a button in each row
+  const phone = {
+    search_item: undefined,
+    search_item_timestamp: 96,
+    p50: 68,
+  };
+
   let timeout;
   function debounce(func) {
     clearTimeout(timeout);
@@ -29,12 +36,11 @@
   }
 
   let options = $derived({
-    responsiveLayout: "collapse",
+    placeholder: "No items match your search",
     clipboard: "copy",
     clipboardCopyStyled: false,
     tooltipsHeader: true,
     pagination: "local",
-    paginationSize: settings.paginationSize,
     initialSort: initialSort,
     dataLoading: (_) =>
       debounce(() => {
@@ -72,7 +78,13 @@
   </span>
   <SearchBox {itemData} {table} keys={["search_item"]} {initialSort} />
 
-  <Table bind:table data={itemData} {options} />
+  <DataTable
+    bind:table
+    data={itemData}
+    {options}
+    {phone}
+    pageSize={settings.paginationSize}
+  />
 
   {#if last_modified}
     <p class="text-end"><i>Last updated {last_modified}</i></p>

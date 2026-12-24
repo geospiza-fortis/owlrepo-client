@@ -1,4 +1,6 @@
 <script>
+  import Table from "../ui/Table.svelte";
+
   /**
    * @typedef {Object} Props
    * @property {any} [columns]
@@ -31,51 +33,28 @@
       (showing first {MAX_DISPLAY_ROWS})
     {/if}
   </div>
-  <div class="table-wrapper">
-    <table class="table table-dark table-striped table-hover table-sm mb-0">
-      <thead>
+  <Table look="scroll">
+    <thead>
+      <tr>
+        {#each columns as col}
+          <th>{col}</th>
+        {/each}
+      </tr>
+    </thead>
+    <tbody>
+      {#each displayRows as row}
         <tr>
-          {#each columns as col}
-            <th>{col}</th>
+          {#each row as cell}
+            <td>{cell ?? ""}</td>
           {/each}
         </tr>
-      </thead>
-      <tbody>
-        {#each displayRows as row}
-          <tr>
-            {#each row as cell}
-              <td>{cell ?? ""}</td>
-            {/each}
-          </tr>
-        {/each}
-      </tbody>
-    </table>
-  </div>
+      {/each}
+    </tbody>
+  </Table>
 {/if}
 
 <style>
-  .table-wrapper {
-    max-height: 400px;
-    overflow: auto;
-    border: 1px solid var(--owl-line);
-    border-radius: 4px;
-  }
-  thead {
-    position: sticky;
-    top: 0;
-    z-index: 1;
-  }
-  thead th {
-    background: var(--owl-table-row);
-    border-bottom: 2px solid var(--owl-line);
-  }
   .results-info {
     font-size: 0.85em;
-  }
-  td {
-    white-space: nowrap;
-    max-width: 300px;
-    overflow: hidden;
-    text-overflow: ellipsis;
   }
 </style>

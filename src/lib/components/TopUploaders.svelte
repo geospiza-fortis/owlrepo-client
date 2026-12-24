@@ -1,7 +1,7 @@
 <script>
   import { onMount } from "svelte";
   import LoadError from "./LoadError.svelte";
-  import Table from "./Table.svelte";
+  import DataTable from "#lib/components/ui/DataTable.svelte";
   import { downloadJSON } from "#lib/download.js";
   import { getThumbprint } from "#lib/token.js";
   import Loading from "#lib/components/ui/Loading.svelte";
@@ -44,7 +44,7 @@
 </script>
 
 {#if data}
-  <Table {data} {options} />
+  <DataTable {data} {options} />
 {:else if failed}
   <LoadError what="The top uploaders" />
 {:else}
