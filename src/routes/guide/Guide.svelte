@@ -50,6 +50,7 @@
   let uploads = $state([]);
   let uploadsLoaded = $state(false);
   let failed = $state(false);
+  let loaded = $state(false);
 
   let age = $state(28);
   let threshold = $state(DEFAULT_THRESHOLD);
@@ -105,6 +106,7 @@
       // otherwise the prices are shown twice, and move when the filter changes
       await settings.catch(console.error);
       price_data = transform(index, category);
+      loaded = true;
     } catch (err) {
       console.error(err);
       failed = true;
@@ -114,7 +116,7 @@
 
 <Preload href={PAGE_URL} />
 
-{#if !failed && !price_data.length && (!uploadsLoaded || prompt_upload)}
+{#if !failed && !loaded && (!uploadsLoaded || prompt_upload)}
   <!-- keeps the space free for the message below -->
   <div class="alert alert-info placeholder-alert" aria-hidden="true">
     Want to help out? Search for <i>Dark Scroll for Shield for STR 30%</i> (350 days
@@ -210,7 +212,7 @@
           <SearchBox
             data={user_filtered_price_data}
             bind:result={filtered_price_data}
-            loaded={price_data.length > 0}
+            {loaded}
           />
         </div>
       {/if}
@@ -225,7 +227,7 @@
 {#if failed}
   <LoadError what="The prices" />
 {:else if grouped_price_data}
-  <div class="guide-container" class:loading={!price_data.length}>
+  <div class="guide-container" class:loading={!loaded}>
     <PriceGrid groups={grouped_price_data} {metric} {age} />
   </div>
 {:else}

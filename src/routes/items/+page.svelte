@@ -2,6 +2,7 @@
   import { goto } from "$app/navigation";
   import { formatPrice } from "#lib/utils.js";
   import Seo from "#lib/components/Seo.svelte";
+  import LoadError from "#lib/components/LoadError.svelte";
   import Pagination from "#lib/components/ui/Pagination.svelte";
   import SearchField from "#lib/components/ui/SearchField.svelte";
   import Table from "#lib/components/ui/Table.svelte";
@@ -96,55 +97,61 @@
     bind:value={searchInput}
     oninput={handleSearch}
   />
-  <span role="status">
-    {data.totalItems} items
-    {#if data.q}&mdash; filtered by "{data.q}"{/if}
-  </span>
+  {#if !data.failed}
+    <span role="status">
+      {data.totalItems} items
+      {#if data.q}&mdash; filtered by "{data.q}"{/if}
+    </span>
+  {/if}
 </div>
 
-<Table>
-  <thead>
-    <tr>
-      {#each columns as { label, field, align = "" }}
-        <th
-          class={align}
-          aria-sort={data.sort !== field
-            ? undefined
-            : data.dir === "asc"
-              ? "ascending"
-              : "descending"}
-        >
-          <a href={sortHrefs[field]}>
-            {label}
-            {#if data.sort === field}
-              <span class="arrow" aria-hidden="true"
-                >{data.dir === "asc" ? "▲" : "▼"}</span
-              >
-            {/if}
-          </a>
-        </th>
-      {/each}
-    </tr>
-  </thead>
-  <tbody>
-    {#each data.items as item}
+{#if data.failed}
+  <LoadError what="The items" />
+{:else}
+  <Table>
+    <thead>
       <tr>
-        {#each columns as { field, align = "", format = formatPrice }}
-          <td class={align}>
-            {#if field === "search_item"}
-              <a href="/items/{item.slug}">{item.search_item}</a>
-            {:else}
-              {format(item[field])}
-            {/if}
-          </td>
+        {#each columns as { label, field, align = "" }}
+          <th
+            class={align}
+            aria-sort={data.sort !== field
+              ? undefined
+              : data.dir === "asc"
+                ? "ascending"
+                : "descending"}
+          >
+            <a href={sortHrefs[field]}>
+              {label}
+              {#if data.sort === field}
+                <span class="arrow" aria-hidden="true"
+                  >{data.dir === "asc" ? "▲" : "▼"}</span
+                >
+              {/if}
+            </a>
+          </th>
         {/each}
       </tr>
-    {/each}
-  </tbody>
-</Table>
+    </thead>
+    <tbody>
+      {#each data.items as item}
+        <tr>
+          {#each columns as { field, align = "", format = formatPrice }}
+            <td class={align}>
+              {#if field === "search_item"}
+                <a href="/items/{item.slug}">{item.search_item}</a>
+              {:else}
+                {format(item[field])}
+              {/if}
+            </td>
+          {/each}
+        </tr>
+      {/each}
+    </tbody>
+  </Table>
 
-{#if !data.items.length}
-  <p>No items match your search. <a href="/items">Show all items</a></p>
+  {#if !data.items.length}
+    <p>No items match your search. <a href="/items">Show all items</a></p>
+  {/if}
 {/if}
 
 {#if data.totalPages > 1}

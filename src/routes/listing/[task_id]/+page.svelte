@@ -13,6 +13,7 @@
 
   let task_id = $derived(page.params.task_id);
   let flattened = $state(null);
+  let title = $state("Upload");
   let status = $state(null);
   let failed = $state(false);
   let initialFilterItem = $state(null);
@@ -32,23 +33,30 @@
     });
   }
 
-  // the time of the first screenshot
-  let title = $derived.by(() => {
-    const times = (flattened ?? []).map((row) => row.timestamp).filter(Boolean);
-    return times.length ? `Upload of ${formatTime(times.sort()[0])}` : "Upload";
-  });
+  // the time of the first screenshot, also if it has no results
+  function getTitle({ payload }) {
+    const times = payload.map((row) => row.screenshot.timestamp);
+    const first = times.filter(Boolean).sort()[0];
+    return first ? `Upload of ${formatTime(first)}` : "Upload";
+  }
 
-  let copied = $state(false);
+  const COPY = "Copy to Clipboard";
+  let copyLabel = $state(COPY);
+  // the table only tells through its options whether copying worked
+  let copied = false;
   function copy() {
+    copied = false;
     table.copyToClipboard("active");
-    copied = true;
-    setTimeout(() => (copied = false), 2000);
+    copyLabel = copied ? "Copied" : "Could not copy";
+    setTimeout(() => (copyLabel = COPY), 2000);
   }
 
   onMount(async () => {
     const url = `/api/v2/data/${task_id}/slim.json`;
     try {
-      flattened = flatten(await downloadJSON(url));
+      const data = await downloadJSON(url);
+      title = getTitle(data);
+      flattened = flatten(data);
     } catch (err) {
       status = err.status;
       if (status !== 404) {
@@ -84,7 +92,7 @@
   <SummaryView {flattened} />
   <h2>Results</h2>
   <button class="btn btn-info" onclick={copy}>
-    {copied ? "Copied" : "Copy to Clipboard"}
+    {copyLabel}
   </button>
 {:else if failed}
   <LoadError what="The results" />
@@ -100,6 +108,7 @@
   options={{
     clipboard: "copy",
     clipboardCopyStyled: false,
+    clipboardCopied: () => (copied = true),
     columns: resultColumns,
     initialHeaderFilter: [
       {

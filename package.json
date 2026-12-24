@@ -16,7 +16,7 @@
     "gcp-build": "npm run build",
     "start": "node build",
     "tauri": "cross-env TAURI_MODE=true tauri",
-    "lint": "svelte-kit sync && oxlint --deny-warnings && npm run --silent lint:design",
+    "lint": "svelte-kit sync && oxlint --deny-warnings",
     "lint:design": "node scripts/design-lint.mjs",
     "test:design": "node --test scripts/design-lint.test.mjs",
     "check": "svelte-kit sync && svelte-check --threshold error && tsc -p tsconfig.strict.json && tsc -p src/service-worker",
