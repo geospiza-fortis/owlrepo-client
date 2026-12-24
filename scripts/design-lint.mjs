@@ -79,8 +79,7 @@ const written = (attribute, source) =>
           ? part.expression.value
           : `{${source.slice(part.expression.start, part.expression.end)}}`,
     )
-    .join("")
-    .trim();
+    .join("");
 
 const find = (node, name) =>
   node.attributes.find((a) => a.type === "Attribute" && a.name === name);
@@ -117,9 +116,11 @@ function checkMarkdown(source, add) {
   for (const match of code.matchAll(/<(input|select|button|table)\b/g))
     add("raw-control", match[1], match.index);
   // the line below the head of a table, like | --- | --- |
-  for (const match of code.matchAll(/^(?=.*\|)[ \t|:-]*--[ \t|:-]*$/gm))
+  for (const match of code.matchAll(/^(?=.*\|)[ \t|:-]*-[ \t|:-]*$/gm))
     add("raw-control", "table", match.index);
-  for (const match of code.matchAll(/(?<=\s)style=("[^"]*"|'[^']*'|\S*)/g))
+  for (const match of code.matchAll(
+    /(?<=\s)style(:(?!--)[\w-]+|=("[^"]*"|'[^']*'|\S*))/g,
+  ))
     add("inline-style", match[0], match.index);
 }
 
@@ -168,11 +169,14 @@ function checkMarkup(source, file, add) {
           : a.type === "Attribute" && a.name === "class"
             ? text(a)
             : "";
-      for (const c of classes.split(/\s+/))
+      // also in one piece, for example btn{"-danger"}
+      const whole = a.name === "class" ? written(a, source) : "";
+      const joined = whole.split(/\s+/).filter((c) => /^btn-[\w-]+$/.test(c));
+      for (const c of new Set([...classes.split(/\s+/), ...joined]))
         if (/^btn(-|$)/.test(c) && !BUTTONS.test(c))
           add("button-class", c, a.start);
       // for example btn{on ? "-danger" : ""}
-      if (a.name === "class" && /(?<![\w-])btn\$?\{/.test(written(a, source)))
+      if (/(?<![\w-])btn\$?\{/.test(whole))
         add("button-class", "btn{", a.start);
     }
 
@@ -182,7 +186,7 @@ function checkMarkup(source, file, add) {
     if (
       node.type === "Component" &&
       FIELD_COMPONENTS.includes(name) &&
-      !written(find(node, "label"), source)
+      !written(find(node, "label"), source).trim()
     )
       add("label", name, node.start);
   }
@@ -192,8 +196,8 @@ function checkMarkup(source, file, add) {
     const has = (name) => written(find(node, name), source);
     const id = has("id");
     if (
-      !has("aria-label") &&
-      !has("aria-labelledby") &&
+      !has("aria-label").trim() &&
+      !has("aria-labelledby").trim() &&
       !(id && labels.has(id))
     )
       add("label", node.name, node.start);

@@ -13,11 +13,27 @@
     unit = "",
   } = $props();
   const id = $props.id();
+  let slider;
+
+  // the slider already shows the rounded value, and wrong numbers stay as they are
+  function round() {
+    if (value != null && value >= min && value <= max)
+      value = slider.valueAsNumber;
+  }
 </script>
 
 <div class="slider" class:exact>
   <label for={id}>{label}</label>
-  <input type="range" class="form-range" {id} {min} {max} {step} bind:value />
+  <input
+    type="range"
+    class="form-range"
+    {id}
+    {min}
+    {max}
+    {step}
+    bind:this={slider}
+    bind:value
+  />
   {#if exact}
     <input
       type="number"
@@ -26,6 +42,7 @@
       {min}
       {max}
       {step}
+      onblur={round}
       bind:value
     />
     <span>{unit}</span>
