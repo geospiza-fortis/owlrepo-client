@@ -36,7 +36,10 @@
   --owl-space: 1rem;
   /* the bars of a phone, see PhoneBar and PhoneTabs */
   --owl-tabs: 60px;
-  --owl-side: 0.5rem;
+  /* where the content of the top bar starts, next to a camera or a round edge */
+  --owl-top: env(safe-area-inset-top);
+  --owl-right: calc(env(safe-area-inset-right) + 0.5rem);
+  --owl-left: calc(env(safe-area-inset-left) + 0.5rem);
 }
 /* fingers need more room */
 @media (pointer: coarse), (max-width: 575.98px) {

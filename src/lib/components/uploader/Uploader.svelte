@@ -1,8 +1,8 @@
 <script>
   import Button from "#lib/components/ui/Button.svelte";
   import CloseButton from "#lib/components/ui/CloseButton.svelte";
-  import { onMount } from "svelte";
   import LastUpload, { refreshLastUpload } from "./LastUpload.svelte";
+  import { isTextField } from "#lib/fields.js";
   import { cropImage, dataURItoBlob, readDataAsync } from "#lib/image.js";
   import moment from "moment";
   import { requestUploadToken } from "#lib/token.js";
@@ -77,40 +77,32 @@
     busy = false;
   }
 
-  onMount(async () => {
-    // https://stackoverflow.com/a/38968948
-    // https://stackoverflow.com/a/6756680
-    window.ondragover = window.ondragenter = (ev) => {
-      ev.preventDefault();
-      dragging = true;
-    };
-    // there is no related target if the pointer leaves the window
-    window.ondragleave = (ev) => {
-      if (!ev.relatedTarget) dragging = false;
-    };
-
-    window.onkeydown = (ev) => {
-      //   console.log(ev.key);
-      if (ev.key === "Delete" && !busy) {
-        // get the index of files that are selected
-        files = files.filter((file) => !file.selected);
-        console.log(files.map((e) => e.name));
-      }
-    };
-
-    if (!disableExternalUpload) {
-      window.ondrop = async (ev) => {
-        ev.preventDefault();
-        dragging = false;
-        await appendToFiles(ev.dataTransfer.files);
-      };
-      fileInputEl.onchange = async (ev) => {
-        await appendToFiles(fileInputEl.files);
-        // the same files can be chosen again after a mistake
-        fileInputEl.value = "";
-      };
+  // https://stackoverflow.com/a/38968948
+  // https://stackoverflow.com/a/6756680
+  function ondragover(ev) {
+    ev.preventDefault();
+    dragging = true;
+  }
+  // there is no related target if the pointer leaves the window
+  function ondragleave(ev) {
+    if (!ev.relatedTarget) dragging = false;
+  }
+  async function ondrop(ev) {
+    ev.preventDefault();
+    dragging = false;
+    await appendToFiles(ev.dataTransfer.files);
+  }
+  async function onchange() {
+    await appendToFiles(fileInputEl.files);
+    // the same files can be chosen again after a mistake
+    fileInputEl.value = "";
+  }
+  function onkeydown(ev) {
+    // the search of the page also uses this key
+    if (ev.key === "Delete" && !busy && !isTextField(ev.target)) {
+      files = files.filter((file) => !file.selected);
     }
-  });
+  }
 
   async function handleSubmit() {
     if (busy) return;
@@ -202,6 +194,14 @@
   }
 </script>
 
+<svelte:window
+  {ondragover}
+  ondragenter={ondragover}
+  {ondragleave}
+  {onkeydown}
+  ondrop={disableExternalUpload ? undefined : ondrop}
+/>
+
 <!-- Display errors during upload -->
 {#if errorMessages.length}
   <div class="alert alert-danger alert-dismissible" role="alert">
@@ -223,6 +223,7 @@
   accept="image/png"
   id="fileInput"
   multiple
+  onchange={disableExternalUpload ? undefined : onchange}
 />
 
 {#if !disableExternalUpload}

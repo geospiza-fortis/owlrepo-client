@@ -14,7 +14,8 @@ export const sortLatest = <T extends Item>(items: T[]): T[] =>
   );
 
 /** The search of the page Items, with the best matches first. */
-export const searchItems = <T extends Item>(items: T[], text: string): T[] =>
-  new Fuse(items, { keys: ["search_item"], threshold: 0.3 })
-    .search(text)
-    .map((result) => result.item);
+export function createSearch<T extends Item>(items: T[]) {
+  const fuse = new Fuse(items, { keys: ["search_item"], threshold: 0.3 });
+  return (text: string, limit = -1): T[] =>
+    fuse.search(text, { limit }).map((result) => result.item);
+}

@@ -1,5 +1,5 @@
 /**
- * The bar at the top of a phone. It stays while the search of the page is used,
- * and otherwise scrolls away. PageSearch sets this, only in the browser.
+ * The bar at the top of a phone. It stays while its search has the focus or a
+ * text, and otherwise scrolls away. BarSearch sets this, only in the browser.
  */
 export const topBar = $state({ stays: false });

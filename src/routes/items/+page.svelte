@@ -1,5 +1,6 @@
 <script>
-  import { afterNavigate, goto } from "$app/navigation";
+  import { afterNavigate, beforeNavigate, goto } from "$app/navigation";
+  import { onDestroy } from "svelte";
   import { formatPrice } from "#lib/utils.js";
   import Seo from "#lib/components/Seo.svelte";
   import LoadError from "#lib/components/LoadError.svelte";
@@ -13,8 +14,20 @@
   let debounceTimer;
   // links and the back button change the search too, but do not disturb typing
   afterNavigate(({ type }) => {
-    if (type !== "goto") searchInput = data.q;
+    if (type === "goto") {
+      // show the first results
+      scrollTo(0, 0);
+    } else if (type !== "enter") {
+      searchInput = data.q;
+    } else if (searchInput !== data.q) {
+      // typed before the scripts were there
+      handleSearch();
+    }
   });
+  // a waiting search must not take people back
+  const cancel = () => clearTimeout(debounceTimer);
+  beforeNavigate(cancel);
+  onDestroy(cancel);
 
   // columns that do not fit on a phone
   const WIDE = "d-none d-md-table-cell";
@@ -57,11 +70,10 @@
   }
 
   function handleSearch() {
-    clearTimeout(debounceTimer);
-    debounceTimer = setTimeout(async () => {
-      // keep typing in the search box, but show the first results
-      await goto(buildHref({ q: searchInput }), { reset: false });
-      scrollTo(0, 0);
+    cancel();
+    debounceTimer = setTimeout(() => {
+      // keep typing in the search box
+      goto(buildHref({ q: searchInput }), { reset: false });
     }, 300);
   }
 

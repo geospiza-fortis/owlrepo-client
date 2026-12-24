@@ -3,6 +3,7 @@
 
   import DataTable from "#lib/components/ui/DataTable.svelte";
   import SearchBox from "../SearchBox.svelte";
+  import LoadError from "#lib/components/LoadError.svelte";
   import Loading from "#lib/components/ui/Loading.svelte";
   import Settings from "./Settings.svelte";
   import Plot from "./Plot.svelte";
@@ -11,7 +12,7 @@
 
   let table = $state(null);
 
-  let { itemData, last_modified } = $props();
+  let { itemData, last_modified, failed = false } = $props();
 
   /** @type {{ paginationSize?: number }} */
   let settings = $state({});
@@ -64,9 +65,13 @@
   });
 </script>
 
-<Plot {table} row={selectedRow} />
+{#if failed}
+  <LoadError what="The prices" />
+{:else}
+  <Plot {table} row={selectedRow} />
+{/if}
 
-{#if !itemData}
+{#if !itemData && !failed}
   <Loading what="the prices" />
 {/if}
 <!-- a phone shows the search in the bar at the top right away -->

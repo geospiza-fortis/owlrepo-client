@@ -5,7 +5,7 @@
    * "bar" is for the bar at the top of a phone, with an icon and a button to
    * clear the text. "list" is for suggestions: the ID of the list, if it is
    * open, and the ID of the option that is chosen with the keyboard.
-   * @type {{ label: string, id?: string, name?: string, value?: string, bar?: boolean, list?: { id: string, open: boolean, option?: string }, oninput?: (event: any) => void, onkeyup?: (event: any) => void, onkeydown?: (event: any) => void }}
+   * @type {{ label: string, id?: string, name?: string, value?: string, bar?: boolean, list?: { id: string, open: boolean, option?: string }, oninput?: (event: any) => void, onkeydown?: (event: any) => void }}
    */
   let {
     label,
@@ -15,7 +15,6 @@
     bar = false,
     list,
     oninput,
-    onkeyup,
     onkeydown,
   } = $props();
   let input = $state();
@@ -48,7 +47,6 @@
   bind:this={input}
   bind:value
   {oninput}
-  {onkeyup}
   {onkeydown}
 />
 {#if bar && value}

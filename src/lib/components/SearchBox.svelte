@@ -1,6 +1,6 @@
 <script>
   import Fuse from "fuse.js";
-  import { onMount, untrack } from "svelte";
+  import { onDestroy, onMount, untrack } from "svelte";
   import PageSearch from "./PageSearch.svelte";
   import SearchField from "./ui/SearchField.svelte";
 
@@ -69,43 +69,41 @@
     if (typed) updateTable(typed);
   });
 
+  onDestroy(() => clearTimeout(timeout));
+
   // https://schier.co/blog/wait-for-user-to-stop-typing-using-javascript
-  async function debounce(value) {
+  function countSearch(value) {
     clearTimeout(timeout);
+    if (!value) return;
     timeout = setTimeout(() => {
+      // the prices are still loading
+      if (!table) return;
       // Add an event to determine how often the search is being used. The
       // actual term is not useful, but the first item in the table should
       // be enough to be a signal of what should be updated.
-      if (value) {
-        let term = "__unknown__";
-        let row = table.getData("visible")[0];
-        if (row) {
-          term = row[keys[0]];
-        }
-        // https://developers.google.com/gtagjs/reference/event#search
-        gtag("event", "search", {
-          search_term: term,
-        });
+      let term = "__unknown__";
+      let row = table.getData("visible")[0];
+      if (row) {
+        term = row[keys[0]];
       }
+      // https://developers.google.com/gtagjs/reference/event#search
+      gtag("event", "search", {
+        search_term: term,
+      });
     }, 1000);
+  }
+
+  function oninput(event) {
+    updateTable(event.currentTarget.value);
+    countSearch(event.currentTarget.value);
   }
 </script>
 
 <div>
   {#if phoneLabel}
-    <PageSearch
-      label="Search items"
-      {phoneLabel}
-      bind:value
-      oninput={(e) => updateTable(e.currentTarget.value)}
-      onkeyup={(e) => debounce(e.currentTarget.value)}
-    />
+    <PageSearch label="Search items" {phoneLabel} bind:value {oninput} />
   {:else}
-    <SearchField
-      label="Search items"
-      oninput={(e) => updateTable(e.currentTarget.value)}
-      onkeyup={(e) => debounce(e.currentTarget.value)}
-    />
+    <SearchField label="Search items" {oninput} />
   {/if}
   <span class="text-nowrap" role="status">{results} items</span>
 </div>

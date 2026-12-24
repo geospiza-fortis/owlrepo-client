@@ -4,10 +4,11 @@
 </script>
 
 <script>
-  import SearchField from "#lib/components/ui/SearchField.svelte";
-  import { downloadJSON } from "#lib/download.js";
+  import BarSearch from "./BarSearch.svelte";
+  import { download } from "#lib/download.js";
   import { toSlug } from "#lib/slug.js";
   import { afterNavigate, goto } from "$app/navigation";
+  import { onDestroy, tick } from "svelte";
 
   let form;
   let value = $state("");
@@ -17,26 +18,31 @@
   // the items and how to search them, only after the first use
   let search = $state.raw(null);
   let formatPrice;
+  let expires = 0;
   let loading = false;
+  let retry;
 
   const text = $derived(value.trim());
-  const results = $derived(text && search ? search(value).slice(0, MOST) : []);
+  const results = $derived(text && search ? search(value, MOST) : []);
   const shown = $derived(open && !!text);
   const href = (item) => `/items/${toSlug(item.search_item)}`;
 
   async function load() {
-    if (search || loading) return;
+    clearTimeout(retry);
+    if (loading || Date.now() < expires) return;
     loading = true;
     failed = false;
     try {
-      const [items, { searchItems, sortLatest }, utils] = await Promise.all([
-        downloadJSON(PAGE_URL),
+      const [{ data, response }, items, utils] = await Promise.all([
+        download(PAGE_URL),
         import("#lib/item-search.js"),
         import("#lib/utils.js"),
       ]);
       formatPrice = utils.formatPrice;
-      const sorted = sortLatest(items);
-      search = (value) => searchItems(sorted, value);
+      search = items.createSearch(items.sortLatest(data));
+      // a late export can have expired already
+      const time = Date.parse(response.headers.get("expires") ?? "") || 0;
+      expires = Math.max(time, Date.now() + 60_000);
     } catch (err) {
       console.error(err);
       failed = true;
@@ -44,11 +50,26 @@
     loading = false;
   }
 
-  function onkeydown(event) {
+  function oninput() {
+    open = true;
+    chosen = -1;
+    // after an error, not for every letter
+    clearTimeout(retry);
+    if (failed) retry = setTimeout(load, 1000);
+    else load();
+  }
+  onDestroy(() => clearTimeout(retry));
+
+  function close() {
+    open = false;
+    chosen = -1;
+  }
+
+  async function onkeydown(event) {
     if (event.key === "Escape" && shown) {
       // the browser would also delete the text
       event.preventDefault();
-      open = false;
+      close();
     } else if (event.key === "ArrowDown" || event.key === "ArrowUp") {
       if (!results.length) return;
       event.preventDefault();
@@ -57,6 +78,10 @@
       const count = results.length + 1;
       chosen = open ? ((chosen + 1 + step + count) % count) - 1 : 0;
       open = true;
+      await tick();
+      form
+        .querySelector("[aria-selected=true]")
+        ?.scrollIntoView({ block: "nearest" });
     } else if (event.key === "Enter" && shown && results[chosen]) {
       // otherwise the form opens the search of Items
       event.preventDefault();
@@ -64,9 +89,19 @@
     }
   }
 
-  afterNavigate(() => {
+  function start() {
+    open = true;
+    load();
+  }
+
+  afterNavigate(({ type }) => {
+    if (type === "enter") {
+      // people can be faster than the scripts
+      if (form.contains(document.activeElement)) start();
+      return;
+    }
     value = "";
-    open = false;
+    close();
     form.querySelector("input").blur();
   });
 </script>
@@ -75,16 +110,12 @@
   bind:this={form}
   action="/items"
   role="search"
-  onfocusin={() => {
-    open = true;
-    load();
-  }}
+  onfocusin={start}
   onfocusout={(event) => {
-    if (!form.contains(event.relatedTarget)) open = false;
+    if (!form.contains(event.relatedTarget)) close();
   }}
 >
-  <SearchField
-    bar
+  <BarSearch
     label="Go to an item"
     name="q"
     bind:value
@@ -93,10 +124,7 @@
       open: shown && results.length > 0,
       option: shown && results[chosen] ? `jump-item-${chosen}` : undefined,
     }}
-    oninput={() => {
-      open = true;
-      chosen = -1;
-    }}
+    {oninput}
     {onkeydown}
   />
   {#if shown}
@@ -119,12 +147,12 @@
       </div>
       {#if !results.length}
         <p role="status">
-          {#if failed}
-            The items could not be loaded.
-          {:else if !search}
-            Loading the items...
-          {:else}
+          {#if search}
             No items match your search.
+          {:else if failed}
+            The items could not be loaded.
+          {:else}
+            Loading the items...
           {/if}
         </p>
       {/if}

@@ -25,15 +25,18 @@
   @media (max-width: 767.98px) {
     .space {
       display: block;
-      height: 56px;
+      height: calc(var(--owl-top) + 56px);
+      /* over the space that the page keeps free next to a camera */
+      margin: 0 calc(-1 * env(safe-area-inset-right)) 0
+        calc(-1 * env(safe-area-inset-left));
     }
     header {
       position: relative;
       z-index: 1030;
       display: flex;
       align-items: center;
-      height: 56px;
-      padding: 0 var(--owl-side);
+      height: 100%;
+      padding: var(--owl-top) var(--owl-right) 0 var(--owl-left);
       background: var(--bs-primary);
     }
     .stays {
@@ -41,6 +44,7 @@
       top: 0;
       right: 0;
       left: 0;
+      height: calc(var(--owl-top) + 56px);
     }
     a {
       display: flex;

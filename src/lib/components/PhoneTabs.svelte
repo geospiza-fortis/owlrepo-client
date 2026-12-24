@@ -1,5 +1,6 @@
 <script>
   import Icon from "#lib/components/ui/Icon.svelte";
+  import { isTextField } from "#lib/fields.js";
   import { isActive, more, screenshots, tabs, target } from "#lib/menu.js";
   import { browser } from "$app/env";
   import { afterNavigate } from "$app/navigation";
@@ -16,6 +17,7 @@
     browser && window.__TAURI__
       ? [more[0], screenshots, ...more.slice(1)]
       : more;
+  const inMore = $derived(links.some(({ href }) => isActive(href, path)));
 
   function close(event) {
     if (!details.contains(event.target)) open = false;
@@ -32,28 +34,29 @@
   $effect(() => {
     const view = window.visualViewport;
     if (!view) return;
-    const isField = (element) =>
-      element?.matches(
-        "textarea, [contenteditable='true'], input:not([type='range'], [type='checkbox'], [type='file'])",
-      );
     const getHeight = () => view.height * view.scale;
     let width = innerWidth;
     let full = getHeight();
-    function update() {
+    function update(resized) {
       const height = getHeight();
-      if (width !== innerWidth || !isField(document.activeElement)) {
-        width = innerWidth;
-        full = Math.max(height, innerHeight);
-        typing = false;
-      } else {
-        typing = full - height > 120;
-      }
+      const inField = isTextField(document.activeElement);
+      const turned = width !== innerWidth;
+      width = innerWidth;
+      if (resized && (turned || !inField)) full = Math.max(height, innerHeight);
+      // a phone that is turned keeps its keyboard
+      if (!inField) typing = false;
+      else if (!turned) typing = full - height > 120;
     }
-    view.addEventListener("resize", update);
-    document.addEventListener("focusout", update);
+    const onresize = () => update(true);
+    // from one field to the next, the page has the focus for a moment
+    const onfocus = () => setTimeout(update);
+    view.addEventListener("resize", onresize);
+    document.addEventListener("focusin", onfocus);
+    document.addEventListener("focusout", onfocus);
     return () => {
-      view.removeEventListener("resize", update);
-      document.removeEventListener("focusout", update);
+      view.removeEventListener("resize", onresize);
+      document.removeEventListener("focusin", onfocus);
+      document.removeEventListener("focusout", onfocus);
     };
   });
 </script>
@@ -76,7 +79,8 @@
   <details bind:this={details} bind:open>
     <summary
       class="tab"
-      class:active={links.some(({ href }) => isActive(href, path))}
+      class:active={inMore}
+      aria-current={inMore ? "true" : undefined}
     >
       <Icon name="more" />
       More
@@ -159,7 +163,8 @@
       overflow-y: auto;
       max-height: 70vh;
       margin: 0;
-      padding: 0.5rem 0;
+      padding: 0.5rem env(safe-area-inset-right) 0.5rem
+        env(safe-area-inset-left);
       border-top: 1px solid var(--owl-line);
       background: var(--owl-table-row);
       box-shadow: 0 -0.5rem 1rem var(--owl-hover-box);

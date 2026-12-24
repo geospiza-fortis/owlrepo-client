@@ -53,11 +53,7 @@
   plot above the table.
 </p>
 
-{#if failed.prices}
-  <LoadError what="The prices" />
-{:else}
-  <PriceSummary itemData={price_summary} {last_modified} />
-{/if}
+<PriceSummary itemData={price_summary} {last_modified} failed={failed.prices} />
 
 <p>
   If you find this site useful, the best way to help is to

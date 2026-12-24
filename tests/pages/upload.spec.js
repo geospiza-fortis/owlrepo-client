@@ -543,10 +543,10 @@ test.describe("Upload on a phone", () => {
     await page.getByRole("button", { name: /anyway/ }).tap();
     await expect(page.getByText("upload them there")).toBeHidden();
     await expect(browse).toBeFocused();
-    await page.setInputFiles(
-      "#fileInput",
-      file(NAMES[0], await makeScreenshot(page)),
-    );
+    const screenshot = await makeScreenshot(page);
+    const chooser = page.waitForEvent("filechooser");
+    await browse.tap();
+    await (await chooser).setFiles(file(NAMES[0], screenshot));
     await page.locator("#upload-button").tap();
     await expect(page.locator("#last-upload a")).toHaveAttribute(
       "href",
@@ -570,4 +570,41 @@ test("a narrow window on a computer has the form", async ({ page }) => {
   await page.goto("/upload", { waitUntil: "networkidle" });
   await expect(page.getByRole("button", { name: "Browse..." })).toBeVisible();
   await expect(page.getByText("upload them there")).toBeHidden();
+});
+
+test("Delete in the search keeps the chosen screenshots", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/upload", { waitUntil: "networkidle" });
+  await page.setInputFiles(
+    "#fileInput",
+    file(NAMES[0], await makeScreenshot(page)),
+  );
+  const image = page.locator(`img[alt="${NAMES[0]}"]`);
+  await image.click();
+  await expect(image).toHaveClass(/selected/);
+  const field = page.getByRole("combobox", { name: "Go to an item" });
+  await field.fill("glove");
+  await field.press("Home");
+  await field.press("Delete");
+  await expect(field).toHaveValue("love");
+  await expect(image).toBeVisible();
+  await field.blur();
+  await page.keyboard.press("Delete");
+  await expect(image).toHaveCount(0);
+});
+
+test("other pages do not react to files", async ({ page }) => {
+  const isUsed = () =>
+    page.evaluate(() => {
+      const event = new DragEvent("dragover", {
+        bubbles: true,
+        cancelable: true,
+      });
+      return !document.body.dispatchEvent(event);
+    });
+  await page.goto("/upload", { waitUntil: "networkidle" });
+  expect(await isUsed()).toBe(true);
+  await page.locator("nav.navbar").getByRole("link", { name: "About" }).click();
+  await expect(page).toHaveURL("/about");
+  expect(await isUsed()).toBe(false);
 });

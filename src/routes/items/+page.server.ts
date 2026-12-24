@@ -1,4 +1,4 @@
-import { searchItems, sortLatest } from "#lib/item-search.js";
+import { createSearch, sortLatest } from "#lib/item-search.js";
 import { isNamed } from "#lib/missing.js";
 import type { IndexedItem } from "#lib/prices.js";
 import { toSlug } from "#lib/slug.js";
@@ -70,7 +70,7 @@ export const load: PageServerLoad = async ({ fetch, url }) => {
   let filtered = items;
 
   if (q) {
-    filtered = searchItems(items, q);
+    filtered = createSearch(items)(q);
   }
 
   // Apply sort (override Fuse relevance order when explicit sort requested)

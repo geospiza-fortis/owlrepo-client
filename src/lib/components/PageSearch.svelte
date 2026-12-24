@@ -5,23 +5,19 @@
 </script>
 
 <script>
-  import SearchField from "#lib/components/ui/SearchField.svelte";
+  import BarSearch from "./BarSearch.svelte";
   import { topBar } from "#lib/top-bar.svelte.js";
 
-  /** @type {{ label: string, phoneLabel?: string, id?: string, value?: string, oninput?: (event: any) => void, onkeyup?: (event: any) => void }} */
+  /** @type {{ label: string, phoneLabel?: string, id?: string, value?: string, oninput?: (event: any) => void }} */
   let {
     label,
     phoneLabel = label,
     id,
     value = $bindable(""),
     oninput,
-    onkeyup,
   } = $props();
 
   let phone = $state(true);
-  let focused = $state(false);
-  // so that people see why the list is short
-  let stays = $derived(focused || !!value);
 
   $effect(() => {
     const query = matchMedia("(max-width: 767.98px)");
@@ -30,27 +26,10 @@
     query.addEventListener("change", update);
     return () => query.removeEventListener("change", update);
   });
-
-  $effect(() => {
-    topBar.stays = stays;
-    return () => (topBar.stays = false);
-  });
 </script>
 
-<div
-  class="page-search"
-  class:stays
-  onfocusin={() => (focused = true)}
-  onfocusout={() => (focused = false)}
->
-  <SearchField
-    bar
-    label={phone ? phoneLabel : label}
-    {id}
-    bind:value
-    {oninput}
-    {onkeyup}
-  />
+<div class="page-search" class:stays={topBar.stays}>
+  <BarSearch label={phone ? phoneLabel : label} {id} bind:value {oninput} />
 </div>
 
 <style>
@@ -63,9 +42,9 @@
     .page-search {
       position: absolute;
       z-index: 1031;
-      top: 6px;
-      right: var(--owl-side);
-      left: calc(var(--owl-side) + 48px);
+      top: calc(var(--owl-top) + 6px);
+      right: var(--owl-right);
+      left: calc(var(--owl-left) + 48px);
       display: flex;
       visibility: visible;
       font-family: var(--bs-body-font-family);
