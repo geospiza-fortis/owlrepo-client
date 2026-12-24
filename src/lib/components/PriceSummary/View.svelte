@@ -25,7 +25,7 @@
   // the other values are behind a button in each row
   const phone = {
     search_item: undefined,
-    search_item_timestamp: 84,
+    search_item_timestamp: 96,
     p50: 68,
   };
 
