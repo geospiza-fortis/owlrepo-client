@@ -90,4 +90,17 @@ test.describe("Items browse page", () => {
       expect(new Set(boxes.map((box) => box.top)).size, "one line").toBe(1);
     }
   });
+
+  test("the search field follows links and the back button", async ({
+    page,
+  }) => {
+    await page.goto("/items", { waitUntil: "networkidle" });
+    const field = page.getByLabel("Search items");
+    await field.fill("zzzzqqq");
+    await page.getByRole("link", { name: "Show all items" }).click();
+    await expect(page.locator("tbody tr")).toHaveCount(20);
+    await expect(field).toHaveValue("");
+    await page.goBack();
+    await expect(field).toHaveValue("zzzzqqq");
+  });
 });

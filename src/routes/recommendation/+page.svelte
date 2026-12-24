@@ -39,33 +39,39 @@
   let search_item_index = $state([]);
 
   const LIMITS = {
-    "rec-age": { min: 0, max: 28 },
-    "rec-search": { min: 1, max: 20 },
-    "rec-price": { min: 10000, max: 1000000 },
+    "rec-age": { min: 0, max: 28, step: 1 },
+    "rec-search": { min: 1, max: 20, step: 1 },
+    "rec-price": { min: 10000, max: 1000000, step: 10000 },
   };
   // a number field is empty or out of range while someone types
   const isValid = (key, value) =>
     typeof value === "number" &&
     value >= LIMITS[key].min &&
     value <= LIMITS[key].max;
+  // the value that the slider shows, which is used everywhere
+  function toStep(key, value) {
+    const { min, max, step } = LIMITS[key];
+    const rounded = min + Math.round((value - min) / step) * step;
+    return Math.min(max, Math.max(min, rounded));
+  }
   function save(key, value) {
-    if (settingsLoaded && isValid(key, value)) localforage.setItem(key, value);
+    if (settingsLoaded && isValid(key, value))
+      localforage.setItem(key, toStep(key, value));
   }
   async function load(key, fallback) {
     const value = await localforage.getItem(key);
-    return isValid(key, value) ? value : fallback;
+    return typeof value === "number" ? toStep(key, value) : fallback;
   }
+  let age = $derived(toStep("rec-age", threshold_age));
+  let price = $derived(toStep("rec-price", threshold_price));
+  let search = $derived(toStep("rec-search", threshold_search));
 
   run(() => save("rec-age", threshold_age));
   run(() => save("rec-price", threshold_price));
   run(() => save("rec-search", threshold_search));
 
-  let predData = $derived(
-    sortData(scrolls_predict, threshold_search, threshold_price),
-  );
-  let data = $derived(
-    sortData(search_item_index, threshold_search, threshold_price),
-  );
+  let predData = $derived(sortData(scrolls_predict, search, price));
+  let data = $derived(sortData(search_item_index, search, price));
 
   onMount(async () => {
     threshold_age = await load("rec-age", threshold_age);
@@ -130,13 +136,12 @@
   unit="mesos"
   exact
   {...LIMITS["rec-price"]}
-  step={10000}
   bind:value={threshold_price}
 />
 
 <p>
-  Items with more than {threshold_search} results and a p25 above
-  {threshold_price?.toLocaleString("en-US")}
+  Items with more than {search} results and a p25 above
+  {price.toLocaleString("en-US")}
   mesos are sorted by value. All other items are sorted by the number of results.
 </p>
 
@@ -149,7 +154,7 @@
 {/if}
 
 {#if loaded}
-  <Recommendations {data} {predData} {threshold_age} />
+  <Recommendations {data} {predData} threshold_age={age} />
 {:else if !failed}
   <Loading what="the recommendations" />
 {/if}

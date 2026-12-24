@@ -116,6 +116,7 @@
           initialSort: created
             .getSorters()
             .map(({ field, dir }) => ({ column: field, dir })),
+          paginationInitialPage: created.getPage() || 1,
         },
       };
       created.destroy();

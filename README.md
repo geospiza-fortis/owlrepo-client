@@ -52,6 +52,11 @@ There are no exceptions. `npm run test:design` tests the rules.
 The theme only has the parts of Bootstrap that the site uses. To use another
 one, see `scripts/trim-theme.mjs`.
 
+Known limits: it does not see classes that come from a variable, names of colors
+in scripts or in `style:--name`, and in Markdown it only finds raw controls,
+tables, inline styles and colors. An ID like `"#add"` in a script counts as a
+color. Imports from `ui/` with `../` are refused, also inside `ui/`.
+
 ## Building and running in production mode
 
 To create an optimised version of the app in a non-production mode:

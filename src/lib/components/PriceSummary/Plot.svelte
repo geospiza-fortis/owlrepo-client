@@ -26,7 +26,9 @@
   // after searching indicates that the search needs to be reweighted. This
   // is something that can be done with some real world usage.
   function trackEvent(table, row) {
-    let first = table.getRows("active")[0].getData();
+    // a new table can be empty while the row is still from the one before
+    let first = table.getRows("active")[0]?.getData();
+    if (!first) return;
     let event_data = {
       event_category: "engagement",
       event_label: row.getData().search_item,

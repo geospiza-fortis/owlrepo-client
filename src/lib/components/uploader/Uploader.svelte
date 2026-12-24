@@ -19,6 +19,7 @@
    * @property {boolean} [disableExternalUpload]
    * @property {any} [batch_id]
    * @property {any} [onUpload]
+   * @property {boolean} [busy] While it is busy, the files must not change
    */
 
   /** @type {Props} */
@@ -27,6 +28,7 @@
     disableExternalUpload = false,
     batch_id = null,
     onUpload = () => {},
+    busy = $bindable(false),
   } = $props();
 
   let fileInputEl = $state();
@@ -34,28 +36,26 @@
 
   let progress = $state(0);
   let total = $state(0);
-  let error = $state(0);
+  // stays when an upload fails, unlike the messages
+  let unread = [];
   let errorMessages = $state([]);
   let errorTitle = $state("");
   let dragging = $state(false);
-  let reading = $state(false);
   let uploading = $state(false);
-  // the files of an upload are fixed, and reading counts one selection at a time
-  let busy = $derived(reading || uploading);
 
   // larger uploads have failed before
   const MAX_FILES = 100;
 
   function clearErrors() {
-    error = 0;
     errorMessages = [];
     errorTitle = "";
   }
 
   async function appendToFiles(filelist) {
     if (busy) return;
-    reading = true;
+    busy = true;
     clearErrors();
+    unread = [];
     total = filelist.length;
     for (let i = 0; i < filelist.length; i++) {
       progress = i;
@@ -65,17 +65,16 @@
         files.push(await parseFile(file.name, dataUrl));
       } catch (e) {
         console.log(e);
-        errorMessages.push(e);
-        error++;
+        unread.push(e);
       }
     }
     files = [...files];
-    errorMessages = [...errorMessages];
-    if (error) {
-      errorTitle = `${error} of ${total} files cannot be used:`;
+    if (unread.length) {
+      errorMessages = unread;
+      errorTitle = `${unread.length} of ${total} files cannot be used:`;
     }
     progress = total;
-    reading = false;
+    busy = false;
   }
 
   onMount(async () => {
@@ -115,11 +114,9 @@
 
   async function handleSubmit() {
     if (busy) return;
+    busy = true;
     uploading = true;
     const sent = [...files];
-    const batch = batch_id;
-    // files that could not be read are not part of the upload
-    const unread = error ? errorMessages : [];
     errorMessages = [];
     errorTitle = "";
     // ignore everything in the current form
@@ -167,22 +164,25 @@
       }
 
       const refused = (data.rejected ?? []).map(({ name }) => name);
-      const preview =
-        sent.find((file) => !refused.includes(file.name)) ?? sent[0];
+      // missing if all names were refused, for example for one of two files with
+      // the same name
+      const preview = sent.find((file) => !refused.includes(file.name));
       files = [];
       progress = 0;
-      error = 0;
       total = 0;
       // save a preview to local storage
-      let cropped = await cropImage(preview.img, 35, 35 + 50, 10, 10 + 413);
+      let cropped = preview
+        ? await cropImage(preview.img, 35, 35 + 50, 10, 10 + 413)
+        : "";
       refreshLastUpload(cropped, data.task_id);
-      await updatePersonalUploads(data.task_id, batch);
+      await updatePersonalUploads(data.task_id, batch_id);
       if (rejected.length || unread.length) {
         const count = sent.length - rejected.length;
         errorTitle = `${count} ${count === 1 ? "screenshot was" : "screenshots were"} uploaded. These files were not:`;
         errorMessages = [...unread, ...rejected];
+        unread = [];
       }
-      onUpload();
+      await onUpload();
     } catch (e) {
       console.log(e);
       errorMessages = [
@@ -192,6 +192,7 @@
       ];
     } finally {
       uploading = false;
+      busy = false;
     }
   }
 </script>

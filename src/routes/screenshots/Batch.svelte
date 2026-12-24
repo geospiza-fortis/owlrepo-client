@@ -16,6 +16,7 @@
 
   let files = $state([]);
   let batch_id = $state(null);
+  let busy = $state(false);
   let uploadsWithBatch = $state({});
 
   async function listBatches() {
@@ -30,18 +31,23 @@
     );
   }
   async function triggerUpload(batch) {
-    let res = [];
-    // perform getting uri's in batch since it's parallelized
-    let dataUris = await invoke("get_screenshot_uri_batch", {
-      screenshots: batch.items,
-    });
-    for (let [i, screenshot] of batch.items.entries()) {
-      let item = await parseFile(extractName(screenshot), dataUris[i]);
-      res.push(item);
-      console.log(item);
+    busy = true;
+    try {
+      let res = [];
+      // perform getting uri's in batch since it's parallelized
+      let dataUris = await invoke("get_screenshot_uri_batch", {
+        screenshots: batch.items,
+      });
+      for (let [i, screenshot] of batch.items.entries()) {
+        let item = await parseFile(extractName(screenshot), dataUris[i]);
+        res.push(item);
+        console.log(item);
+      }
+      files = [...res];
+      batch_id = batch.datetime;
+    } finally {
+      busy = false;
     }
-    files = [...res];
-    batch_id = batch.datetime;
   }
   run(() => {
     !$isProcessingBatch && listBatches();
@@ -66,12 +72,14 @@
               >Uploaded: {uploadsWithBatch[batch.datetime].task_id}</span
             ></a
           >
-          <Button onclick={() => triggerUpload(batch)}
+          <Button disabled={busy} onclick={() => triggerUpload(batch)}
             >Reupload to OwlRepo</Button
           >
         {:else}
-          <Button look="primary" onclick={() => triggerUpload(batch)}
-            >Upload to OwlRepo</Button
+          <Button
+            look="primary"
+            disabled={busy}
+            onclick={() => triggerUpload(batch)}>Upload to OwlRepo</Button
           >
         {/if}
         {#if current_batch && current_batch.name == batch.name}
@@ -95,6 +103,7 @@
 <Uploader
   {files}
   {batch_id}
+  bind:busy
   disableExternalUpload={true}
   onUpload={async () => {
     $isProcessing = true;
