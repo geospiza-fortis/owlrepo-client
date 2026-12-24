@@ -1,4 +1,5 @@
 <script>
+  import Button from "#lib/components/ui/Button.svelte";
   import Uploader from "#lib/components/uploader/Uploader.svelte";
   import IndexView from "#lib/components/IndexView.svelte";
   import CollapseInfo from "#lib/components/CollapseInfo.svelte";
@@ -9,12 +10,23 @@
   import { downloadJSON } from "#lib/download.js";
   import Seo from "#lib/components/Seo.svelte";
   import localforage from "localforage";
-  import { onMount } from "svelte";
+  import { onMount, tick } from "svelte";
+
+  // a phone shows a note first
+  let open = $state(false);
+  let form;
+  async function showForm() {
+    open = true;
+    await tick();
+    form.querySelector("button").focus();
+  }
 
   let heatmap = $state();
   let uploads = $state([]);
 
   onMount(async () => {
+    // the desktop app has the screenshots
+    if (window.__TAURI__) open = true;
     uploads = (await localforage.getItem("personal-uploads")) || [];
     // the page is complete without it
     heatmap = await downloadJSON("/api/v2/query/heatmap").catch(console.error);
@@ -30,7 +42,16 @@
 
 <h1>Upload Owls</h1>
 
-<Uploader />
+<div class="phone-note" class:open>
+  <p>
+    Screenshots are taken on your computer, so upload them there: open
+    <b>owlrepo.com/upload</b> in its browser.
+  </p>
+  <Button onclick={showForm}>Upload from this device anyway</Button>
+</div>
+<div class="form" class:open bind:this={form}>
+  <Uploader />
+</div>
 
 <UploadInstructions />
 
@@ -59,3 +80,19 @@
 {#if heatmap}
   <ActivityHeatmap data={heatmap} max_range={14} />
 {/if}
+
+<style>
+  .phone-note {
+    display: none;
+  }
+  /* a narrow window on a computer has a mouse */
+  @media (max-width: 767.98px) and (pointer: coarse) {
+    .phone-note:not(.open) {
+      display: block;
+      margin-bottom: 1rem;
+    }
+    .form:not(.open) {
+      display: none;
+    }
+  }
+</style>

@@ -1,6 +1,7 @@
 <script>
   import Fuse from "fuse.js";
-  import { onMount } from "svelte";
+  import { onMount, untrack } from "svelte";
+  import PageSearch from "./PageSearch.svelte";
   import SearchField from "./ui/SearchField.svelte";
 
   /**
@@ -10,6 +11,8 @@
    * @property {any} keys
    * @property {any} [initialSort]
    * @property {any} [term]
+   * @property {string} [phoneLabel] If this is the search of the page, which is
+   *   in the bar at the top of a phone, what it says there
    */
 
   /** @type {Props} */
@@ -19,6 +22,7 @@
     keys,
     initialSort = [],
     term = $bindable(null),
+    phoneLabel,
   } = $props();
 
   let fuse = $derived(
@@ -55,6 +59,16 @@
     updateTable("");
   });
 
+  // the field can be used before the table is there
+  let value = $state("");
+  let waiting = true;
+  $effect(() => {
+    if (!table || !waiting) return;
+    waiting = false;
+    const typed = untrack(() => value);
+    if (typed) updateTable(typed);
+  });
+
   // https://schier.co/blog/wait-for-user-to-stop-typing-using-javascript
   async function debounce(value) {
     clearTimeout(timeout);
@@ -78,11 +92,21 @@
 </script>
 
 <div>
-  <SearchField
-    label="Search items"
-    oninput={(e) => updateTable(e.currentTarget.value)}
-    onkeyup={(e) => debounce(e.currentTarget.value)}
-  />
+  {#if phoneLabel}
+    <PageSearch
+      label="Search items"
+      {phoneLabel}
+      bind:value
+      oninput={(e) => updateTable(e.currentTarget.value)}
+      onkeyup={(e) => debounce(e.currentTarget.value)}
+    />
+  {:else}
+    <SearchField
+      label="Search items"
+      oninput={(e) => updateTable(e.currentTarget.value)}
+      onkeyup={(e) => debounce(e.currentTarget.value)}
+    />
+  {/if}
   <span class="text-nowrap" role="status">{results} items</span>
 </div>
 

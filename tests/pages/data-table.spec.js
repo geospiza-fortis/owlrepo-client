@@ -49,7 +49,7 @@ test("turning a phone changes the layout, and keeps the search", async ({
   expect(await names(page)).toEqual(all);
   await page.setViewportSize(portrait);
 
-  await page.getByLabel("Search items").fill("glove");
+  await page.getByRole("searchbox").fill("glove");
   await expect(rows(page).first()).toContainText(/glove/i);
   const before = await names(page);
   const average = page.locator('.tabulator-col[tabulator-field="mean"]');
@@ -103,7 +103,7 @@ test("turning a phone works right after a search without results", async ({
   await expect(rows(page).first()).toBeVisible();
   await page.waitForTimeout(1000);
   // the plot still has a row of the table before for half a second
-  await page.getByLabel("Search items").fill("zzzzqqq");
+  await page.getByRole("searchbox").fill("zzzzqqq");
   await page.setViewportSize({ width: 800, height: 390 });
   await page.waitForTimeout(1000);
   // an error replaces the page with a message

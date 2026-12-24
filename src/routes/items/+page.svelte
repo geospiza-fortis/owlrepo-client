@@ -4,7 +4,7 @@
   import Seo from "#lib/components/Seo.svelte";
   import LoadError from "#lib/components/LoadError.svelte";
   import Pagination from "#lib/components/ui/Pagination.svelte";
-  import SearchField from "#lib/components/ui/SearchField.svelte";
+  import PageSearch from "#lib/components/PageSearch.svelte";
   import Table from "#lib/components/ui/Table.svelte";
 
   let { data } = $props();
@@ -96,7 +96,7 @@
 <h1>Items</h1>
 
 <div class="controls">
-  <SearchField
+  <PageSearch
     label="Search items"
     bind:value={searchInput}
     oninput={handleSearch}

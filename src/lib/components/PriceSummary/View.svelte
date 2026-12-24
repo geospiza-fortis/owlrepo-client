@@ -68,18 +68,26 @@
 
 {#if !itemData}
   <Loading what="the prices" />
-{:else}
-  <div class="controls">
-    <SearchBox {itemData} {table} keys={["search_item"]} {initialSort} />
-    <Settings bind:settings />
-    <span class="legend">
-      Older than
-      <span class="age-2">2 weeks</span>
-      <span class="age-4">4 weeks</span>
-      <span class="age-6">6 weeks</span>
-    </span>
-  </div>
+{/if}
+<!-- a phone shows the search in the bar at the top right away -->
+<div class="controls" class:waiting={!itemData}>
+  <SearchBox
+    itemData={itemData ?? []}
+    {table}
+    keys={["search_item"]}
+    {initialSort}
+    phoneLabel="Filter this table"
+  />
+  <Settings bind:settings />
+  <span class="legend">
+    Older than
+    <span class="age-2">2 weeks</span>
+    <span class="age-4">4 weeks</span>
+    <span class="age-6">6 weeks</span>
+  </span>
+</div>
 
+{#if itemData}
   <DataTable
     bind:table
     data={itemData}
@@ -100,6 +108,11 @@
     align-items: center;
     gap: 0.5rem 0.75rem;
     margin-bottom: 0.5rem;
+  }
+  .waiting {
+    visibility: hidden;
+    height: 0;
+    margin: 0;
   }
   .legend {
     margin-left: auto;

@@ -5,6 +5,8 @@
   import { browser, dev } from "$app/env";
   import { onMount } from "svelte";
   import Navbar from "#lib/components/Navbar.svelte";
+  import PhoneBar from "#lib/components/PhoneBar.svelte";
+  import PhoneTabs from "#lib/components/PhoneTabs.svelte";
 
   // bunch of css import for various modules
   import "@fontsource/lato/latin-400.css";
@@ -41,6 +43,7 @@
 </script>
 
 <Navbar {segment} />
+<PhoneBar ownSearch={!!page.data.ownSearch} />
 <main>{@render children?.()}</main>
 <hr />
 <footer>
@@ -52,6 +55,7 @@
   </a>
   )
 </footer>
+<PhoneTabs path={segment} />
 
 <style>
   /*
@@ -83,5 +87,11 @@
   footer {
     text-align: center;
     margin-bottom: 2rem;
+  }
+  /* the tabs must not cover the end of the page */
+  @media (max-width: 767.98px) {
+    footer {
+      margin-bottom: calc(var(--owl-tabs) + env(safe-area-inset-bottom) + 1rem);
+    }
   }
 </style>

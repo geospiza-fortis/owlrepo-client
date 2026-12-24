@@ -6,7 +6,7 @@ test("everything that has the focus of the keyboard has an outline", async ({
   page,
 }) => {
   for (const [path, selector] of [
-    ["/upload", "main button:enabled"],
+    ["/upload", "main button:visible:enabled"],
     ["/items", "main input"],
     ["/charts", "main select"],
     ["/items", "main a"],

@@ -17,7 +17,7 @@ test.describe("Home / Guide page", () => {
 
   test("navbar contains expected links", async ({ page }) => {
     await page.goto("/");
-    const nav = page.locator("nav");
+    const nav = page.locator("nav.navbar");
     await expect(nav).toBeVisible();
     for (const text of ["Summary", "Items", "Upload", "About", "Other"]) {
       await expect(nav.getByText(text, { exact: false })).toBeVisible();
