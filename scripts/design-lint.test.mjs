@@ -56,6 +56,10 @@ const bad = {
   ],
   '<input type="checkbox" aria-label={""} />': ["label: input"],
   '<input type="checkbox" aria-label=" " />': ["label: input"],
+  // spaces count here, as in a browser
+  '<input type="hidden " />': ["raw-control: input", "label: input"],
+  '<label for="x ">X</label><textarea id="x"></textarea>': ["label: textarea"],
+  "<a class=\"btn{'-danger'}\" href='/'>x</a>": ["button-class: btn-danger"],
   "<style>p { color:red }</style>": ["color: red"],
   "<style>p { background: rebeccapurple; }</style>": ["color: rebeccapurple"],
   "<style>p { color: oklch(0.7 0.1 200); }</style>": [
@@ -126,6 +130,16 @@ test("Markdown pages and TypeScript", () => {
   assert.deepEqual(
     found("---\ntitle: a\n---\n\n| a | b |\n|---|:--|\n| 1 | 2 |", "src/a.svx"),
     ["raw-control: table"],
+  );
+  assert.deepEqual(found("| a |\n| - |\n| 1 |", "src/a.svx"), [
+    "raw-control: table",
+  ]);
+  assert.deepEqual(
+    found(
+      '<p style:width="40px" style:--a="1">x</p>\n\n- a | b\n',
+      "src/a.svx",
+    ),
+    ["inline-style: style:width"],
   );
   assert.deepEqual(found('const a = "#ffaebf";', "src/lib/a.ts"), [
     "color: #ffaebf",
