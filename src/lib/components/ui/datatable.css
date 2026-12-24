@@ -91,12 +91,14 @@
 .data-table.phone .tabulator-row.open .tabulator-responsive-collapse {
   display: block;
 }
-.data-table .row-toggle {
+.data-table .tabulator-cell .row-toggle {
   position: absolute;
   inset: 0;
   border: 0;
   background: none;
   color: var(--owl-link);
+  /* the cell hides what is outside of it */
+  outline-offset: -2px;
 }
 .data-table .row-toggle::before {
   content: "+";

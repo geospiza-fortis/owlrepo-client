@@ -41,7 +41,6 @@
     clipboardCopyStyled: false,
     tooltipsHeader: true,
     pagination: "local",
-    paginationSize: settings.paginationSize,
     initialSort: initialSort,
     dataLoading: (_) =>
       debounce(() => {
@@ -77,7 +76,13 @@
   </span>
   <SearchBox {itemData} {table} keys={["search_item"]} {initialSort} />
 
-  <DataTable bind:table data={itemData} {options} {phone} />
+  <DataTable
+    bind:table
+    data={itemData}
+    {options}
+    {phone}
+    pageSize={settings.paginationSize}
+  />
 
   {#if last_modified}
     <p class="text-end"><i>Last updated {last_modified}</i></p>
