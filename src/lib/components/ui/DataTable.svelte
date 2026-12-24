@@ -1,6 +1,5 @@
 <script>
   import { untrack } from "svelte";
-  import { MediaQuery } from "svelte/reactivity";
   import Tabulator from "tabulator-tables";
   import "tabulator-tables/dist/css/tabulator_midnight.min.css";
   import "./datatable.css";
@@ -27,8 +26,8 @@
   } = $props();
 
   let element = $state();
-  const small = new MediaQuery("max-width: 575.98px", false);
-  let narrow = $derived(!!phone && small.current);
+  let small = $state(false);
+  let narrow = $derived(!!phone && small);
   // what the visitor sees, for when only the layout changes
   let last = null;
 
@@ -84,6 +83,15 @@
       ],
     };
   }
+
+  // MediaQuery of Svelte does the same, but adds 2 KB
+  $effect(() => {
+    const query = matchMedia("(max-width: 575.98px)");
+    const update = () => (small = query.matches);
+    update();
+    query.addEventListener("change", update);
+    return () => query.removeEventListener("change", update);
+  });
 
   $effect(() => {
     if (!element || !data) return;
