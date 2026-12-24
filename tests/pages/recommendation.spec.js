@@ -76,6 +76,21 @@ test.describe("Recommendation page", () => {
     }
   });
 
+  test("rounds a number for the slider, the text and the next visit", async ({
+    page,
+  }) => {
+    await page.goto("/recommendation");
+    await expect(page.locator(".tabulator-row").first()).toBeVisible();
+    const price = page.locator("input[type='number']").nth(2);
+    await price.fill("514000");
+    const text = page.locator("p", { hasText: "mesos are sorted by value" });
+    await expect(text).toContainText(/510,?000/);
+    await expect(text).not.toContainText(/514,?000/);
+    await page.waitForTimeout(300);
+    await page.reload();
+    await expect(price).toHaveValue("510000");
+  });
+
   test("links to the page of an item", async ({ page }) => {
     await page.goto("/recommendation");
     const link = page.locator(".tabulator-row a").first();
