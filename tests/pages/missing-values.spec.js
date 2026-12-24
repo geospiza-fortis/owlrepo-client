@@ -211,30 +211,6 @@ test.describe("Pages made from exports with missing values", () => {
     expect(await page.locator("body").innerText()).not.toMatch(WRONG);
   });
 
-  test("Summary", async ({ page }) => {
-    await open(page, "/summary");
-    await expect(page.locator(".tabulator-row")).toHaveCount(3);
-    const row = page.locator(".tabulator-row", { hasText: "Onyx Apple" });
-    await expect(row.locator('[tabulator-field="p50"]')).toHaveText(/^\s*$/);
-    // without a price, an item is last in both directions
-    for (const field of ["p0", "p50", "mean"]) {
-      const header = page.locator(`.tabulator-col[tabulator-field="${field}"]`);
-      for (const dir of ["asc", "desc"]) {
-        await header.click();
-        await expect(header).toHaveAttribute("aria-sort", dir);
-        await expect(page.locator(".tabulator-row").last()).toContainText(
-          "Onyx Apple",
-        );
-      }
-    }
-    const errors = [];
-    page.on("pageerror", (err) => errors.push(err.message));
-    await row.locator('[tabulator-field="p50"]').click();
-    await page.getByLabel("Search items").fill("heart");
-    await expect(page.locator(".tabulator-row")).toHaveCount(1);
-    expect(errors).toEqual([]);
-  });
-
   test("Charts, Recommendation and the sitemap", async ({ page }) => {
     await open(page, "/charts");
     await expect(page.locator(".tabulator-row")).toHaveCount(2);

@@ -21,8 +21,8 @@ test("charts load after moving between pages", async ({ page }) => {
   });
 });
 
-test("summary shows the upload activity", async ({ page }) => {
-  await page.goto("/summary");
+test("Upload shows the upload activity", async ({ page }) => {
+  await page.goto("/upload");
   await expect(page.locator("#cal-heatmap svg").first()).toBeVisible({
     timeout: 30_000,
   });

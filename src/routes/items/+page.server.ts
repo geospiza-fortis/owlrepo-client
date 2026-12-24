@@ -1,3 +1,4 @@
+import { daysSinceUpdate } from "#lib/age.js";
 import { createSearch, sortLatest } from "#lib/item-search.js";
 import { isNamed } from "#lib/missing.js";
 import type { IndexedItem } from "#lib/prices.js";
@@ -62,9 +63,10 @@ export const load: PageServerLoad = async ({ fetch, url }) => {
 
   const q = url.searchParams.get("q") || url.searchParams.get("keyword") || "";
   const page = Math.max(1, parseInt(url.searchParams.get("page") || "1", 10));
-  const sort =
-    SORTABLE_FIELDS.find((field) => field === url.searchParams.get("sort")) ??
-    DEFAULT_SORT;
+  const chosen = SORTABLE_FIELDS.find(
+    (field) => field === url.searchParams.get("sort"),
+  );
+  const sort = chosen ?? DEFAULT_SORT;
   const dir = url.searchParams.get("dir") === "asc" ? "asc" : DEFAULT_DIR;
 
   let filtered = items;
@@ -73,9 +75,8 @@ export const load: PageServerLoad = async ({ fetch, url }) => {
     filtered = createSearch(items)(q);
   }
 
-  // Apply sort (override Fuse relevance order when explicit sort requested)
-  const hasExplicitSort = url.searchParams.has("sort");
-  const byRelevance = !!q && !hasExplicitSort;
+  // the best matches are first, unless people chose another order
+  const byRelevance = !!q && !chosen;
   if (!byRelevance) {
     filtered = [...filtered].sort((a, b) => {
       let cmp: number;
@@ -101,7 +102,10 @@ export const load: PageServerLoad = async ({ fetch, url }) => {
   const safePage = Math.min(page, totalPages);
 
   const start = (safePage - 1) * PAGE_SIZE;
-  const paged = filtered.slice(start, start + PAGE_SIZE);
+  const paged = filtered.slice(start, start + PAGE_SIZE).map((item) => {
+    const weeks = daysSinceUpdate(item.search_item_timestamp) / 7;
+    return { ...item, olderThan: [6, 4, 2].find((age) => weeks > age) };
+  });
 
   const lastModified = items.length > 0 ? items[0].search_item_timestamp : null;
 
@@ -115,6 +119,7 @@ export const load: PageServerLoad = async ({ fetch, url }) => {
     lastModified,
     failed,
     // without these, the links to other pages keep the order of the search
+    isChosen: !!chosen,
     sort: byRelevance ? undefined : sort,
     dir: byRelevance ? undefined : dir,
   };

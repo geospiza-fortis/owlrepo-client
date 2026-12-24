@@ -14,7 +14,6 @@
   --owl-table-stripe: #3a3a3a;
   --owl-table-hover: #404040;
   /* prices that are older than this number of weeks */
-  --owl-age-text: #333;
   --owl-age-2: #ffefae;
   --owl-age-4: #ffc6ae;
   --owl-age-6: #ffaebf;
@@ -29,6 +28,7 @@
   --owl-card-7: #f6a8a6;
   --owl-hover-box: rgba(0, 0, 0, 0.9);
   --owl-own-row: #a3c3b0;
+  --owl-own-row-text: #333;
   --owl-grid: #333;
   /* the parts of a color, because the bands are transparent */
   --owl-band: 99, 110, 250;

@@ -60,7 +60,6 @@ test.describe("Page data", () => {
 
   for (const [path, unused] of [
     ["/", "query/search_item_index"],
-    ["/summary", "query/search_item_index"],
     ["/charts", "query/search_item_listing"],
   ]) {
     test(`${path} downloads its data once`, async ({ page }) => {

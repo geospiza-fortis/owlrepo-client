@@ -1,5 +1,4 @@
 <script>
-  import { untrack } from "svelte";
   import Tabulator from "tabulator-tables";
   import "tabulator-tables/dist/css/tabulator_midnight.min.css";
   import "./datatable.css";
@@ -12,18 +11,10 @@
    * @property {Record<string, number | undefined>} [phone] The fields to show on
    *   a phone and their widths. The one without a width gets the rest. A button
    *   in each row opens the other fields.
-   * @property {number} [pageSize] Changing it keeps the search and the order,
-   *   unlike a change of the options
    */
 
   /** @type {Props} */
-  let {
-    table = $bindable(null),
-    data,
-    options = {},
-    phone,
-    pageSize,
-  } = $props();
+  let { table = $bindable(null), data, options = {}, phone } = $props();
 
   let element = $state();
   let small = $state(false);
@@ -102,7 +93,6 @@
       layout: "fitDataFill",
       ...options,
       ...(narrow ? phoneOptions() : {}),
-      paginationSize: untrack(() => pageSize) ?? options.paginationSize,
       ...seen,
     });
     table = created;
@@ -121,11 +111,6 @@
       };
       created.destroy();
     };
-  });
-
-  $effect(() => {
-    if (table && pageSize && table.getPageSize() !== pageSize)
-      table.setPageSize(pageSize);
   });
 
   function onresize() {

@@ -1,7 +1,6 @@
 <script>
   import Fuse from "fuse.js";
-  import { onDestroy, onMount, untrack } from "svelte";
-  import PageSearch from "./PageSearch.svelte";
+  import { onDestroy, onMount } from "svelte";
   import SearchField from "./ui/SearchField.svelte";
 
   /**
@@ -11,8 +10,6 @@
    * @property {any} keys
    * @property {any} [initialSort]
    * @property {any} [term]
-   * @property {string} [phoneLabel] If this is the search of the page, which is
-   *   in the bar at the top of a phone, what it says there
    */
 
   /** @type {Props} */
@@ -22,7 +19,6 @@
     keys,
     initialSort = [],
     term = $bindable(null),
-    phoneLabel,
   } = $props();
 
   let fuse = $derived(
@@ -59,16 +55,6 @@
     updateTable("");
   });
 
-  // the field can be used before the table is there
-  let value = $state("");
-  let waiting = true;
-  $effect(() => {
-    if (!table || !waiting) return;
-    waiting = false;
-    const typed = untrack(() => value);
-    if (typed) updateTable(typed);
-  });
-
   onDestroy(() => clearTimeout(timeout));
 
   // https://schier.co/blog/wait-for-user-to-stop-typing-using-javascript
@@ -76,7 +62,6 @@
     clearTimeout(timeout);
     if (!value) return;
     timeout = setTimeout(() => {
-      // the prices are still loading
       if (!table) return;
       // Add an event to determine how often the search is being used. The
       // actual term is not useful, but the first item in the table should
@@ -100,11 +85,7 @@
 </script>
 
 <div>
-  {#if phoneLabel}
-    <PageSearch label="Search items" {phoneLabel} bind:value {oninput} />
-  {:else}
-    <SearchField label="Search items" {oninput} />
-  {/if}
+  <SearchField label="Search items" {oninput} />
   <span class="text-nowrap" role="status">{results} items</span>
 </div>
 

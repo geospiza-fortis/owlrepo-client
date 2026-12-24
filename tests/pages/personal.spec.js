@@ -16,7 +16,7 @@ test.describe("Personal page", () => {
   });
 
   test("does not link to the removed curation page", async ({ page }) => {
-    for (const path of ["/personal", "/summary"]) {
+    for (const path of ["/personal", "/items"]) {
       await page.goto(path);
       await expect(page.locator("h1")).toBeVisible();
       await expect(page.locator("a[href='/curate']")).toHaveCount(0);

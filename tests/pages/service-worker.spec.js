@@ -139,4 +139,36 @@ test.describe("Service worker lifecycle", () => {
       server.kill();
     }
   });
+
+  test("Summary leads to Items, also without a connection", async ({
+    page,
+  }) => {
+    test.skip(isDevServer, "needs the build");
+    const { server, url } = await startServer();
+    try {
+      await page.goto(url);
+      await page.evaluate(async () => {
+        await navigator.serviceWorker.ready;
+        if (navigator.serviceWorker.controller) return;
+        await new Promise((resolve) =>
+          navigator.serviceWorker.addEventListener("controllerchange", resolve),
+        );
+      });
+      const open = async () => {
+        await page.goto(`${url}/summary`);
+        await expect(page).toHaveURL(/\/items\?sort=search_item_timestamp/);
+        await expect(page.locator("tbody tr")).toHaveCount(20);
+      };
+      await open();
+      await expect
+        .poll(() =>
+          page.evaluate(async () => !!(await caches.match(location.href))),
+        )
+        .toBe(true);
+      server.kill();
+      await open();
+    } finally {
+      server.kill();
+    }
+  });
 });

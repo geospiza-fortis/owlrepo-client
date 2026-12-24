@@ -161,7 +161,6 @@ test.describe("sitemap.xml", () => {
     const xml = await res.text();
     for (const path of [
       "/",
-      "/summary",
       "/items",
       "/charts",
       "/recommendation",
