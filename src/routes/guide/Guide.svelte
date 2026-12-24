@@ -286,6 +286,7 @@
 
     .search {
       order: -1;
+      margin-top: 0;
     }
 
     #guide-changelog {

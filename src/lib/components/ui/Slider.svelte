@@ -35,7 +35,7 @@
 <style>
   .slider {
     display: grid;
-    grid-template-columns: 1fr minmax(8rem, 1fr);
+    grid-template-columns: 17rem minmax(8rem, 20rem);
     gap: 0.25rem var(--owl-space);
     align-items: center;
     margin-bottom: 0.5rem;
