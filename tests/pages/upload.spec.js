@@ -387,9 +387,8 @@ test.describe("Upload page", () => {
   });
 });
 
-test("the desktop app keeps its batch until the upload is done", async ({
-  page,
-}) => {
+// shows two batches of the desktop app, where the command in window.fails fails
+async function openBatches(page) {
   await page.goto("/upload", { waitUntil: "networkidle" });
   const png = (await makeScreenshot(page)).toString("base64");
   await page.addInitScript(
@@ -404,16 +403,26 @@ test("the desktop app keeps its batch until the upload is done", async ({
         get_screenshot_uri_batch: [uri],
       };
       window.__TAURI__ = {};
-      window.__TAURI_IPC__ = ({ cmd, callback }) =>
-        setTimeout(() => window[`_${callback}`](answers[cmd]));
+      window.__TAURI_IPC__ = ({ cmd, callback, error }) =>
+        setTimeout(() =>
+          window.fails === cmd
+            ? window[`_${error}`]("no batches")
+            : window[`_${callback}`](answers[cmd]),
+        );
     },
     [`data:image/png;base64,${png}`, NAMES.slice(0, 2)],
   );
-  let answer;
-  const waiting = new Promise((resolve) => (answer = resolve));
   await page.route("**/api/v1/token", (route) =>
     route.fulfill({ json: { access_token: "secret" } }),
   );
+}
+
+test("the desktop app keeps its batch until the upload is done", async ({
+  page,
+}) => {
+  await openBatches(page);
+  let answer;
+  const waiting = new Promise((resolve) => (answer = resolve));
   await page.route("**/api/v1/upload", async (route) => {
     await waiting;
     await route.fulfill({ json: { task_id: "first-task" } });
@@ -437,4 +446,32 @@ test("the desktop app keeps its batch until the upload is done", async ({
   await expect(choices).toHaveCount(1);
   await choices.click();
   await expect(page.locator(`img[alt="${NAMES[1]}"]`)).toBeVisible();
+});
+
+test("an upload of the desktop app worked, also if the list cannot be read again", async ({
+  page,
+}) => {
+  await openBatches(page);
+  await page.route("**/api/v1/upload", (route) =>
+    route.fulfill({ json: { task_id: "first-task" } }),
+  );
+  await page.goto("/screenshots");
+  const choices = page.getByRole("button", {
+    name: "Upload to OwlRepo",
+    exact: true,
+  });
+  await choices.first().click();
+  await expect(page.locator(`img[alt="${NAMES[0]}"]`)).toBeVisible();
+  await page.evaluate(() => (window.fails = "list_batches"));
+  const failed = page.waitForEvent("console", (message) =>
+    message.text().includes("no batches"),
+  );
+  await page.locator("#upload-button").click();
+  await failed;
+  await expect(page.locator("#last-upload a")).toHaveAttribute(
+    "href",
+    "/listing/first-task",
+  );
+  await expect(page.locator(".alert-danger")).toHaveCount(0);
+  await expect(choices.first()).toBeEnabled();
 });
