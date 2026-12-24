@@ -148,6 +148,34 @@ test.describe("Upload page", () => {
     );
   });
 
+  test("refuses a cut-off screenshot, and no whole one", async ({ page }) => {
+    await page.goto("/upload", { waitUntil: "networkidle" });
+    const png = await makeScreenshot(page);
+    const jpeg = await page.evaluate(async (png) => {
+      const image = new Image();
+      image.src = `data:image/png;base64,${png}`;
+      await image.decode();
+      const canvas = document.createElement("canvas");
+      canvas.width = image.width;
+      canvas.height = image.height;
+      canvas.getContext("2d").drawImage(image, 0, 0);
+      return canvas.toDataURL("image/jpeg", 1).split(",")[1];
+    }, png.toString("base64"));
+    await page.setInputFiles("#fileInput", [
+      file(NAMES[0], png.subarray(0, png.length / 2)),
+      // some programs add something at the end
+      file(NAMES[1], Buffer.concat([png, Buffer.from("more")])),
+      // browsers look at the content, not the name
+      file(NAMES[2], Buffer.from(jpeg, "base64")),
+    ]);
+    await expect(
+      page.getByText("2 screenshots are ready to upload."),
+    ).toBeVisible();
+    await expect(page.locator(".alert-danger li")).toHaveText([
+      `Could not read ${NAMES[0]}. The file may be damaged.`,
+    ]);
+  });
+
   test("tells what is wrong with a picture", async ({ page }) => {
     await page.goto("/upload", { waitUntil: "networkidle" });
     const [small, empty] = await page.evaluate(() =>
@@ -481,11 +509,17 @@ for (const width of [360, 390]) {
     page,
   }) => {
     await page.setViewportSize({ width, height: 844 });
-    let body;
     await answerUploads(page, { json: { task_id: "phone-task" } });
-    page.on("request", (request) => {
-      if (request.url().endsWith("/api/v1/upload"))
-        body = request.postDataBuffer();
+    // Playwright leaves out the files of a request in WebKit
+    await page.addInitScript(() => {
+      const { fetch } = window;
+      window.fetch = async (url, options) => {
+        if (options?.body instanceof FormData) {
+          const file = options.body.get("file[]");
+          window.sent = Array.from(new Uint8Array(await file.arrayBuffer()));
+        }
+        return fetch(url, options);
+      };
     });
     await page.goto("/upload", { waitUntil: "networkidle" });
     await page.setInputFiles(
@@ -511,7 +545,8 @@ for (const width of [360, 390]) {
 
     await page.locator("#upload-button").click();
     await expect(page.locator("#last-upload a")).toBeVisible();
-    expect(body.includes(Buffer.from(src.split(",")[1], "base64"))).toBe(true);
+    const sent = Buffer.from(await page.evaluate(() => window.sent));
+    expect(sent.equals(Buffer.from(src.split(",")[1], "base64"))).toBe(true);
     // the last upload has a preview too
     await expect(page.locator("#last-upload img")).toBeVisible();
     expect(await extra()).toBeLessThanOrEqual(0);
