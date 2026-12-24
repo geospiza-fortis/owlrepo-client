@@ -1,5 +1,6 @@
 <script>
   import DataTable from "#lib/components/ui/DataTable.svelte";
+  import Slider from "#lib/components/ui/Slider.svelte";
   import SearchBox from "#lib/components/SearchBox.svelte";
   import PriceQuantityCharts from "#lib/components/PriceQuantityCharts.svelte";
   import LoadError from "#lib/components/LoadError.svelte";
@@ -109,11 +110,12 @@
   collected weekly.
 </p>
 
-<label>
-  <input type="range" min="1" max={max_months} step="1" bind:value={months} />
-  Showing {months}
-  months of history
-</label>
+<Slider
+  label="Showing {months} months of history"
+  min={1}
+  max={max_months}
+  bind:value={months}
+/>
 
 {#if failed}
   <LoadError what="The prices" />
@@ -137,7 +139,9 @@
 
 <h2>Search against all scrolls</h2>
 
-<SearchBox {itemData} {table} keys={["search_item"]} {initialSort} />
+<div class="mb-2">
+  <SearchBox {itemData} {table} keys={["search_item"]} {initialSort} />
+</div>
 <DataTable bind:table data={itemData} {options} />
 
 {#if selectError}

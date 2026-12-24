@@ -22,33 +22,10 @@
   },
   "src/lib/components/PriceQuantityCharts.svelte": {
     "raw-control": {
-      "button": 2,
-      "select": 1
+      "button": 2
     },
     "button-class": {
       "btn-outline-primary": 2
-    },
-    "inline-style": {
-      "style=\"width: auto;\"": 1
-    }
-  },
-  "src/lib/components/PriceSummary/Settings.svelte": {
-    "raw-control": {
-      "button": 1,
-      "select": 1
-    }
-  },
-  "src/lib/components/SearchBox.svelte": {
-    "raw-control": {
-      "input": 1
-    }
-  },
-  "src/lib/components/explore/ChartConfigurator.svelte": {
-    "raw-control": {
-      "select": 4
-    },
-    "inline-style": {
-      "style=\"width: auto;\"": 4
     }
   },
   "src/lib/components/explore/PromptBuilder.svelte": {
@@ -75,11 +52,6 @@
       "input": 1
     }
   },
-  "src/routes/charts/+page.svelte": {
-    "raw-control": {
-      "input": 1
-    }
-  },
   "src/routes/explore/+page.svelte": {
     "raw-control": {
       "button": 3
@@ -87,19 +59,7 @@
   },
   "src/routes/guide/Guide.svelte": {
     "raw-control": {
-      "button": 2,
-      "input": 2,
-      "select": 1
-    }
-  },
-  "src/routes/guide/SearchBox.svelte": {
-    "raw-control": {
-      "input": 1
-    }
-  },
-  "src/routes/items/+page.svelte": {
-    "raw-control": {
-      "input": 1
+      "button": 2
     }
   },
   "src/routes/listing/[task_id]/+page.svelte": {
@@ -108,11 +68,6 @@
     },
     "button-class": {
       "btn-info": 1
-    }
-  },
-  "src/routes/recommendation/+page.svelte": {
-    "raw-control": {
-      "input": 6
     }
   },
   "src/routes/screenshots/Batch.svelte": {
@@ -144,11 +99,7 @@
   },
   "src/routes/sign/+page.svelte": {
     "raw-control": {
-      "button": 1,
-      "input": 1
-    },
-    "label": {
-      "input": 1
+      "button": 1
     }
   }
 }

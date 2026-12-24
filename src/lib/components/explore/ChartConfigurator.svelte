@@ -1,4 +1,5 @@
 <script>
+  import Select from "../ui/Select.svelte";
   import { run } from "svelte/legacy";
 
   /**
@@ -30,61 +31,13 @@
   });
 </script>
 
-<div class="d-flex flex-wrap gap-2 align-items-center mb-3">
-  <div class="d-flex align-items-center gap-1">
-    <label class="form-label mb-0 text-muted" for="chart-type">Type</label>
-    <select
-      id="chart-type"
-      class="form-select form-select-sm bg-dark text-light"
-      style="width: auto;"
-      bind:value={chartConfig.type}
-    >
-      {#each chartTypes as t}
-        <option value={t}>{t}</option>
-      {/each}
-    </select>
-  </div>
-
-  <div class="d-flex align-items-center gap-1">
-    <label class="form-label mb-0 text-muted" for="chart-x">X</label>
-    <select
-      id="chart-x"
-      class="form-select form-select-sm bg-dark text-light"
-      style="width: auto;"
-      bind:value={chartConfig.x}
-    >
-      {#each columns as col}
-        <option value={col}>{col}</option>
-      {/each}
-    </select>
-  </div>
-
-  <div class="d-flex align-items-center gap-1">
-    <label class="form-label mb-0 text-muted" for="chart-y">Y</label>
-    <select
-      id="chart-y"
-      class="form-select form-select-sm bg-dark text-light"
-      style="width: auto;"
-      bind:value={chartConfig.y}
-    >
-      {#each columns as col}
-        <option value={col}>{col}</option>
-      {/each}
-    </select>
-  </div>
-
-  <div class="d-flex align-items-center gap-1">
-    <label class="form-label mb-0 text-muted" for="chart-color">Color</label>
-    <select
-      id="chart-color"
-      class="form-select form-select-sm bg-dark text-light"
-      style="width: auto;"
-      bind:value={chartConfig.color}
-    >
-      <option value={null}>None</option>
-      {#each columns as col}
-        <option value={col}>{col}</option>
-      {/each}
-    </select>
-  </div>
+<div class="d-flex flex-wrap gap-3 mb-3">
+  <Select label="Type" options={chartTypes} bind:value={chartConfig.type} />
+  <Select label="X" options={columns} bind:value={chartConfig.x} />
+  <Select label="Y" options={columns} bind:value={chartConfig.y} />
+  <Select
+    label="Color"
+    options={[{ value: null, label: "None" }, ...columns]}
+    bind:value={chartConfig.color}
+  />
 </div>

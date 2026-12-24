@@ -38,8 +38,8 @@ test.describe("Home / Guide page", () => {
     });
     await page.goto("/");
     await expect(page.locator("#search-box")).toBeVisible();
-    await expect(page.getByText(/\d+ results/)).toHaveCount(0);
+    await expect(page.getByText(/\d+ items/)).toHaveCount(0);
     answer();
-    await expect(page.getByText(/[1-9]\d* results/)).toBeVisible();
+    await expect(page.getByText(/[1-9]\d* items/)).toBeVisible();
   });
 });

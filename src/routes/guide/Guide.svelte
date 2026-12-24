@@ -8,6 +8,8 @@
   import localforage from "localforage";
   import { transform } from "./index.js";
   import Loading from "#lib/components/ui/Loading.svelte";
+  import Select from "#lib/components/ui/Select.svelte";
+  import Slider from "#lib/components/ui/Slider.svelte";
   import SearchBox from "./SearchBox.svelte";
   import LoadError from "#lib/components/LoadError.svelte";
   import Preload from "#lib/components/Preload.svelte";
@@ -16,13 +18,16 @@
   import moment from "moment";
   import FrontMatter from "#lib/docs/FrontMatter.svx";
 
-  const metric_choices = ["p25", "p50", "p75", "mean"];
   const metric_names = {
     p25: "25th percentile",
     p50: "median",
     p75: "75th percentile",
-    mean: "mean",
+    mean: "average",
   };
+  const metric_options = Object.entries(metric_names).map(([value, label]) => ({
+    value,
+    label,
+  }));
 
   const DEFAULT_THRESHOLD = 500000;
   const PAGE_URL = "/api/v2/pages/home";
@@ -180,36 +185,24 @@
           `Filters: over ${formatPrice(threshold)}, ${metric_names[metric]}, grey after ${age} days`,
         )}
         <div id="guide-filters" class="foldable" class:open={filtersOpen}>
-          <div>
-            <label>
-              <input type="range" min={3} max={28} bind:value={age} />
-              grey out prices greater than {age} days
-            </label>
-          </div>
-          <div>
-            <label>
-              <input
-                type="range"
-                min="0"
-                max="1000000"
-                step="50000"
-                bind:value={threshold}
-              />
-              filtering prices less than {formatPrice(threshold)}
-            </label>
-          </div>
-          {#if metric}
-            <div>
-              <label>
-                <select bind:value={metric}>
-                  {#each metric_choices as choice}
-                    <option value={choice}>{metric_names[choice]}</option>
-                  {/each}
-                </select>
-                price summary
-              </label>
-            </div>
-          {/if}
+          <Slider
+            label="grey out prices greater than {age} days"
+            min={3}
+            max={28}
+            bind:value={age}
+          />
+          <Slider
+            label="filtering prices less than {formatPrice(threshold)}"
+            min={0}
+            max={1000000}
+            step={50000}
+            bind:value={threshold}
+          />
+          <Select
+            label="price summary"
+            options={metric_options}
+            bind:value={metric}
+          />
         </div>
       </div>
       {#if price_data}
@@ -240,6 +233,13 @@
 {/if}
 
 <style>
+  .search {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    margin-top: 0.5rem;
+  }
+
   .fold-toggle {
     display: flex;
     align-items: center;
@@ -286,31 +286,6 @@
 
     .search {
       order: -1;
-      display: flex;
-      align-items: center;
-      gap: 0.75rem;
-      white-space: nowrap;
-    }
-
-    .search :global(input) {
-      flex: 1;
-      min-width: 0;
-      height: 44px;
-      padding: 0 0.6rem;
-    }
-
-    /* the text goes above its control */
-    #guide-filters label {
-      display: flex;
-      flex-direction: column-reverse;
-      padding-bottom: 0.5rem;
-    }
-
-    #guide-filters input,
-    #guide-filters select {
-      display: block;
-      width: 100%;
-      height: 44px;
     }
 
     #guide-changelog {

@@ -34,12 +34,12 @@ test.describe("Home on a phone", () => {
     await sliders.nth(1).fill("100000");
     await page.locator("select").selectOption("mean");
     await expect(button).toHaveText(
-      "Filters: over 100k, mean, grey after 7 days",
+      "Filters: over 100k, average, grey after 7 days",
     );
     await page.waitForTimeout(300);
     await page.reload({ waitUntil: "networkidle" });
     await expect(button).toHaveText(
-      "Filters: over 100k, mean, grey after 7 days",
+      "Filters: over 100k, average, grey after 7 days",
     );
     await expect(sliders.first()).toBeHidden();
   });

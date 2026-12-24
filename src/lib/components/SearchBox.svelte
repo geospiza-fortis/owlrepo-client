@@ -1,6 +1,7 @@
 <script>
   import Fuse from "fuse.js";
   import { onMount } from "svelte";
+  import SearchField from "./ui/SearchField.svelte";
 
   /**
    * @typedef {Object} Props
@@ -76,12 +77,20 @@
   }
 </script>
 
-<input
-  type="text"
-  placeholder="Search..."
-  aria-label="Search items"
-  id="search-box"
-  oninput={(e) => updateTable(e.currentTarget.value)}
-  onkeyup={(e) => debounce(e.currentTarget.value)}
-/>
-{results} results
+<div>
+  <SearchField
+    label="Search items"
+    oninput={(e) => updateTable(e.currentTarget.value)}
+    onkeyup={(e) => debounce(e.currentTarget.value)}
+  />
+  <span class="text-nowrap" role="status">{results} items</span>
+</div>
+
+<style>
+  div {
+    display: flex;
+    flex: 1 1 14rem;
+    align-items: center;
+    gap: 0.75rem;
+  }
+</style>

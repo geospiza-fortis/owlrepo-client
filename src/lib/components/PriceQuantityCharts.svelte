@@ -1,4 +1,5 @@
 <script>
+  import Select from "./ui/Select.svelte";
   import Plot from "./Plot.svelte";
   import { themeColor } from "#lib/theme.js";
   import { isNumber } from "#lib/missing.js";
@@ -15,7 +16,6 @@
   /** @type {Props} */
   let { data = [], search_item_name, layout = {}, showTitle = true } = $props();
 
-  const id = $props.id();
   let chartMode = $state("band");
   let outlierCutoff = $state(3);
   let showTooltip = $state(false);
@@ -187,17 +187,11 @@
     </button>
   </div>
   <div class="d-flex align-items-center ms-3 position-relative">
-    <label class="me-2 mb-0 small" for={id}>Filter outliers</label>
-    <select
-      class="form-select form-select-sm"
-      style="width: auto;"
+    <Select
+      label="Filter outliers"
+      options={outlierOptions}
       bind:value={outlierCutoff}
-      {id}
-    >
-      {#each outlierOptions as opt}
-        <option value={opt.value}>{opt.label}</option>
-      {/each}
-    </select>
+    />
     <span
       class="help ms-2 text-muted"
       onmouseenter={() => (showTooltip = true)}
