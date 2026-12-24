@@ -1,6 +1,5 @@
 <script>
-  import { preventDefault } from "svelte/legacy";
-
+  import CopyButton from "#lib/components/ui/CopyButton.svelte";
   import { signMessage, verifyMessage } from "#lib/token.js";
   import Seo from "#lib/components/Seo.svelte";
 
@@ -12,10 +11,6 @@
   let verified = $derived(
     ciphertext ? verifyMessage(JSON.parse(ciphertext)) : null,
   );
-
-  async function copySignedArea() {
-    await navigator.clipboard.writeText(signedArea.value);
-  }
 </script>
 
 <Seo
@@ -49,11 +44,11 @@
           value={JSON.stringify(data)}
         ></textarea>
       </div>
-      <button
-        type="button"
-        class="btn btn-primary"
-        onclick={preventDefault(copySignedArea)}>Copy to Clipboard</button
-      >
+      <div class="mt-2">
+        <CopyButton
+          copy={() => navigator.clipboard.writeText(signedArea.value)}
+        />
+      </div>
     {/await}
   {/if}
 </form>

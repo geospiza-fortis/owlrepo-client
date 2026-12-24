@@ -12,6 +12,8 @@ const THEME = "src/routes/_assets/darkly.bootstrap.css";
 const UNUSED = [
   "accordion",
   "btn-check",
+  "btn-(secondary|success|info|warning|danger|light|dark|link)",
+  "btn-outline-(primary|success|info|warning|danger|light|dark)",
   "btn-toolbar",
   "card-group",
   "card-img",

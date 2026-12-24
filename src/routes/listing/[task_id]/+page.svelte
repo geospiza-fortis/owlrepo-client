@@ -1,4 +1,5 @@
 <script>
+  import CopyButton from "#lib/components/ui/CopyButton.svelte";
   import { page } from "$app/state";
   import { onMount } from "svelte";
   import Loading from "#lib/components/ui/Loading.svelte";
@@ -38,13 +39,6 @@
     return times.length ? `Upload of ${formatTime(times.sort()[0])}` : "Upload";
   });
 
-  let copied = $state(false);
-  function copy() {
-    table.copyToClipboard("active");
-    copied = true;
-    setTimeout(() => (copied = false), 2000);
-  }
-
   onMount(async () => {
     const url = `/api/v2/data/${task_id}/slim.json`;
     try {
@@ -83,9 +77,9 @@
 {#if flattened}
   <SummaryView {flattened} />
   <h2>Results</h2>
-  <button class="btn btn-info" onclick={copy}>
-    {copied ? "Copied" : "Copy to Clipboard"}
-  </button>
+  <div class="mb-2">
+    <CopyButton copy={() => table.copyToClipboard("active")} />
+  </div>
 {:else if failed}
   <LoadError what="The results" />
 {:else if status == 404}

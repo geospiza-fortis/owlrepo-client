@@ -1,4 +1,5 @@
 <script>
+  import Button from "#lib/components/ui/Button.svelte";
   import { open } from "@tauri-apps/api/dialog";
   import { screenshotPath, batchPath, trashOnProcessing } from "./store.js";
   import localforage from "localforage";
@@ -40,22 +41,19 @@
 <h2>Settings</h2>
 
 <div>
-  <button
-    id="screenshotPath"
-    class="btn btn-primary"
+  <Button
+    look="primary"
     onclick={() => askPath(screenshotPath, $screenshotPath)}
-    >Screenshot Directory</button
+    >Screenshot Directory</Button
   >
-  <label for="screenshotPath">{$screenshotPath}</label>
+  {$screenshotPath}
 </div>
 
 <div>
-  <button
-    class="btn btn-primary"
-    id="batchPath"
-    onclick={() => askPath(batchPath, $batchPath)}>Batch Directory</button
+  <Button look="primary" onclick={() => askPath(batchPath, $batchPath)}
+    >Batch Directory</Button
   >
-  <label for="batchPath">{$batchPath}</label>
+  {$batchPath}
 </div>
 
 <div>

@@ -1,4 +1,5 @@
 <script>
+  import Button from "#lib/components/ui/Button.svelte";
   import Loading from "#lib/components/ui/Loading.svelte";
   import Table from "./ui/Table.svelte";
   import { onMount } from "svelte";
@@ -103,38 +104,33 @@
     </tbody>
   </Table>
 
-  {#if offset > 0}
-    <button
-      class="btn btn-info"
+  <div class="pages">
+    <Button
+      disabled={offset <= 0}
       onclick={async () => {
-        offset -= listings.length;
-        if (offset < 0) {
-          offset = 0;
-        }
+        offset = Math.max(0, offset - listings.length);
         await update();
-      }}
+      }}>Previous</Button
     >
-      Previous
-    </button>
-  {:else}
-    <button class="btn btn-info" disabled>Previous</button>
-  {/if}
-  {#if max_offset > 0 && offset + limit > max_offset}
-    <button class="btn btn-info" disabled>Next</button>
-  {:else}
-    <button
-      class="btn btn-info"
+    <Button
+      disabled={max_offset > 0 && offset + limit > max_offset}
       onclick={async () => {
         offset += limit;
         await update();
-      }}
+      }}>Next</Button
     >
-      Next
-    </button>
-  {/if}
-  Page {Math.ceil(offset / limit) + 1}
+    <span>Page {Math.ceil(offset / limit) + 1}</span>
+  </div>
 {:else if failed}
   <LoadError what="The recent uploads" />
 {:else if !is_cached}
   <Loading what="the recent uploads" />
 {/if}
+
+<style>
+  .pages {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+</style>

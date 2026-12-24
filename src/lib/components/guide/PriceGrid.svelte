@@ -4,7 +4,7 @@
   import { fitColumns } from "#lib/columns.js";
   import Table from "#lib/components/ui/Table.svelte";
   import CardRow from "./CardRow.svelte";
-  import { CATEGORIES, cardColor } from "./index.js";
+  import { CATEGORIES, cardColor } from "#lib/guide.js";
 
   /**
    * @typedef {Object} Props

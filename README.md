@@ -45,10 +45,11 @@ The site has four levels. Each one uses only the levels after it, or its own:
 - only the Bootstrap button classes that the design uses
 - every field has a label
 
-Places from before the rules are in `design-lint.json`. The list can only get
-shorter: a new place fails, and so does an entry that is fixed. Remove fixed
-entries with `npm run lint:design -- --update`. `npm run lint:design -- --list`
-shows what is left, and `npm run test:design` tests the rules.
+A place that breaks a rule fails. `design-lint.json` can list exceptions, but it
+is empty, and CI does not let it grow. `npm run test:design` tests the rules.
+
+The theme only has the parts of Bootstrap that the site uses. To use another
+one, see `scripts/trim-theme.mjs`.
 
 ## Building and running in production mode
 

@@ -1,4 +1,5 @@
 <script>
+  import Button from "#lib/components/ui/Button.svelte";
   import { run } from "svelte/legacy";
 
   import { invoke } from "@tauri-apps/api/tauri";
@@ -118,13 +119,12 @@
 {#if $isProcessing || $isProcessingBatch || $shouldPruneProcessed}
   <p>Processing images...</p>
 {:else}
-  <button class="btn btn-primary" onclick={() => ($isProcessing = true)}
-    >Reprocess screenshots</button
+  <Button look="primary" onclick={() => ($isProcessing = true)}
+    >Reprocess screenshots</Button
   >
   {#if unprocessedScreenshots.length > 0}
-    <button
-      class="btn btn-primary"
-      onclick={() => processBatch(unprocessedScreenshots)}>Process Batch</button
+    <Button look="primary" onclick={() => processBatch(unprocessedScreenshots)}
+      >Process Batch</Button
     >
   {/if}
   {#if processedScreenshots.length > 0}

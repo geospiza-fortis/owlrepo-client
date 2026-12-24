@@ -1,4 +1,5 @@
 <script>
+  import Button from "#lib/components/ui/Button.svelte";
   import { slide } from "svelte/transition";
   let { component, params = $bindable(), text } = $props();
 
@@ -6,9 +7,9 @@
 </script>
 
 <div>
-  <button class="btn btn-info" type="button" onclick={() => (open = !open)}>
+  <Button expanded={open} onclick={() => (open = !open)}>
     {text}
-  </button>
+  </Button>
 </div>
 <div>
   {#if open}

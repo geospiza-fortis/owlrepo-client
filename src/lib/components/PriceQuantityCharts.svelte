@@ -1,4 +1,5 @@
 <script>
+  import Choice from "#lib/components/ui/Choice.svelte";
   import Select from "./ui/Select.svelte";
   import Plot from "./Plot.svelte";
   import { themeColor } from "#lib/theme.js";
@@ -168,24 +169,14 @@
 </script>
 
 <div class="d-flex flex-wrap align-items-center row-gap-2 mb-2">
-  <div class="btn-group btn-group-sm">
-    <button
-      class="btn"
-      class:btn-primary={chartMode === "band"}
-      class:btn-outline-primary={chartMode !== "band"}
-      onclick={() => (chartMode = "band")}
-    >
-      Band
-    </button>
-    <button
-      class="btn"
-      class:btn-primary={chartMode === "line"}
-      class:btn-outline-primary={chartMode !== "line"}
-      onclick={() => (chartMode = "line")}
-    >
-      Line
-    </button>
-  </div>
+  <Choice
+    label="Look of the chart"
+    options={[
+      { value: "band", label: "Band" },
+      { value: "line", label: "Line" },
+    ]}
+    bind:value={chartMode}
+  />
   <div class="d-flex align-items-center ms-3 position-relative">
     <Select
       label="Filter outliers"
