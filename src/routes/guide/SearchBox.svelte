@@ -1,6 +1,7 @@
 <script>
   import { run } from "svelte/legacy";
 
+  import SearchField from "#lib/components/ui/SearchField.svelte";
   import Fuse from "fuse.js";
 
   let { data = {}, result = $bindable(), loaded = true } = $props();
@@ -26,11 +27,11 @@
   });
 </script>
 
-<input
-  type="text"
-  placeholder="Search..."
-  aria-label="Search items"
+<SearchField
+  label="Search items"
   id="search-box"
   oninput={(e) => (value = e.currentTarget.value)}
 />
-{#if loaded}{result.length} results{/if}
+<span class="text-nowrap" role="status">
+  {#if loaded}{result.length} items{/if}
+</span>

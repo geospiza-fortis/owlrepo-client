@@ -64,19 +64,14 @@
 
 <form>
   <div class="form-group">
-    <label for="message">Signed Message</label>
-    <textarea class="form-control" id="message" rows="3" bind:value={ciphertext}
+    <label for="signed">Signed Message</label>
+    <textarea class="form-control" id="signed" rows="3" bind:value={ciphertext}
     ></textarea>
   </div>
   {#if verified}
     {#await verified then data}
       <div class="form-group">
-        <input
-          class="form-control"
-          type="text"
-          value={data.thumbprint}
-          readonly
-        />
+        Signed by <code class="text-break">{data.thumbprint}</code>
       </div>
       <div class="form-group">
         <label for="verified-message">Verified Message</label>

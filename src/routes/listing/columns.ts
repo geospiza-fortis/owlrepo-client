@@ -6,8 +6,7 @@ const resultColumns = [
     headerFilterParams: {
       values: true,
       elementAttributes: {
-        style:
-          "padding: 4px; width: 100%; box-sizing: border-box; cursor: pointer;",
+        class: "form-control",
       },
     },
   },

@@ -1,4 +1,5 @@
 <script>
+  import Select from "./ui/Select.svelte";
   import Plot from "./Plot.svelte";
   import { themeColor } from "#lib/theme.js";
   import { isNumber } from "#lib/missing.js";
@@ -15,7 +16,6 @@
   /** @type {Props} */
   let { data = [], search_item_name, layout = {}, showTitle = true } = $props();
 
-  const id = $props.id();
   let chartMode = $state("band");
   let outlierCutoff = $state(3);
   let showTooltip = $state(false);
@@ -167,7 +167,7 @@
   });
 </script>
 
-<div class="d-flex flex-wrap align-items-center row-gap-2 mb-2">
+<div class="d-flex flex-wrap align-items-center gap-2 my-2">
   <div class="btn-group btn-group-sm">
     <button
       class="btn"
@@ -186,18 +186,12 @@
       Line
     </button>
   </div>
-  <div class="d-flex align-items-center ms-3 position-relative">
-    <label class="me-2 mb-0 small" for={id}>Filter outliers</label>
-    <select
-      class="form-select form-select-sm"
-      style="width: auto;"
+  <div class="d-flex align-items-center position-relative">
+    <Select
+      label="Filter outliers"
+      options={outlierOptions}
       bind:value={outlierCutoff}
-      {id}
-    >
-      {#each outlierOptions as opt}
-        <option value={opt.value}>{opt.label}</option>
-      {/each}
-    </select>
+    />
     <span
       class="help ms-2 text-muted"
       onmouseenter={() => (showTooltip = true)}
@@ -219,7 +213,7 @@
     {/if}
   </div>
   {#if filteredCount > 0}
-    <span class="ms-3 small text-muted mb-0"
+    <span class="small text-muted"
       >{filteredCount} of {totalCount} points filtered</span
     >
   {/if}

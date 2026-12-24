@@ -4,6 +4,7 @@
   import Seo from "#lib/components/Seo.svelte";
   import LoadError from "#lib/components/LoadError.svelte";
   import Pagination from "#lib/components/ui/Pagination.svelte";
+  import SearchField from "#lib/components/ui/SearchField.svelte";
   import Table from "#lib/components/ui/Table.svelte";
 
   let { data } = $props();
@@ -94,25 +95,23 @@
 
 <h1>Items</h1>
 
-<div class="mb-3">
-  <input
-    type="search"
-    class="form-control"
-    placeholder="Search items..."
-    aria-label="Search items"
+<div class="controls">
+  <SearchField
+    label="Search items"
     bind:value={searchInput}
     oninput={handleSearch}
   />
+  {#if !data.failed}
+    <span role="status">
+      {data.totalItems} items
+      {#if data.q}&mdash; filtered by "{data.q}"{/if}
+    </span>
+  {/if}
 </div>
 
 {#if data.failed}
   <LoadError what="The items" />
 {:else}
-  <p class="text-muted">
-    {data.totalItems} items
-    {#if data.q}&mdash; filtered by "{data.q}"{/if}
-  </p>
-
   <Table>
     <thead>
       <tr>
@@ -175,6 +174,13 @@
 {/if}
 
 <style>
+  .controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 0.75rem;
+    margin-bottom: 0.75rem;
+  }
   th a {
     color: inherit;
     white-space: nowrap;

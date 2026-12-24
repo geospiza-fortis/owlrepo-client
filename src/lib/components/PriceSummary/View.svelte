@@ -69,14 +69,16 @@
 {#if !itemData}
   <Loading what="the prices" />
 {:else}
-  <Settings bind:settings />
-  <span class="float-end">
-    Older than
-    <span class="age-2">2 weeks</span>
-    <span class="age-4">4 weeks</span>
-    <span class="age-6">6 weeks</span>
-  </span>
-  <SearchBox {itemData} {table} keys={["search_item"]} {initialSort} />
+  <div class="controls">
+    <SearchBox {itemData} {table} keys={["search_item"]} {initialSort} />
+    <Settings bind:settings />
+    <span class="legend">
+      Older than
+      <span class="age-2">2 weeks</span>
+      <span class="age-4">4 weeks</span>
+      <span class="age-6">6 weeks</span>
+    </span>
+  </div>
 
   <DataTable
     bind:table
@@ -90,3 +92,16 @@
     <p class="text-end"><i>Last updated {last_modified}</i></p>
   {/if}
 {/if}
+
+<style>
+  .controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 0.75rem;
+    margin-bottom: 0.5rem;
+  }
+  .legend {
+    margin-left: auto;
+  }
+</style>

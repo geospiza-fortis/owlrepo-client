@@ -11,6 +11,7 @@
   import { isNamed } from "#lib/missing.js";
   import Seo from "#lib/components/Seo.svelte";
   import Loading from "#lib/components/ui/Loading.svelte";
+  import Slider from "#lib/components/ui/Slider.svelte";
   import localforage from "localforage";
 
   function sortData(data, threshold_search, threshold_price) {
@@ -33,6 +34,7 @@
 
   let last_modified = $state();
   let failed = $state(false);
+  let loaded = $state(false);
   let scrolls_predict = $state([]);
   let search_item_index = $state([]);
 
@@ -52,9 +54,6 @@
     const rounded = min + Math.round((value - min) / step) * step;
     return Math.min(max, Math.max(min, rounded));
   }
-  // for a number field after leaving it
-  const rounded = (key, value) =>
-    isValid(key, value) ? toStep(key, value) : value;
   function save(key, value) {
     if (settingsLoaded && isValid(key, value))
       localforage.setItem(key, toStep(key, value));
@@ -82,19 +81,24 @@
 
     const getData = async (route) => {
       let { data, response } = await download(route);
-      last_modified = lastModified(response);
-      return data.map((obj) => ({
+      const rows = data.map((obj) => ({
         ...obj,
         days_since_update: daysSinceUpdate(obj.search_item_timestamp),
       }));
+      return { rows, modified: lastModified(response) };
     };
     try {
-      scrolls_predict = await getData("/api/v2/query/scrolls_predict");
-
+      const [predicted, index] = await Promise.all([
+        getData("/api/v2/query/scrolls_predict"),
+        getData("/api/v2/query/search_item_index"),
+      ]);
+      scrolls_predict = predicted.rows;
       // convert front page data for this page
-      search_item_index = (await getData("/api/v2/query/search_item_index"))
+      search_item_index = index.rows
         .filter(isNamed)
         .map((obj) => ({ ...obj, name: obj.search_item }));
+      last_modified = index.modified;
+      loaded = true;
     } catch (err) {
       console.error(err);
       failed = true;
@@ -114,59 +118,30 @@
   valuable.
 </p>
 
-<div>
-  <label>
-    <input
-      type="number"
-      {...LIMITS["rec-age"]}
-      onblur={() => (threshold_age = rounded("rec-age", threshold_age))}
-      bind:value={threshold_age}
-    />
-    <input
-      type="range"
-      {...LIMITS["rec-age"]}
-      aria-label="age threshold"
-      bind:value={threshold_age}
-    /> age threshold
-  </label>
-</div>
-<div>
-  <label>
-    <input
-      type="number"
-      {...LIMITS["rec-search"]}
-      onblur={() =>
-        (threshold_search = rounded("rec-search", threshold_search))}
-      bind:value={threshold_search}
-    />
-    <input
-      type="range"
-      {...LIMITS["rec-search"]}
-      aria-label="search threshold"
-      bind:value={threshold_search}
-    /> search threshold
-  </label>
-</div>
-<div>
-  <label>
-    <input
-      type="number"
-      {...LIMITS["rec-price"]}
-      onblur={() => (threshold_price = rounded("rec-price", threshold_price))}
-      bind:value={threshold_price}
-    />
-    <input
-      type="range"
-      {...LIMITS["rec-price"]}
-      aria-label="price threshold"
-      bind:value={threshold_price}
-    /> price threshold
-  </label>
-</div>
+<Slider
+  label="Not updated for"
+  unit="days"
+  exact
+  {...LIMITS["rec-age"]}
+  bind:value={threshold_age}
+/>
+<Slider
+  label="More results than"
+  exact
+  {...LIMITS["rec-search"]}
+  bind:value={threshold_search}
+/>
+<Slider
+  label="Price above"
+  unit="mesos"
+  exact
+  {...LIMITS["rec-price"]}
+  bind:value={threshold_price}
+/>
 
 <p>
-  Items with greater than {search} search results and valued more than
-  {price}
+  Items with more than {search} results and a p25 above
+  {price.toLocaleString("en-US")}
   mesos are sorted by value. All other items are sorted by the number of results.
 </p>
 
@@ -178,8 +153,8 @@
   <LoadError what="The recommendations" />
 {/if}
 
-{#if data && predData}
+{#if loaded}
   <Recommendations {data} {predData} threshold_age={age} />
-{:else}
+{:else if !failed}
   <Loading what="the recommendations" />
 {/if}
