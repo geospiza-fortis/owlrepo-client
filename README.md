@@ -36,8 +36,8 @@ The site has four levels. Each one uses only the levels after it, or its own:
 3. basic parts, in `src/lib/components/ui`, which know nothing about prices
 4. `src/styles/tokens.css` and the Bootstrap theme
 
-Oxlint checks the imports as part of `npm run lint`, see `overrides` in
-`.oxlintrc.json`. It does not see markup, so `npm run lint:design` checks:
+`npm run lint` checks this. Oxlint checks the imports, see `overrides` in
+`.oxlintrc.json`. It does not see markup, so `scripts/design-lint.mjs` checks:
 
 - no raw `input`, `select`, `button` or `table` outside `src/lib/components/ui`
 - no inline styles, except `style:--name` for calculated values

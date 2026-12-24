@@ -6,12 +6,21 @@
 
   let open = $state(false);
   let element = $state();
+
+  function closeOutside(event) {
+    if (!element?.contains(event.target)) open = false;
+  }
+  function closeWithKey(event) {
+    if (!open || event.key !== "Escape") return;
+    open = false;
+    element.querySelector("button").focus();
+  }
 </script>
 
 <svelte:window
-  onclick={(event) => {
-    if (!element?.contains(event.target)) open = false;
-  }}
+  onclick={closeOutside}
+  onfocusin={closeOutside}
+  onkeydown={closeWithKey}
 />
 
 <div class="dropdown" bind:this={element}>

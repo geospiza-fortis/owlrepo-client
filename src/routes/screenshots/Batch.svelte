@@ -62,7 +62,7 @@
         >
         {#if uploadsWithBatch[batch.datetime]}
           <a href={`/listing/${uploadsWithBatch[batch.datetime].task_id}`}
-            ><span class="badge bg-success"
+            ><span class="badge bg-success text-dark"
               >Uploaded: {uploadsWithBatch[batch.datetime].task_id}</span
             ></a
           >
