@@ -91,7 +91,7 @@
           {
             "patterns": [
               {
-                "group": ["#lib/scripts.js"],
+                "group": ["#lib/scripts.js", "**/lib/scripts.js"],
                 "importNames": ["loadPlotly"],
                 "message": "Use src/lib/components/Plot.svelte instead."
               },

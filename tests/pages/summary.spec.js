@@ -30,6 +30,24 @@ test.describe("Summary page", () => {
     });
   });
 
+  test("copies all items with the keyboard", async ({ page, context }) => {
+    await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+    const errors = [];
+    page.on("pageerror", (err) => errors.push(err.message));
+    await page.goto("/summary");
+    await expect(page.locator(".tabulator-row").first()).toBeVisible();
+    await page.evaluate(() => navigator.clipboard.writeText("before"));
+    await page.locator(".tabulator-tableHolder").focus();
+    await page.keyboard.press("Control+c");
+    const lines = () =>
+      page.evaluate(async () => {
+        const text = await navigator.clipboard.readText();
+        return text.trim().split("\n").length;
+      });
+    await expect.poll(lines).toBeGreaterThan(100);
+    expect(errors).toEqual([]);
+  });
+
   test("renders plotly box plots", async ({ page }) => {
     await page.goto("/summary");
     const plots = page.locator(".js-plotly-plot");
