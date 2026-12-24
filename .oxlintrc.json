@@ -57,7 +57,7 @@
                   "!#lib/components/ui/**",
                   "../*",
                   "../**",
-                  "$app/*"
+                  "$app/**"
                 ],
                 "message": "A basic part knows nothing about prices or pages. Pass it what it needs."
               }
@@ -90,6 +90,11 @@
           "error",
           {
             "patterns": [
+              {
+                "group": ["#lib/scripts.js"],
+                "importNames": ["loadPlotly"],
+                "message": "Use src/lib/components/Plot.svelte instead."
+              },
               {
                 "group": [
                   "tabulator-tables",

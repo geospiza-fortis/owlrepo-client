@@ -42,4 +42,34 @@ test.describe("Home / Guide page", () => {
     answer();
     await expect(page.getByText(/[1-9]\d* items/)).toBeVisible();
   });
+
+  test("shows that there are no prices if the answer is empty", async ({
+    page,
+  }) => {
+    let answer;
+    const waiting = new Promise((resolve) => (answer = resolve));
+    await page.route("**/api/v2/pages/home", async (route) => {
+      await waiting;
+      await route.fulfill({ json: { index: [], category: [] } });
+    });
+    await page.goto("/", { waitUntil: "domcontentloaded" });
+    await page.locator("#search-box").fill("glove");
+    await expect(page.locator(".guide-container.loading")).toHaveCount(1);
+    await expect(page.getByText("0 items")).toHaveCount(0);
+    answer();
+    await expect(page.getByText("0 items")).toBeVisible();
+    await expect(page.locator(".guide-container.loading")).toHaveCount(0);
+  });
+
+  test("keeps the filters, also a price of 0", async ({ page }) => {
+    const price = page.getByRole("slider", { name: /prices less than/ });
+    await page.goto("/");
+    await expect(page.locator(".guide .card").first()).toBeVisible();
+    await expect(price).toHaveValue("500000");
+    await price.fill("0");
+    await page.waitForTimeout(300);
+    await page.reload();
+    await expect(page.locator(".guide .card").first()).toBeVisible();
+    await expect(price).toHaveValue("0");
+  });
 });

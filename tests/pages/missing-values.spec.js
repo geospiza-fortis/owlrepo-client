@@ -123,30 +123,46 @@ test.describe("Listing with missing values", () => {
   });
 });
 
+async function startServer(env = {}) {
+  const server = spawn(
+    process.execPath,
+    ["--import", "./tests/helpers/missing-exports.mjs", "build"],
+    { env: { ...process.env, PORT: "0", ...env } },
+  );
+  const url = await new Promise((resolve, reject) => {
+    let output = "";
+    const read = (chunk) => {
+      output += chunk;
+      const port = output.match(/Listening on \S+:(\d+)/)?.[1];
+      if (port) resolve(`http://localhost:${port}`);
+    };
+    server.stdout.on("data", read);
+    server.stderr.on("data", read);
+    server.once("exit", () => reject(new Error(output)));
+  });
+  return { server, url };
+}
+
+test("Items tells if the prices could not be loaded", async ({ page }) => {
+  test.skip(!!process.env.PW_DEV, "needs the build");
+  const { server, url } = await startServer({ FAIL: "1" });
+  try {
+    await page.goto(`${url}/items`);
+    await expect(page.getByText("The items could not be loaded")).toBeVisible();
+    await expect(page.getByText("No items match")).toHaveCount(0);
+    await expect(page.getByText("0 items")).toHaveCount(0);
+  } finally {
+    server.kill();
+  }
+});
+
 test.describe("Pages made from exports with missing values", () => {
   test.skip(!!process.env.PW_DEV, "needs the build");
   test.describe.configure({ mode: "serial" });
 
   let server;
   let url;
-  test.beforeAll(async () => {
-    server = spawn(
-      process.execPath,
-      ["--import", "./tests/helpers/missing-exports.mjs", "build"],
-      { env: { ...process.env, PORT: "0" } },
-    );
-    url = await new Promise((resolve, reject) => {
-      let output = "";
-      const read = (chunk) => {
-        output += chunk;
-        const port = output.match(/Listening on \S+:(\d+)/)?.[1];
-        if (port) resolve(`http://localhost:${port}`);
-      };
-      server.stdout.on("data", read);
-      server.stderr.on("data", read);
-      server.once("exit", () => reject(new Error(output)));
-    });
-  });
+  test.beforeAll(async () => ({ server, url } = await startServer()));
   test.afterAll(() => server?.kill());
 
   const open = async (page, path) => {

@@ -36,8 +36,8 @@ The site has four levels. Each one uses only the levels after it, or its own:
 3. basic parts, in `src/lib/components/ui`, which know nothing about prices
 4. `src/styles/tokens.css` and the Bootstrap theme
 
-`npm run lint` checks this. Oxlint checks the imports, see `overrides` in
-`.oxlintrc.json`. It does not see markup, so `scripts/design-lint.mjs` checks:
+Oxlint checks the imports as part of `npm run lint`, see `overrides` in
+`.oxlintrc.json`. It does not see markup, so `npm run lint:design` checks:
 
 - no raw `input`, `select`, `button` or `table` outside `src/lib/components/ui`
 - no inline styles, except `style:--name` for calculated values
@@ -45,8 +45,9 @@ The site has four levels. Each one uses only the levels after it, or its own:
 - only the Bootstrap button classes that the design uses
 - every field has a label
 
-A place that breaks a rule fails. `design-lint.json` can list exceptions, but it
-is empty, and CI does not let it grow. `npm run test:design` tests the rules.
+- no spread and no `svelte:element`, because the script cannot check them
+
+There are no exceptions. `npm run test:design` tests the rules.
 
 The theme only has the parts of Bootstrap that the site uses. To use another
 one, see `scripts/trim-theme.mjs`.

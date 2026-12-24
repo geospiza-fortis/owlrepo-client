@@ -37,13 +37,8 @@ jobs:
         run: npm run lint && npm run check
         env:
           MODE: staging
-      - name: check the design rules, and that the list of old places did not grow
-        run: |
-          npm run test:design
-          git fetch --depth=1 origin "$GITHUB_BASE_REF"
-          if git show FETCH_HEAD:design-lint.json > /tmp/design-lint.json; then
-            npm run lint:design -- --base /tmp/design-lint.json
-          fi
+      - name: test the check of the design rules
+        run: npm run test:design
       - name: install Playwright browsers
         run: npx playwright install --with-deps chromium
       - name: run Playwright tests

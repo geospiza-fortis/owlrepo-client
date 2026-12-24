@@ -21,9 +21,7 @@ async function fetchIndex(fetch: typeof globalThis.fetch): Promise<Item[]> {
   }
 
   const resp = await fetch("/api/v2/query/search_item_index");
-  if (!resp.ok) {
-    return [];
-  }
+  if (!resp.ok) throw new Error(`the index returned ${resp.status}`);
 
   const items = ((await resp.json()) as IndexedItem[]).filter(isNamed);
   const augmented = items
@@ -58,7 +56,14 @@ const DEFAULT_SORT: SortField = "n_owled";
 const DEFAULT_DIR = "desc";
 
 export const load: PageServerLoad = async ({ fetch, url }) => {
-  const items = await fetchIndex(fetch);
+  let items: Item[] = [];
+  let failed = false;
+  try {
+    items = await fetchIndex(fetch);
+  } catch (err) {
+    console.error("could not load the items", err);
+    failed = true;
+  }
 
   const q = url.searchParams.get("q") || url.searchParams.get("keyword") || "";
   const page = Math.max(1, parseInt(url.searchParams.get("page") || "1", 10));
@@ -79,7 +84,8 @@ export const load: PageServerLoad = async ({ fetch, url }) => {
 
   // Apply sort (override Fuse relevance order when explicit sort requested)
   const hasExplicitSort = url.searchParams.has("sort");
-  if (!q || hasExplicitSort) {
+  const byRelevance = !!q && !hasExplicitSort;
+  if (!byRelevance) {
     filtered = [...filtered].sort((a, b) => {
       let cmp: number;
       if (sort === "search_item_timestamp") {
@@ -115,7 +121,9 @@ export const load: PageServerLoad = async ({ fetch, url }) => {
     totalPages,
     totalItems,
     lastModified,
-    sort,
-    dir,
+    failed,
+    // without these, the links to other pages keep the order of the search
+    sort: byRelevance ? undefined : sort,
+    dir: byRelevance ? undefined : dir,
   };
 };

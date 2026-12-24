@@ -45,7 +45,8 @@ code {
   --bs-btn-border-color: var(--owl-quiet-line);
   --bs-btn-disabled-color: var(--bs-light);
 }
-:is(a, button, input, select, textarea, summary):focus-visible {
+/* :root makes this stronger than the rules of the theme for buttons and fields */
+:root :is(a, button, input, select, textarea, summary):focus-visible {
   outline: 2px solid var(--owl-link);
   outline-offset: 2px;
 }

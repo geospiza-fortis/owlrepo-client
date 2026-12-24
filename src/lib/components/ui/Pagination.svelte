@@ -37,7 +37,11 @@
           <span class="page-link">&hellip;</span>
         </li>
       {:else}
-        <li class="page-item" class:active={p === page}>
+        <li
+          class="page-item"
+          class:active={p === page}
+          class:near={total > 7 && p !== page && p !== 1 && p !== total}
+        >
           <a
             class="page-link"
             aria-current={p === page ? "page" : undefined}
@@ -51,6 +55,20 @@
 </nav>
 
 <style>
+  .pagination {
+    flex-wrap: wrap;
+  }
+  /* all links in one line, also on the smallest phones */
+  @media (max-width: 575.98px) {
+    .page-link {
+      padding: 0.375rem 0.5rem;
+    }
+  }
+  @media (max-width: 379.98px) {
+    .near {
+      display: none;
+    }
+  }
   .page-link {
     border: 1px solid var(--owl-line);
     background-color: var(--owl-table-row);

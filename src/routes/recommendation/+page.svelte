@@ -38,15 +38,27 @@
   let scrolls_predict = $state([]);
   let search_item_index = $state([]);
 
-  run(() => {
-    settingsLoaded && localforage.setItem("rec-age", threshold_age);
-  });
-  run(() => {
-    settingsLoaded && localforage.setItem("rec-price", threshold_price);
-  });
-  run(() => {
-    settingsLoaded && localforage.setItem("rec-search", threshold_search);
-  });
+  const LIMITS = {
+    "rec-age": { min: 0, max: 28 },
+    "rec-search": { min: 1, max: 20 },
+    "rec-price": { min: 10000, max: 1000000 },
+  };
+  // a number field is empty or out of range while someone types
+  const isValid = (key, value) =>
+    typeof value === "number" &&
+    value >= LIMITS[key].min &&
+    value <= LIMITS[key].max;
+  function save(key, value) {
+    if (settingsLoaded && isValid(key, value)) localforage.setItem(key, value);
+  }
+  async function load(key, fallback) {
+    const value = await localforage.getItem(key);
+    return isValid(key, value) ? value : fallback;
+  }
+
+  run(() => save("rec-age", threshold_age));
+  run(() => save("rec-price", threshold_price));
+  run(() => save("rec-search", threshold_search));
 
   let predData = $derived(
     sortData(scrolls_predict, threshold_search, threshold_price),
@@ -56,11 +68,9 @@
   );
 
   onMount(async () => {
-    threshold_age = (await localforage.getItem("rec-age")) ?? threshold_age;
-    threshold_price =
-      (await localforage.getItem("rec-price")) ?? threshold_price;
-    threshold_search =
-      (await localforage.getItem("rec-search")) ?? threshold_search;
+    threshold_age = await load("rec-age", threshold_age);
+    threshold_price = await load("rec-price", threshold_price);
+    threshold_search = await load("rec-search", threshold_search);
     settingsLoaded = true;
 
     const getData = async (route) => {
@@ -106,23 +116,20 @@
   label="Not updated for"
   unit="days"
   exact
-  min={0}
-  max={28}
+  {...LIMITS["rec-age"]}
   bind:value={threshold_age}
 />
 <Slider
   label="More results than"
   exact
-  min={1}
-  max={20}
+  {...LIMITS["rec-search"]}
   bind:value={threshold_search}
 />
 <Slider
   label="Price above"
   unit="mesos"
   exact
-  min={10000}
-  max={1000000}
+  {...LIMITS["rec-price"]}
   step={10000}
   bind:value={threshold_price}
 />
