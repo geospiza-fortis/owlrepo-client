@@ -69,15 +69,18 @@ const text = (attribute) =>
     )
     .join(" ");
 
-/** The value as it is written, where "{id}" is not the same as "id". */
+/** The value as it is written, where {id} is not the same as "id", but {"id"} is. */
 const written = (attribute, source) =>
   parts(attribute)
     .map((part) =>
       part.type === "Text"
         ? part.data
-        : `{${source.slice(part.expression.start, part.expression.end)}}`,
+        : part.expression.type === "Literal"
+          ? part.expression.value
+          : `{${source.slice(part.expression.start, part.expression.end)}}`,
     )
-    .join("");
+    .join("")
+    .trim();
 
 const find = (node, name) =>
   node.attributes.find((a) => a.type === "Attribute" && a.name === name);
@@ -92,7 +95,8 @@ function findColors(source, file, add) {
     ? [{ 0: code, index: 0 }]
     : [...code.matchAll(/<style[\s\S]*?<\/style>/g)];
   for (const { 0: style, index } of styles) {
-    for (const value of style.matchAll(DECLARATION))
+    const values = style.replace(/"[^"]*"|'[^']*'|url\([^)]*\)/g, blank);
+    for (const value of values.matchAll(DECLARATION))
       for (const pattern of [COLOR, NAMED])
         for (const match of value[0].matchAll(pattern))
           add("color", match[0], index + value.index + match.index);
@@ -112,6 +116,9 @@ function checkMarkdown(source, add) {
   );
   for (const match of code.matchAll(/<(input|select|button|table)\b/g))
     add("raw-control", match[1], match.index);
+  // the line below the head of a table, like | --- | --- |
+  for (const match of code.matchAll(/^(?=.*\|)[ \t|:-]*--[ \t|:-]*$/gm))
+    add("raw-control", "table", match.index);
   for (const match of code.matchAll(/(?<=\s)style=("[^"]*"|'[^']*'|\S*)/g))
     add("inline-style", match[0], match.index);
 }
@@ -136,7 +143,7 @@ function checkMarkup(source, file, add) {
 
   function checkNode(node, inLabel) {
     const { name } = node;
-    const type = text(find(node, "type"));
+    const type = written(find(node, "type"), source);
     const element = node.type === "RegularElement";
     if (node.type === "SvelteElement")
       add("unreadable", "svelte:element", node.start);
@@ -164,6 +171,9 @@ function checkMarkup(source, file, add) {
       for (const c of classes.split(/\s+/))
         if (/^btn(-|$)/.test(c) && !BUTTONS.test(c))
           add("button-class", c, a.start);
+      // for example btn{on ? "-danger" : ""}
+      if (a.name === "class" && /(?<![\w-])btn\$?\{/.test(written(a, source)))
+        add("button-class", "btn{", a.start);
     }
 
     if (name === "label") labels.add(written(find(node, "for"), source));
@@ -205,6 +215,9 @@ export function check(source, file) {
   return problems;
 }
 
+// older versions of Node would check nothing, and report no problem
+if (import.meta.main === undefined)
+  throw new Error("This needs Node 22.18, 24.2 or newer");
 if (import.meta.main) {
   const root =
     process.argv[2] ?? join(dirname(fileURLToPath(import.meta.url)), "..");

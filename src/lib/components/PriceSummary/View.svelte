@@ -48,6 +48,8 @@
       }),
     rowClick: (_, row) => (selectedRow = row),
     columns: columns,
+    // rows that were never shown have no cells to color when they are copied
+    rowFormatterClipboard: false,
     rowFormatter: (row) => {
       // http://tabulator.info/docs/4.0/format
       const weeks = row.getData().days_since_update / 7;

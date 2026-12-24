@@ -256,6 +256,52 @@ test.describe("Upload page", () => {
     expect(hasRed, "the preview is a screenshot that was uploaded").toBe(true);
   });
 
+  test("still names the unread files after a second try", async ({ page }) => {
+    let response = { status: 503, json: {} };
+    await page.route("**/api/v1/token", (route) =>
+      route.fulfill({ json: { access_token: "secret" } }),
+    );
+    await page.route("**/api/v1/upload", (route) => route.fulfill(response));
+    await page.goto("/upload", { waitUntil: "networkidle" });
+    const png = await makeScreenshot(page);
+    await page.setInputFiles("#fileInput", [
+      file(NAMES[0], png),
+      file(NAMES[1], Buffer.from("not an image")),
+    ]);
+    await page.locator("#upload-button").click();
+    const alert = page.locator(".alert-danger");
+    await expect(alert).toContainText("could not process the upload");
+    response = { json: { task_id: "new-task" } };
+    await page.locator("#upload-button").click();
+    await expect(alert).toContainText("1 screenshot was uploaded.");
+    await expect(alert.locator("li")).toHaveText([
+      `Could not read ${NAMES[1]}. The file may be damaged.`,
+    ]);
+  });
+
+  test("shows no picture if it can be one that was refused", async ({
+    page,
+  }) => {
+    const rejected = [
+      { name: NAMES[0], reason: "not a screenshot of a search" },
+      { name: NAMES[1], reason: "another file has the same name" },
+    ];
+    await answerUploads(page, { json: { task_id: "new-task", rejected } });
+    await page.goto("/upload", { waitUntil: "networkidle" });
+    const png = await makeScreenshot(page);
+    await page.setInputFiles("#fileInput", [
+      file(NAMES[0], png),
+      file(NAMES[1], png),
+      file(NAMES[1], png),
+    ]);
+    await page.locator("#upload-button").click();
+    await expect(page.locator("#last-upload a")).toHaveAttribute(
+      "href",
+      "/listing/new-task",
+    );
+    await expect(page.locator("#last-upload img")).toHaveCount(0);
+  });
+
   test("takes no other files while it reads or uploads", async ({ page }) => {
     let answer;
     const waiting = new Promise((resolve) => (answer = resolve));
@@ -339,4 +385,56 @@ test.describe("Upload page", () => {
       await expect(page.locator("#upload-button")).toBeEnabled();
     }
   });
+});
+
+test("the desktop app keeps its batch until the upload is done", async ({
+  page,
+}) => {
+  await page.goto("/upload", { waitUntil: "networkidle" });
+  const png = (await makeScreenshot(page)).toString("base64");
+  await page.addInitScript(
+    ([uri, names]) => {
+      const answers = {
+        list_batches: names.map((name, i) => ({
+          name: `batch ${i}`,
+          datetime: `2026-12-0${i + 1}T10:00:00`,
+          items: [{ name, datetime: "2026-12-01T10:00:00" }],
+        })),
+        list_screenshots: [],
+        get_screenshot_uri_batch: [uri],
+      };
+      window.__TAURI__ = {};
+      window.__TAURI_IPC__ = ({ cmd, callback }) =>
+        setTimeout(() => window[`_${callback}`](answers[cmd]));
+    },
+    [`data:image/png;base64,${png}`, NAMES.slice(0, 2)],
+  );
+  let answer;
+  const waiting = new Promise((resolve) => (answer = resolve));
+  await page.route("**/api/v1/token", (route) =>
+    route.fulfill({ json: { access_token: "secret" } }),
+  );
+  await page.route("**/api/v1/upload", async (route) => {
+    await waiting;
+    await route.fulfill({ json: { task_id: "first-task" } });
+  });
+  await page.goto("/screenshots");
+  const choices = page.getByRole("button", {
+    name: "Upload to OwlRepo",
+    exact: true,
+  });
+  await choices.first().click();
+  await expect(page.locator(`img[alt="${NAMES[0]}"]`)).toBeVisible();
+  await page.locator("#upload-button").click();
+  await expect(choices.first()).toBeDisabled();
+  await expect(choices.last()).toBeDisabled();
+  answer();
+  await expect(page.locator("#last-upload a")).toHaveAttribute(
+    "href",
+    "/listing/first-task",
+  );
+  // only the first one was uploaded, and the other can be chosen now
+  await expect(choices).toHaveCount(1);
+  await choices.click();
+  await expect(page.locator(`img[alt="${NAMES[1]}"]`)).toBeVisible();
 });

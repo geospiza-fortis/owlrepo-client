@@ -50,6 +50,12 @@ const bad = {
   "<a class=\"btn btn-{on ? 'primary' : 'danger'}\" href='/'>x</a>": [
     "button-class: btn-",
   ],
+  '<input type={kind ?? "hidden"} />': ["raw-control: input", "label: input"],
+  "<a class=\"btn{on ? '-danger' : '-primary'}\" href='/'>x</a>": [
+    "button-class: btn{",
+  ],
+  '<input type="checkbox" aria-label={""} />': ["label: input"],
+  '<input type="checkbox" aria-label=" " />': ["label: input"],
   "<style>p { color:red }</style>": ["color: red"],
   "<style>p { background: rebeccapurple; }</style>": ["color: rebeccapurple"],
   "<style>p { color: oklch(0.7 0.1 200); }</style>": [
@@ -75,6 +81,8 @@ const good = [
   '<script>import a from "#lib/a.js"; // #333\n</script>',
   "<!-- <button>old</button> #333 -->",
   '<label for="file-{id}">A</label><textarea id="file-{id}"></textarea>',
+  '<label for="message">A</label><textarea id={"message"}></textarea>',
+  "<style>p { background: url(/red.png); } p::after { content: 'red'; }</style>",
   '<a href="#abc" class:btnGroup={on}>red</a>',
   "<style>#add { font-weight: lighter; } a:hover { white-space: nowrap; }</style>",
 ];
@@ -114,6 +122,10 @@ test("Markdown pages and TypeScript", () => {
       "src/lib/docs/a.svx",
     ),
     ["raw-control: table", "inline-style: style='padding: 3px'"],
+  );
+  assert.deepEqual(
+    found("---\ntitle: a\n---\n\n| a | b |\n|---|:--|\n| 1 | 2 |", "src/a.svx"),
+    ["raw-control: table"],
   );
   assert.deepEqual(found('const a = "#ffaebf";', "src/lib/a.ts"), [
     "color: #ffaebf",
