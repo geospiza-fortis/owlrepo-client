@@ -379,5 +379,10 @@
     #screenshots {
       overflow: hidden;
     }
+    /* only the look, the upload uses the whole image */
+    #screenshots :global(img) {
+      max-width: calc(100% - 10px);
+      height: auto;
+    }
   }
 </style>

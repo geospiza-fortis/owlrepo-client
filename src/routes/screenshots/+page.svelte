@@ -19,6 +19,8 @@
   // TODO: save directory copy files into a new, directory, upload files
 </script>
 
+<svelte:head><title>OwlRepo | Screenshots</title></svelte:head>
+
 <h1>Screenshots</h1>
 
 {#if tauri}
