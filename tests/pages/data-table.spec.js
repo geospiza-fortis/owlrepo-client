@@ -7,7 +7,7 @@ const names = (page) =>
 test("the number of rows keeps the search and the order", async ({ page }) => {
   await page.goto("/summary");
   await expect(rows(page).first()).toBeVisible();
-  await page.locator("#search-box").fill("glove");
+  await page.getByLabel("Search items").fill("glove");
   await expect(rows(page).first()).toContainText(/glove/i);
   await page.locator('.tabulator-col[tabulator-field="p50"]').click();
   await page.locator('.tabulator-col[tabulator-field="p50"]').click();
@@ -18,9 +18,19 @@ test("the number of rows keeps the search and the order", async ({ page }) => {
 });
 
 async function chooseRows(page, size) {
-  await page.getByRole("button", { name: "Settings" }).click();
-  await page.getByLabel("Items per page").selectOption(size);
+  await page.getByLabel("Rows").selectOption(size);
 }
+
+test("the number of rows is saved", async ({ page }) => {
+  await page.goto("/summary");
+  await expect(rows(page)).toHaveCount(10);
+  await chooseRows(page, "20");
+  await expect(rows(page)).toHaveCount(20);
+  await page.waitForTimeout(300);
+  await page.reload();
+  await expect(rows(page)).toHaveCount(20);
+  await expect(page.getByLabel("Rows")).toHaveValue("20");
+});
 
 test("turning a phone changes the layout, and keeps the search", async ({
   page,
@@ -39,7 +49,7 @@ test("turning a phone changes the layout, and keeps the search", async ({
   expect(await names(page)).toEqual(all);
   await page.setViewportSize(portrait);
 
-  await page.locator("#search-box").fill("glove");
+  await page.getByLabel("Search items").fill("glove");
   await expect(rows(page).first()).toContainText(/glove/i);
   const before = await names(page);
   const average = page.locator('.tabulator-col[tabulator-field="mean"]');

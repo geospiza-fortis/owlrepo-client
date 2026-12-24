@@ -24,9 +24,7 @@
     getSettings(key)
       .catch(console.log)
       .then((obj) => {
-        if (obj) {
-          ({ paginationSize } = obj);
-        }
+        paginationSize = obj?.paginationSize ?? paginationSize;
         loaded = true;
       });
   });
@@ -40,7 +38,8 @@
       console.log(`search index settings ${JSON.stringify(settings)}`);
   });
   run(() => {
-    loaded && localforage.setItem(key, settings).catch(console.log).then();
+    // the bound settings are a proxy, which the browser cannot store
+    loaded && localforage.setItem(key, { paginationSize }).catch(console.error);
   });
 </script>
 

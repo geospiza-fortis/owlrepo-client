@@ -55,9 +55,21 @@ test.describe("Home / Guide page", () => {
     await page.goto("/", { waitUntil: "domcontentloaded" });
     await page.locator("#search-box").fill("glove");
     await expect(page.locator(".guide-container.loading")).toHaveCount(1);
-    await expect(page.getByText("0 results")).toHaveCount(0);
+    await expect(page.getByText("0 items")).toHaveCount(0);
     answer();
-    await expect(page.getByText("0 results")).toBeVisible();
+    await expect(page.getByText("0 items")).toBeVisible();
     await expect(page.locator(".guide-container.loading")).toHaveCount(0);
+  });
+
+  test("keeps the filters, also a price of 0", async ({ page }) => {
+    const price = page.getByRole("slider", { name: /prices less than/ });
+    await page.goto("/");
+    await expect(page.locator(".guide .card").first()).toBeVisible();
+    await expect(price).toHaveValue("500000");
+    await price.fill("0");
+    await page.waitForTimeout(300);
+    await page.reload();
+    await expect(page.locator(".guide .card").first()).toBeVisible();
+    await expect(price).toHaveValue("0");
   });
 });
