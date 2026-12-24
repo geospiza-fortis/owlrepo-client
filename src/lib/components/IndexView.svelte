@@ -1,5 +1,5 @@
 <script>
-  import { Stretch } from "svelte-loading-spinners";
+  import Loading from "#lib/components/ui/Loading.svelte";
   import { onMount } from "svelte";
   import LoadError from "./LoadError.svelte";
   import { DownloadError } from "#lib/download.js";
@@ -134,14 +134,5 @@
 {:else if failed}
   <LoadError what="The recent uploads" />
 {:else if !is_cached}
-  <div id="spinner">
-    <Stretch size="60" color="#FF3E00" unit="px" />
-  </div>
+  <Loading what="the recent uploads" />
 {/if}
-
-<style>
-  #spinner {
-    width: 100px;
-    margin: 0 auto;
-  }
-</style>

@@ -1,10 +1,10 @@
 <script>
   import { onMount } from "svelte";
   import LoadError from "./LoadError.svelte";
-  import Table from "./Table.svelte";
+  import DataTable from "#lib/components/ui/DataTable.svelte";
   import { downloadJSON } from "#lib/download.js";
   import { getThumbprint } from "#lib/token.js";
-  import { Stretch } from "svelte-loading-spinners";
+  import Loading from "#lib/components/ui/Loading.svelte";
 
   // from the guide colors
   const BG_GREEN = "#a3c3b0";
@@ -51,11 +51,9 @@
 </script>
 
 {#if data}
-  <Table {data} {options} />
+  <DataTable {data} {options} />
 {:else if failed}
   <LoadError what="The top uploaders" />
 {:else}
-  <div style="text-align: center;">
-    <Stretch size="60" color="#FF3E00" unit="px" />
-  </div>
+  <Loading what="the top uploaders" />
 {/if}

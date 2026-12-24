@@ -1,27 +1,32 @@
 <script>
-  import { run } from "svelte/legacy";
-
+  import { onMount } from "svelte";
   import { downloadJSON } from "#lib/download.js";
-  import Table from "#lib/components/Table.svelte";
-  import { browser } from "$app/env";
-  let status_data = $state(null);
-  run(() => {
-    browser &&
-      downloadJSON("/api/v2/status")
-        .then((data) => {
-          status_data = Object.entries(data).map(([key, value]) => {
-            return { key, value };
-          });
-        })
-        .catch(console.error);
+  import DataTable from "#lib/components/ui/DataTable.svelte";
+  import Loading from "#lib/components/ui/Loading.svelte";
+  import LoadError from "#lib/components/LoadError.svelte";
+
+  let status = $state.raw(null);
+  let failed = $state(false);
+
+  onMount(async () => {
+    try {
+      const data = await downloadJSON("/api/v2/status");
+      status = Object.entries(data).map(([key, value]) => ({ key, value }));
+    } catch (err) {
+      console.error(err);
+      failed = true;
+    }
   });
 </script>
 
+<svelte:head><title>OwlRepo | Version</title></svelte:head>
+
 <h1>Version</h1>
 
-{#if status_data}
-  <Table
-    data={status_data}
-    options={{ autoColumns: true, layout: "fitData" }}
-  />
+{#if status}
+  <DataTable data={status} options={{ autoColumns: true }} />
+{:else if failed}
+  <LoadError what="The version" />
+{:else}
+  <Loading what="the version" />
 {/if}

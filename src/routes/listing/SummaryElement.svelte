@@ -2,7 +2,7 @@
   import { isNumber } from "#lib/missing.js";
   import { dropOutliers, generateSummary } from "#lib/prices.js";
   import { summaryColumns } from "./columns.js";
-  import Table from "#lib/components/Table.svelte";
+  import DataTable from "#lib/components/ui/DataTable.svelte";
   import Plot from "#lib/components/Plot.svelte";
 
   /**
@@ -65,7 +65,10 @@
         {data.length} results were captured.
       {/if}
     </p>
-    <Table data={transformTable(data)} options={{ columns: summaryColumns }} />
+    <DataTable
+      data={transformTable(data)}
+      options={{ columns: summaryColumns }}
+    />
   </div>
   <div class="col-sm-5">
     {#if hasPrices}

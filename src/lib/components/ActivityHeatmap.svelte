@@ -1,6 +1,6 @@
 <script>
   import { onMount } from "svelte";
-  import { Stretch } from "svelte-loading-spinners";
+  import Loading from "#lib/components/ui/Loading.svelte";
   import moment from "moment";
   import { loadCalHeatMap } from "#lib/scripts.js";
 
@@ -86,9 +86,7 @@
 <svelte:window onresize={resizeHeatmap} />
 
 {#if !heatmapReady}
-  <div style="text-align: center;">
-    <Stretch size="60" color="#FF3E00" unit="px" />
-  </div>
+  <Loading what="the calendar" />
 {/if}
 
 <div bind:this={heatmapEl} id="cal-heatmap" class="overflow-auto"></div>

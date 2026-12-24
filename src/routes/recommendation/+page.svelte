@@ -10,7 +10,8 @@
   import { daysSinceUpdate } from "#lib/age.js";
   import { isNamed } from "#lib/missing.js";
   import Seo from "#lib/components/Seo.svelte";
-  import { Stretch } from "svelte-loading-spinners";
+  import Loading from "#lib/components/ui/Loading.svelte";
+  import Slider from "#lib/components/ui/Slider.svelte";
   import localforage from "localforage";
 
   function sortData(data, threshold_search, threshold_price) {
@@ -31,6 +32,7 @@
 
   let last_modified = $state();
   let failed = $state(false);
+  let loaded = $state(false);
   let scrolls_predict = $state([]);
   let search_item_index = $state([]);
 
@@ -58,19 +60,24 @@
 
     const getData = async (route) => {
       let { data, response } = await download(route);
-      last_modified = lastModified(response);
-      return data.map((obj) => ({
+      let rows = data.map((obj) => ({
         ...obj,
         days_since_update: daysSinceUpdate(obj.search_item_timestamp),
       }));
+      return { rows, modified: lastModified(response) };
     };
     try {
-      scrolls_predict = await getData("/api/v2/query/scrolls_predict");
-
+      const [predicted, index] = await Promise.all([
+        getData("/api/v2/query/scrolls_predict"),
+        getData("/api/v2/query/search_item_index"),
+      ]);
+      scrolls_predict = predicted.rows;
       // convert front page data for this page
-      search_item_index = (await getData("/api/v2/query/search_item_index"))
+      search_item_index = index.rows
         .filter(isNamed)
         .map((obj) => ({ ...obj, name: obj.search_item }));
+      last_modified = index.modified;
+      loaded = true;
     } catch (err) {
       console.error(err);
       failed = true;
@@ -90,53 +97,31 @@
   valuable.
 </p>
 
-<div>
-  <label>
-    <input type="number" min={0} max={28} bind:value={threshold_age} />
-    <input
-      type="range"
-      min={0}
-      max={28}
-      aria-label="age threshold"
-      bind:value={threshold_age}
-    /> age threshold
-  </label>
-</div>
-<div>
-  <label>
-    <input type="number" min={1} max={20} bind:value={threshold_search} />
-    <input
-      type="range"
-      min={1}
-      max={20}
-      aria-label="search threshold"
-      bind:value={threshold_search}
-    /> search threshold
-  </label>
-</div>
-<div>
-  <label>
-    <input
-      type="number"
-      min={10000}
-      max={1000000}
-      step={50000}
-      bind:value={threshold_price}
-    />
-    <input
-      type="range"
-      min={10000}
-      max={1000000}
-      step={50000}
-      aria-label="price threshold"
-      bind:value={threshold_price}
-    /> price threshold
-  </label>
-</div>
+<Slider
+  label="Not updated for"
+  unit="days"
+  min={0}
+  max={28}
+  bind:value={threshold_age}
+/>
+<Slider
+  label="More results than"
+  min={1}
+  max={20}
+  bind:value={threshold_search}
+/>
+<Slider
+  label="Price above"
+  unit="mesos"
+  min={10000}
+  max={1000000}
+  step={50000}
+  bind:value={threshold_price}
+/>
 
 <p>
-  Items with greater than {threshold_search} search results and valued more than
-  {threshold_price}
+  Items with more than {threshold_search} results and a p25 above
+  {threshold_price?.toLocaleString("en-US")}
   mesos are sorted by value. All other items are sorted by the number of results.
 </p>
 
@@ -148,10 +133,8 @@
   <LoadError what="The recommendations" />
 {/if}
 
-{#if data && predData}
+{#if loaded}
   <Recommendations {data} {predData} {threshold_age} />
-{:else}
-  <div style="text-align: center;">
-    <Stretch size="60" color="#FF3E00" unit="px" />
-  </div>
+{:else if !failed}
+  <Loading what="the recommendations" />
 {/if}

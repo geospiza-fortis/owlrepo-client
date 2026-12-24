@@ -62,7 +62,6 @@
     "simple-statistics": "^7.6.0",
     "svelte": "5.62.0",
     "svelte-check": "4.8.1",
-    "svelte-loading-spinners": "^0.1.7",
     "tabulator-tables": "^4.9.3",
     "typescript": "6.0.3",
     "vite": "8.4.4"

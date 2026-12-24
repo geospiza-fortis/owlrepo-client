@@ -1,0 +1,29 @@
+/* The colors and sizes of the site, on top of the variables of the theme */
+:root {
+  --owl-link: #5bb8e8;
+  --owl-link-hover: #a3d8f4;
+  --owl-code: #f584b6;
+  --owl-accent: #5b9bd5;
+  --owl-info: #2874a6;
+  --owl-danger: #c0392b;
+  --owl-placeholder: #6c757d;
+  --owl-line: #595959;
+  --owl-quiet-text: #ced4da;
+  --owl-quiet-line: #6c757d;
+  --owl-table-row: #303030;
+  --owl-table-stripe: #3a3a3a;
+  --owl-table-hover: #404040;
+  /* prices that are older than this number of weeks */
+  --owl-age-text: #333;
+  --owl-age-2: #ffefae;
+  --owl-age-4: #ffc6ae;
+  --owl-age-6: #ffaebf;
+  --owl-control: 38px;
+  --owl-space: 1rem;
+}
+/* fingers need more room */
+@media (pointer: coarse), (max-width: 575.98px) {
+  :root {
+    --owl-control: 44px;
+  }
+}

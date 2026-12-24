@@ -3,6 +3,8 @@
 
   import { slide } from "svelte/transition";
   import localforage from "localforage";
+  import Button from "../ui/Button.svelte";
+  import Select from "../ui/Select.svelte";
   let { settings = $bindable() } = $props();
 
   // Added to make sure there aren't any weird race conditions...
@@ -45,23 +47,22 @@
   });
 </script>
 
-<button
-  class="btn btn-primary"
-  type="button"
-  onclick={() => (isOpen = !isOpen)}
->
-  Settings
-</button>
+<Button expanded={isOpen} onclick={() => (isOpen = !isOpen)}>Settings</Button>
 
 {#if isOpen}
-  <div style="text-align: right" transition:slide>
-    <label>
-      Items per page:
-      <select bind:value={paginationSize}>
-        {#each [5, 10, 20, 50, 100] as size}
-          <option value={size}>{size}</option>
-        {/each}
-      </select>
-    </label>
+  <div transition:slide>
+    <Select
+      label="Items per page"
+      options={[5, 10, 20, 50, 100]}
+      bind:value={paginationSize}
+    />
   </div>
 {/if}
+
+<style>
+  /* below the other controls */
+  div {
+    order: 1;
+    width: 100%;
+  }
+</style>

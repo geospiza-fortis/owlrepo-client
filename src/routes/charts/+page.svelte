@@ -1,5 +1,5 @@
 <script>
-  import Table from "#lib/components/Table.svelte";
+  import DataTable from "#lib/components/ui/DataTable.svelte";
   import SearchBox from "#lib/components/SearchBox.svelte";
   import PriceQuantityCharts from "#lib/components/PriceQuantityCharts.svelte";
   import LoadError from "#lib/components/LoadError.svelte";
@@ -137,8 +137,10 @@
 
 <h2>Search against all scrolls</h2>
 
-<SearchBox {itemData} {table} keys={["search_item"]} {initialSort} />
-<Table bind:table data={itemData} {options} />
+<div class="mb-2">
+  <SearchBox {itemData} {table} keys={["search_item"]} {initialSort} />
+</div>
+<DataTable bind:table data={itemData} {options} />
 
 {#if selectError}
   <LoadError what="The history of this item" />

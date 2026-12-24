@@ -6,7 +6,7 @@
   import LoadError from "#lib/components/LoadError.svelte";
   import { downloadJSON } from "#lib/download.js";
   import Seo from "#lib/components/Seo.svelte";
-  import { Stretch } from "svelte-loading-spinners";
+  import Loading from "#lib/components/ui/Loading.svelte";
   import { onMount } from "svelte";
 
   let random_listing = $state();
@@ -47,9 +47,7 @@
 {:else if failed}
   <LoadError what="The example" />
 {:else}
-  <div style="text-align: center;">
-    <Stretch size="60" color="#FF3E00" unit="px" />
-  </div>
+  <Loading what="the prices" />
 {/if}
 
 <IndexDescription />
