@@ -18,6 +18,12 @@ async function hold(page, url) {
   return release;
 }
 
+/** What the page is before its scripts run. */
+function holdScripts(page) {
+  test.skip(!!process.env.PW_DEV, "needs the build");
+  return hold(page, "**/_app/**/*.js");
+}
+
 test.use({ viewport: PHONE });
 
 for (const width of [360, 390, 767]) {
@@ -327,9 +333,12 @@ test("new prices keep the chosen item, and errors keep the old prices", async ({
   await field.fill("glove");
   await expect.poll(() => requests).toBe(3);
   await expect(options(page)).toHaveCount(3);
+  const note = page.getByText("These prices may be out of date");
+  await expect(note).toBeVisible();
   await field.fill("zzzz");
   await expect(page.getByText("The items could not be loaded")).toBeVisible();
   await expect(page.getByText("No items match")).toHaveCount(0);
+  await expect(note).toHaveCount(0);
 
   // closing ends the next try
   const before = requests;
@@ -401,7 +410,7 @@ for (const [path, found] of [
   ["/about", "#jump-items [role=option]"],
 ]) {
   test(`${path} keeps a text from before the scripts`, async ({ page }) => {
-    const release = await hold(page, "**/_app/**/*.js");
+    const release = await holdScripts(page);
     await page.goto(path, { waitUntil: "commit" });
     const field = page.locator("input[type=search]:visible");
     await field.pressSequentially("glove");
@@ -520,6 +529,32 @@ for (const slow of [true, false]) {
   });
 }
 
+test("letters after a slow link of Items are searched", async ({ page }) => {
+  await page.goto("/items", { waitUntil: "networkidle" });
+  const field = page.getByRole("searchbox");
+  const release = await hold(page, /__data\.json.*sort=/);
+  const request = page.waitForRequest(/__data\.json.*sort=/);
+  const link = page.getByRole("link", { name: "Uploads" });
+  await link.click();
+  await request;
+  // the link was only loaded early until now
+  await page.waitForTimeout(200);
+  await field.pressSequentially("glove");
+  await page.waitForTimeout(600);
+  release();
+  await expect(page).toHaveURL("/items?q=glove");
+  await expect(field).toHaveValue("glove");
+  await expect(page.locator("tbody tr").first()).toContainText(/glove/i);
+  // only once
+  await link.click();
+  await expect(page).toHaveURL(/q=glove&sort=n_owled/);
+  await field.fill("scroll");
+  await link.click();
+  await page.waitForTimeout(600);
+  await expect(page).toHaveURL(/q=glove&sort=n_owled/);
+  await expect(field).toHaveValue("glove");
+});
+
 for (const [text, address] of [
   ["glove", "/items?q=glove"],
   ["", "/items"],
@@ -527,7 +562,7 @@ for (const [text, address] of [
   test(`Items searches for "${text}" from before the scripts`, async ({
     page,
   }) => {
-    const release = await hold(page, "**/_app/**/*.js");
+    const release = await holdScripts(page);
     await page.goto("/items?q=scroll", { waitUntil: "commit" });
     const field = page.getByRole("searchbox");
     await field.fill(text);
@@ -664,7 +699,7 @@ test("the tabs follow the keyboard when the phone turns", async ({ page }) => {
 
 test("a keyboard from before the scripts hides the tabs", async ({ page }) => {
   await simulateKeyboard(page);
-  const release = await hold(page, "**/_app/**/*.js");
+  const release = await holdScripts(page);
   await page.goto("/about", { waitUntil: "commit" });
   await jump(page).focus();
   await page.evaluate(() => window.setKeyboard(340));
@@ -730,7 +765,7 @@ for (const path of ["/", "/items", "/summary", "/about"]) {
           }
       }).observe({ type: "layout-shift", buffered: true });
     });
-    const release = await hold(page, "**/_app/**/*.js");
+    const release = await holdScripts(page);
     await page.goto(path, { waitUntil: "commit" });
     const parts = page.locator(
       "header, header img, input[type=search]:visible, .tab",

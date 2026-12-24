@@ -604,6 +604,34 @@ test("Delete in the search keeps the chosen screenshots", async ({ page }) => {
   await expect(image).toHaveCount(0);
 });
 
+test("Delete keeps the screenshots of a hidden form", async ({
+  browser,
+  baseURL,
+}) => {
+  const context = await browser.newContext({
+    baseURL,
+    viewport: { width: 844, height: 390 },
+    isMobile: true,
+    hasTouch: true,
+    serviceWorkers: "block",
+  });
+  const page = await context.newPage();
+  await page.goto("/upload", { waitUntil: "networkidle" });
+  await page.setInputFiles(
+    "#fileInput",
+    file(NAMES[0], await makeScreenshot(page)),
+  );
+  const image = page.locator(`img[alt="${NAMES[0]}"]`);
+  await image.click();
+  await expect(image).toHaveClass(/selected/);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(image).toBeHidden();
+  await page.keyboard.press("Delete");
+  await page.getByRole("button", { name: /anyway/ }).tap();
+  await expect(image).toBeVisible();
+  await context.close();
+});
+
 test("other pages do not react to files", async ({ page }) => {
   const isUsed = () =>
     page.evaluate(() => {

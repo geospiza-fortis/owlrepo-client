@@ -43,6 +43,7 @@
       search = items.createSearch(items.sortLatest(data));
       // the same item can be in another place now
       chosen = results.findIndex((item) => item.search_item === name);
+      showChosen();
       // a late export can have expired already
       const time = Date.parse(response.headers.get("expires") ?? "") || 0;
       expires = Math.max(time, Date.now() + 60_000);
@@ -51,6 +52,13 @@
       failed = true;
     }
     loading = false;
+  }
+
+  async function showChosen() {
+    await tick();
+    form
+      ?.querySelector("[aria-selected=true]")
+      ?.scrollIntoView({ block: "nearest" });
   }
 
   function oninput() {
@@ -70,7 +78,7 @@
     chosen = -1;
   }
 
-  async function onkeydown(event) {
+  function onkeydown(event) {
     if (event.key === "Escape" && shown) {
       // the browser would also delete the text
       event.preventDefault();
@@ -83,10 +91,7 @@
       const count = results.length + 1;
       chosen = open ? ((chosen + 1 + step + count) % count) - 1 : 0;
       if (!open) start();
-      await tick();
-      form
-        .querySelector("[aria-selected=true]")
-        ?.scrollIntoView({ block: "nearest" });
+      showChosen();
     } else if (event.key === "Enter" && shown && results[chosen]) {
       // otherwise the form opens the search of Items
       event.preventDefault();
@@ -134,6 +139,19 @@
   />
   {#if shown}
     <div class="panel">
+      {#if failed || !results.length}
+        <p role="status">
+          {#if failed && results.length}
+            These prices may be out of date.
+          {:else if failed}
+            The items could not be loaded.
+          {:else if search}
+            No items match your search.
+          {:else}
+            Loading the items...
+          {/if}
+        </p>
+      {/if}
       <div id="jump-items" role="listbox" aria-label="Items">
         {#each results as item, i}
           <!-- the field keeps the focus, and the keyboard of the phone stays -->
@@ -150,17 +168,6 @@
           </a>
         {/each}
       </div>
-      {#if !results.length}
-        <p role="status">
-          {#if failed}
-            The items could not be loaded.
-          {:else if search}
-            No items match your search.
-          {:else}
-            Loading the items...
-          {/if}
-        </p>
-      {/if}
     </div>
   {/if}
 </form>

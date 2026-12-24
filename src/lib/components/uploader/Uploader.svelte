@@ -104,7 +104,8 @@
   }
   function onkeydown(ev) {
     // the search of the page also uses this key
-    if (ev.key === "Delete" && !busy && !isTextField(ev.target)) {
+    if (ev.key !== "Delete" || busy || isHidden()) return;
+    if (!isTextField(ev.target)) {
       files = files.filter((file) => !file.selected);
     }
   }

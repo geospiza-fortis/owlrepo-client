@@ -13,18 +13,21 @@
 
   let searchInput = $state(data.q);
   let debounceTimer;
+  let isLate = false;
+  const isLeaving = () => navigating.to && navigating.type !== "goto";
   // links and the back button change the search too, but do not disturb typing
   afterNavigate(({ type }) => {
     if (type === "goto") {
       // show the first results
       scrollTo(0, 0);
-    } else if (type !== "enter") {
+    } else if (type === "enter" ? searchInput !== data.q : isLate) {
+      // typed before the scripts or this page were there
+      handleSearch();
+    } else {
       cancel();
       searchInput = data.q;
-    } else if (searchInput !== data.q) {
-      // typed before the scripts were there
-      handleSearch();
     }
+    isLate = false;
   });
   const cancel = () => clearTimeout(debounceTimer);
   onDestroy(cancel);
@@ -73,7 +76,7 @@
     cancel();
     debounceTimer = setTimeout(() => {
       // do not take people back who already go somewhere else
-      if (navigating.to && navigating.type !== "goto") return;
+      if (isLeaving()) return;
       // keep typing in the search box
       goto(buildHref({ q: searchInput }), { reset: false });
     }, 300);
@@ -113,7 +116,10 @@
   <PageSearch
     label="Search items"
     bind:value={searchInput}
-    oninput={handleSearch}
+    oninput={() => {
+      isLate = isLeaving();
+      handleSearch();
+    }}
   />
   {#if !data.failed}
     <span role="status">
