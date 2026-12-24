@@ -1,6 +1,11 @@
 import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { test } from "node:test";
-import { check, compare, toList } from "./design-lint.mjs";
+import { fileURLToPath } from "node:url";
+import { check } from "./design-lint.mjs";
 
 const page = "src/routes/example/+page.svelte";
 const found = (source, file = page) =>
@@ -32,6 +37,25 @@ const bad = {
   '<label for="b">B</label><input type="file" id="a" />': ["label: input"],
   "<textarea></textarea>": ["label: textarea"],
   "<SearchField bind:value />": ["label: SearchField"],
+  '<SearchField label="" />': ["label: SearchField"],
+  "<SearchField {...props} />": ["label: SearchField"],
+  '<textarea aria-label=""></textarea>': ["label: textarea"],
+  '<label for={id}>A</label><textarea id="id"></textarea>': ["label: textarea"],
+  '<p {...{ style: "display: none" }}>x</p>': [
+    'unreadable: {...{ style: "display: none" }}',
+  ],
+  '<svelte:element this={"input"} />': ["unreadable: svelte:element"],
+  "<a class={`btn btn-danger`} href='/'>x</a>": ["button-class: btn-danger"],
+  // half a name cannot be found by a search either
+  "<a class=\"btn btn-{on ? 'primary' : 'danger'}\" href='/'>x</a>": [
+    "button-class: btn-",
+  ],
+  "<style>p { color:red }</style>": ["color: red"],
+  "<style>p { background: rebeccapurple; }</style>": ["color: rebeccapurple"],
+  "<style>p { color: oklch(0.7 0.1 200); }</style>": [
+    "color: oklch(0.7 0.1 200)",
+  ],
+  '<Plot layout={{ font: { color: "red" } }} />': ["color: red"],
 };
 for (const [source, expected] of Object.entries(bad))
   test(`finds ${source}`, () => assert.deepEqual(found(source), expected));
@@ -50,40 +74,69 @@ const good = [
   "<span>&#9654; &#9432;</span>",
   '<script>import a from "#lib/a.js"; // #333\n</script>',
   "<!-- <button>old</button> #333 -->",
+  '<label for="file-{id}">A</label><textarea id="file-{id}"></textarea>',
+  '<a href="#abc" class:btnGroup={on}>red</a>',
+  "<style>#add { font-weight: lighter; } a:hover { white-space: nowrap; }</style>",
 ];
 for (const source of good)
   test(`accepts ${source}`, () => assert.deepEqual(found(source), []));
 
-test("the shared components may use raw elements, but not colors", () => {
+test("the shared components may use raw elements, but nothing else", () => {
   const file = "src/lib/components/ui/Button.svelte";
   assert.deepEqual(found('<button class="btn">x</button>', file), []);
+  assert.deepEqual(
+    found(
+      '<button class="btn btn-danger" style:width={w}>x</button><textarea></textarea>',
+      file,
+    ),
+    [
+      "button-class: btn-danger",
+      "inline-style: style:width",
+      "label: textarea",
+    ],
+  );
   assert.deepEqual(found("<style>p { color: #333; }</style>", file), [
     "color: #333",
   ]);
-  assert.deepEqual(
-    found(":root { --owl-a: #333; }", "src/styles/tokens.css"),
-    [],
-  );
+});
+
+test("only the tokens and the theme have colors", () => {
+  const css = ":root { --owl-a: #333; }";
+  assert.deepEqual(found(css, "src/styles/tokens.css"), []);
+  assert.deepEqual(found(css, "src/routes/_assets/darkly.bootstrap.css"), []);
+  assert.deepEqual(found(css, "src/routes/_assets/new.css"), ["color: #333"]);
 });
 
 test("Markdown pages and TypeScript", () => {
   assert.deepEqual(
-    found('# A\n<img style="padding: 3px" />\n<table>', "src/lib/docs/a.svx"),
-    ["raw-control: table", 'inline-style: style="padding: 3px"'],
+    found(
+      "# A\n<img style='padding: 3px' />\n<table>\n`<button>`\n<!-- <p style=\"a\"> -->",
+      "src/lib/docs/a.svx",
+    ),
+    ["raw-control: table", "inline-style: style='padding: 3px'"],
   );
   assert.deepEqual(found('const a = "#ffaebf";', "src/lib/a.ts"), [
     "color: #ffaebf",
   ]);
 });
 
-test("the list only gets shorter", () => {
-  const two = {
-    [page]: check('<input aria-label="a" /><input aria-label="b" />', page),
-  };
-  const one = { [page]: check('<input aria-label="a" />', page) };
-  const entry = [page, "raw-control", "input"];
-  assert.deepEqual(compare(two, toList(two)), { added: [], fixed: [] });
-  assert.deepEqual(compare(two, toList(one)), { added: [entry], fixed: [] });
-  assert.deepEqual(compare(one, toList(two)), { added: [], fixed: [entry] });
-  assert.deepEqual(compare({}, toList(one)), { added: [], fixed: [entry] });
+test("the command fails if there is a problem, or nothing to check", () => {
+  const folder = mkdtempSync(join(tmpdir(), "design-"));
+  const run = () =>
+    spawnSync(process.execPath, [
+      fileURLToPath(new URL("design-lint.mjs", import.meta.url)),
+      folder,
+    ]);
+  try {
+    assert.equal(run().status, 1);
+    mkdirSync(join(folder, "src"));
+    writeFileSync(join(folder, "src/a.svelte"), "<p>x</p>");
+    assert.equal(run().status, 0);
+    writeFileSync(join(folder, "src/b.svelte"), "<p>x</p>\n<table></table>");
+    const { status, stderr } = run();
+    assert.equal(status, 1);
+    assert.match(String(stderr), /^src\/b\.svelte:2 raw-control: table/);
+  } finally {
+    rmSync(folder, { recursive: true });
+  }
 });
