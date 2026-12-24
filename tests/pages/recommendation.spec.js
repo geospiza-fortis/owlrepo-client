@@ -46,6 +46,12 @@ test.describe("Recommendation page", () => {
     await page.waitForTimeout(300);
     await page.reload();
     await expect.poll(values).toEqual(["7", "12", "600000"]);
+
+    // the first value that most visitors have saved so far
+    await sliders.nth(2).fill("510000");
+    await page.waitForTimeout(300);
+    await page.reload();
+    await expect.poll(values).toEqual(["7", "12", "510000"]);
   });
 
   test("links to the page of an item", async ({ page }) => {
