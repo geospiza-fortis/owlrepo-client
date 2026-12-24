@@ -39,5 +39,81 @@
   },
   "options": {
     "typeAware": true
-  }
+  },
+  "overrides": [
+    {
+      "files": ["src/lib/components/ui/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": [
+                  "#lib/*",
+                  "#lib/**",
+                  "!#lib/components",
+                  "!#lib/components/ui",
+                  "!#lib/components/ui/**",
+                  "../*",
+                  "../**",
+                  "$app/**"
+                ],
+                "message": "A basic part knows nothing about prices or pages. Pass it what it needs."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["src/lib/components/**"],
+      "excludeFiles": ["src/lib/components/ui/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": ["**/routes/**"],
+                "message": "A part does not use pages. Move the shared code to src/lib."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["src/routes/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": [
+                  "**/lib/scripts",
+                  "**/lib/scripts.*",
+                  "#lib/scripts",
+                  "#lib/scripts.*"
+                ],
+                "importNames": ["loadPlotly"],
+                "message": "Use src/lib/components/Plot.svelte instead."
+              },
+              {
+                "group": [
+                  "tabulator-tables",
+                  "tabulator-tables/**",
+                  "plotly*",
+                  "bootstrap",
+                  "bootstrap/**"
+                ],
+                "message": "Use a component from src/lib/components instead."
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ]
 }

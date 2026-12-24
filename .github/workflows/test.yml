@@ -37,6 +37,8 @@ jobs:
         run: npm run lint && npm run check
         env:
           MODE: staging
+      - name: test the check of the design rules
+        run: npm run test:design
       - name: install Playwright browsers
         run: npx playwright install --with-deps chromium
       - name: run Playwright tests

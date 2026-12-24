@@ -27,6 +27,34 @@ To run the tests:
 npm run test:e2e
 ```
 
+## Design rules
+
+The site has four levels. Each one uses only the levels after it, or its own:
+
+1. pages, in `src/routes`
+2. parts, in `src/lib/components`, for example `PriceSummary`
+3. basic parts, in `src/lib/components/ui`, which know nothing about prices
+4. `src/styles/tokens.css` and the Bootstrap theme
+
+Oxlint checks the imports as part of `npm run lint`, see `overrides` in
+`.oxlintrc.json`. It does not see markup, so `npm run lint:design` checks:
+
+- no raw `input`, `select`, `button` or `table` outside `src/lib/components/ui`
+- no inline styles, except `style:--name` for calculated values
+- no color values outside `src/styles/tokens.css` and the theme
+- only the Bootstrap button classes that the design uses
+- every field has a label
+
+- no spread and no `svelte:element`, because the script cannot check them
+
+It fails until all pages use the design. After that, it becomes a part of
+`npm run lint`. `npm run test:design` tests the rules.
+
+Known limits: it does not see classes that come from a variable, names of colors
+in scripts or in `style:--name`, and in Markdown it only finds raw controls,
+tables, inline styles and colors. An ID like `"#add"` in a script counts as a
+color. Imports from `ui/` with `../` are refused, also inside `ui/`.
+
 ## Building and running in production mode
 
 To create an optimised version of the app in a non-production mode:

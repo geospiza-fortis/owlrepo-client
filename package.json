@@ -5,7 +5,7 @@
   "license": "MIT",
   "type": "module",
   "engines": {
-    "node": ">=22.17"
+    "node": "^22.18 || >=24.2"
   },
   "bin": "index.js",
   "scripts": {
@@ -17,6 +17,8 @@
     "start": "node build",
     "tauri": "cross-env TAURI_MODE=true tauri",
     "lint": "svelte-kit sync && oxlint --deny-warnings",
+    "lint:design": "node scripts/design-lint.mjs",
+    "test:design": "node --test scripts/design-lint.test.mjs",
     "check": "svelte-kit sync && svelte-check --threshold error && tsc -p tsconfig.strict.json && tsc -p src/service-worker",
     "bench": "node bench/columns.js",
     "test:e2e": "npx playwright test",
