@@ -5,7 +5,7 @@ test.describe("Version page", () => {
     await page.goto("/version");
     await expect(page).toHaveTitle("OwlRepo | Version");
     await expect(page.locator("h1")).toHaveText("Version");
-    const rows = page.locator(".tabulator-row");
+    const rows = page.locator("table.table tr");
     await expect(rows.first()).toBeVisible({ timeout: 30_000 });
     const count = await rows.count();
     expect(count).toBeGreaterThan(0);

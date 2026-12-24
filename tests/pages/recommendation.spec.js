@@ -56,4 +56,33 @@ test.describe("Recommendation page", () => {
     await expect(page).toHaveURL(/\/items\/\w+/);
     await expect(page.locator("h1")).toHaveText(name);
   });
+
+  test("opens the other values of a row on a phone", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 800 });
+    for (const path of ["/recommendation", "/summary"]) {
+      await page.goto(path);
+      const row = page.locator(".tabulator-row").first();
+      const more = row.getByRole("button", { name: "More values" });
+      const values = row.locator(".tabulator-responsive-collapse");
+      await expect(more).toBeVisible();
+      await expect(values).toBeHidden();
+      await more.press("Enter");
+      await expect(more).toHaveAttribute("aria-expanded", "true");
+      await expect(values).toBeVisible();
+      await more.press("Enter");
+      await expect(values).toBeHidden();
+    }
+  });
+
+  test("other pages open from a page with tables", async ({ page }) => {
+    const errors = [];
+    page.on("pageerror", (err) => errors.push(err.message));
+    for (const path of ["/summary", "/recommendation", "/charts"]) {
+      await page.goto(path);
+      await expect(page.locator(".tabulator-row").first()).toBeVisible();
+      await page.getByRole("link", { name: "Items", exact: true }).click();
+      await expect(page.locator("h1")).toHaveText("Items");
+    }
+    expect(errors).toEqual([]);
+  });
 });

@@ -72,7 +72,7 @@
     let prices = ["p0", "p25", "p50", "p75", "p100"].map((label) => ({
       x: x,
       y: items.map((item) => item[label]),
-      name: label === "p0" ? "min" : label === "p100" ? "max" : label,
+      name: { p0: "min", p50: "median", p100: "max" }[label] ?? label,
       mode: "lines+markers",
       visible: label == "p50" ? true : "legendonly",
     }));

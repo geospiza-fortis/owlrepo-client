@@ -1,6 +1,6 @@
 const resultColumns = [
   {
-    title: "Search Item",
+    title: "Item",
     field: "item",
     headerFilter: "select",
     headerFilterParams: {

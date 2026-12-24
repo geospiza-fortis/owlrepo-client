@@ -11,7 +11,7 @@ const sortNumbers = {
 
 const columns = [
   {
-    title: "Search Item",
+    title: "Item",
     field: "search_item",
     formatter: "link",
     formatterParams: {
@@ -38,7 +38,7 @@ const columns = [
     headerTooltip: "The number of distinct owl uploads.",
   },
   {
-    title: "Listed",
+    title: "Results",
     field: "search_results",
     ...sortNumbers,
     headerVertical: true,
@@ -71,7 +71,7 @@ const columns = [
       "The 25th percentile AKA the 1st quartile. This is the price that is greater than 25% of prices.",
   },
   {
-    title: "p50",
+    title: "median",
     field: "p50",
     ...sortNumbers,
     formatter: shortFormatter,
@@ -80,7 +80,7 @@ const columns = [
       "The 50th percentile AKA the median. This is the price that middle value if all prices are sorted.",
   },
   {
-    title: "avg",
+    title: "average",
     field: "mean",
     ...sortNumbers,
     formatter: shortFormatter,

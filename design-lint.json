@@ -9,7 +9,6 @@
   },
   "src/lib/components/IndexView.svelte": {
     "raw-control": {
-      "table": 1,
       "button": 4
     },
     "button-class": {
@@ -44,12 +43,6 @@
       "input": 1
     }
   },
-  "src/lib/components/Table.svelte": {
-    "color": {
-      "#222": 1,
-      "#333": 1
-    }
-  },
   "src/lib/components/explore/ChartConfigurator.svelte": {
     "raw-control": {
       "select": 4
@@ -61,11 +54,6 @@
   "src/lib/components/explore/PromptBuilder.svelte": {
     "raw-control": {
       "button": 4
-    }
-  },
-  "src/lib/components/explore/ResultsTable.svelte": {
-    "raw-control": {
-      "table": 1
     }
   },
   "src/lib/components/explore/SchemaPanel.svelte": {
@@ -87,11 +75,6 @@
       "input": 1
     }
   },
-  "src/lib/docs/IndexDescription.svx": {
-    "raw-control": {
-      "table": 1
-    }
-  },
   "src/routes/charts/+page.svelte": {
     "raw-control": {
       "input": 1
@@ -109,11 +92,6 @@
       "select": 1
     }
   },
-  "src/routes/guide/PriceGrid.svelte": {
-    "raw-control": {
-      "table": 1
-    }
-  },
   "src/routes/guide/SearchBox.svelte": {
     "raw-control": {
       "input": 1
@@ -121,13 +99,7 @@
   },
   "src/routes/items/+page.svelte": {
     "raw-control": {
-      "input": 1,
-      "table": 1
-    }
-  },
-  "src/routes/items/[slug]/+page.svelte": {
-    "raw-control": {
-      "table": 1
+      "input": 1
     }
   },
   "src/routes/listing/[task_id]/+page.svelte": {

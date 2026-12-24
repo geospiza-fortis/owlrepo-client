@@ -4,7 +4,7 @@
   import Loading from "#lib/components/ui/Loading.svelte";
   import { resultColumns } from "../columns.js";
 
-  import Table from "#lib/components/Table.svelte";
+  import DataTable from "#lib/components/ui/DataTable.svelte";
   import SummaryView from "../SummaryView.svelte";
   import LoadError from "#lib/components/LoadError.svelte";
   import { downloadJSON } from "#lib/download.js";
@@ -94,7 +94,7 @@
   <Loading what="the results" />
 {/if}
 
-<Table
+<DataTable
   bind:table
   data={flattened}
   options={{

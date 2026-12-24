@@ -95,8 +95,8 @@ test.describe("Listing with missing values", () => {
     const partly = await summary(page, 0);
     expect(partly.count).toEqual(["3", "3"]);
     expect(partly.min).toEqual(["1,000", "1,000"]);
-    expect(partly.mean).toEqual(["2,000", "2,000"]);
-    expect(partly.stddev).toEqual(["816", "816"]);
+    expect(partly.average).toEqual(["2,000", "2,000"]);
+    expect(partly.std).toEqual(["816", "816"]);
     // these are still results
     await expect(page.getByText("with 4 results (100.0%)")).toBeVisible();
   });

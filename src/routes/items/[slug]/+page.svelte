@@ -1,6 +1,7 @@
 <script>
   import PriceQuantityCharts from "#lib/components/PriceQuantityCharts.svelte";
   import { formatPercent, formatPrice } from "#lib/utils.js";
+  import Table from "#lib/components/ui/Table.svelte";
   import Seo from "#lib/components/Seo.svelte";
 
   let { data } = $props();
@@ -36,22 +37,22 @@
   showTitle={false}
 />
 
-<div class="table-responsive mt-3">
-  <table class="table table-dark table-striped table-hover">
+<div class="mt-3">
+  <Table>
     <thead>
       <tr>
         <th>Date</th>
-        <th>Listed</th>
+        <th>Results</th>
         <th class={WIDE}>Bundle</th>
         <th class={WIDE}>Outliers</th>
         <th class={WIDE} title="The share of search results that were read"
           >Valid</th
         >
-        <th class="text-end {WIDE}">avg</th>
+        <th class="text-end {WIDE}">average</th>
         <th class="text-end {WIDE}">std</th>
         <th class="text-end {WIDE}">min</th>
         <th class="text-end">p25</th>
-        <th class="text-end">p50</th>
+        <th class="text-end">median</th>
         <th class="text-end">p75</th>
         <th class="text-end {WIDE}">max</th>
         <th>Listing</th>
@@ -76,5 +77,5 @@
         </tr>
       {/each}
     </tbody>
-  </table>
+  </Table>
 </div>

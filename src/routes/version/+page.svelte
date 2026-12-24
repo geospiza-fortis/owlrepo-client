@@ -1,19 +1,20 @@
 <script>
-  import { run } from "svelte/legacy";
-
+  import { onMount } from "svelte";
   import { downloadJSON } from "#lib/download.js";
-  import Table from "#lib/components/Table.svelte";
-  import { browser } from "$app/env";
-  let status_data = $state(null);
-  run(() => {
-    browser &&
-      downloadJSON("/api/v2/status")
-        .then((data) => {
-          status_data = Object.entries(data).map(([key, value]) => {
-            return { key, value };
-          });
-        })
-        .catch(console.error);
+  import Table from "#lib/components/ui/Table.svelte";
+  import Loading from "#lib/components/ui/Loading.svelte";
+  import LoadError from "#lib/components/LoadError.svelte";
+
+  let status = $state.raw(null);
+  let failed = $state(false);
+
+  onMount(async () => {
+    try {
+      status = Object.entries(await downloadJSON("/api/v2/status"));
+    } catch (err) {
+      console.error(err);
+      failed = true;
+    }
   });
 </script>
 
@@ -21,9 +22,19 @@
 
 <h1>Version</h1>
 
-{#if status_data}
-  <Table
-    data={status_data}
-    options={{ autoColumns: true, layout: "fitData" }}
-  />
+{#if status}
+  <Table>
+    <tbody>
+      {#each status as [key, value]}
+        <tr>
+          <th scope="row">{key}</th>
+          <td class="text-break">{value}</td>
+        </tr>
+      {/each}
+    </tbody>
+  </Table>
+{:else if failed}
+  <LoadError what="The version" />
+{:else}
+  <Loading what="the version" />
 {/if}

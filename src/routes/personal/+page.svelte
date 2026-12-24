@@ -1,7 +1,7 @@
 <script>
   import { onMount } from "svelte";
   import localforage from "localforage";
-  import Table from "#lib/components/Table.svelte";
+  import DataTable from "#lib/components/ui/DataTable.svelte";
   import PublicKey from "#lib/docs/PublicKey.svelte";
   import Seo from "#lib/components/Seo.svelte";
   import { uploadColumns, curationColumns } from "./columns.js";
@@ -54,7 +54,7 @@
   </p>
 {/if}
 {#if uploads.length}
-  <Table data={uploads} options={uploadOptions} />
+  <DataTable data={uploads} options={uploadOptions} />
 {/if}
 
 {#if curations.length}
@@ -62,5 +62,5 @@
   {#if contributor_id}
     <p>Your contributor id is <code>{contributor_id}</code>.</p>
   {/if}
-  <Table data={curations} options={curationOptions} />
+  <DataTable data={curations} options={curationOptions} />
 {/if}
