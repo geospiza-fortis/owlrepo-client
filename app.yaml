@@ -2,6 +2,10 @@
 runtime: nodejs26
 entrypoint: node build
 
+# The site runs as an account without roles, not as the default App Engine account.
+# Terraform in owlrepo creates it, so it has to be applied before a deploy.
+service_account: website@owlrepo.iam.gserviceaccount.com
+
 build_env_variables:
   PROJECT_ID: "owlrepo"
   PUBLIC_OWLREPO_URL: "https://api-v1-6jpxgj6jpa-uc.a.run.app"
