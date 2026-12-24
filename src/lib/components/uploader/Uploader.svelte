@@ -1,4 +1,6 @@
 <script>
+  import Button from "#lib/components/ui/Button.svelte";
+  import CloseButton from "#lib/components/ui/CloseButton.svelte";
   import { onMount } from "svelte";
   import LastUpload, { refreshLastUpload } from "./LastUpload.svelte";
   import { cropImage, dataURItoBlob, readDataAsync } from "#lib/image.js";
@@ -30,7 +32,6 @@
   } = $props();
 
   let fileInputEl = $state();
-  let fileSubmitEl = $state();
   let screenshotsEl = $state();
 
   let progress = $state(0);
@@ -111,8 +112,7 @@
     }
   });
 
-  async function handleSubmit(event) {
-    event.preventDefault();
+  async function handleSubmit() {
     if (busy) return;
     busy = true;
     uploading = true;
@@ -211,47 +211,26 @@
         <li>{message}</li>
       {/each}
     </ul>
-    <button
-      type="button"
-      class="btn-close"
-      aria-label="Close"
-      onclick={clearErrors}
-    ></button>
+    <CloseButton onclick={clearErrors} />
   </div>
 {/if}
 
-<form onsubmit={handleSubmit}>
-  <!-- Nice way to hide the text: https://stackoverflow.com/a/14806776 -->
-  <input
-    bind:this={fileInputEl}
-    class="d-none"
-    aria-label="Screenshots"
-    type="file"
-    accept="image/png"
-    name="file[]"
-    id="fileInput"
-    multiple
-  />
-  <input
-    bind:this={fileSubmitEl}
-    class="d-none"
-    aria-label="Upload"
-    id="fileSubmit"
-    type="submit"
-    value="Upload"
-  />
-</form>
+<input
+  bind:this={fileInputEl}
+  class="d-none"
+  aria-label="Screenshots"
+  type="file"
+  accept="image/png"
+  id="fileInput"
+  multiple
+/>
 
 {#if !disableExternalUpload}
   <div class="drop-area" class:dragging>
     <p class="mb-2">Drop your screenshots here, or</p>
-    <button
-      class="btn btn-primary"
-      disabled={busy}
-      onclick={() => fileInputEl.click()}
-    >
+    <Button look="primary" disabled={busy} onclick={() => fileInputEl.click()}>
       Browse...
-    </button>
+    </Button>
   </div>
 {/if}
 
@@ -291,14 +270,14 @@
         <div class="row">
           {#if files.length > 0}
             <div class="col">
-              <button
+              <Button
+                look="primary"
                 id="upload-button"
-                class="btn btn-primary"
                 disabled={busy}
-                onclick={() => fileSubmitEl.click()}
+                onclick={handleSubmit}
               >
                 Upload
-              </button>
+              </Button>
             </div>
           {/if}
         </div>

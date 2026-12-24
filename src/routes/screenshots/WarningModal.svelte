@@ -1,4 +1,6 @@
 <script lang="ts">
+  import Button from "#lib/components/ui/Button.svelte";
+  import CloseButton from "#lib/components/ui/CloseButton.svelte";
   interface Props {
     header?: string;
     body?: string;
@@ -14,7 +16,7 @@
   };
 </script>
 
-<button class="btn btn-warning" onclick={toggle}>{header}</button>
+<Button onclick={toggle}>{header}</Button>
 
 {#if open}
   <div class="modal d-block" tabindex="-1" role="dialog">
@@ -22,25 +24,20 @@
       <div class="modal-content">
         <div class="modal-header">
           <h5 class="modal-title">{header}</h5>
-          <button
-            type="button"
-            class="btn-close"
-            aria-label="Close"
-            onclick={toggle}
-          ></button>
+          <CloseButton onclick={toggle} />
         </div>
         <div class="modal-body">
           <p>{body}</p>
         </div>
         <div class="modal-footer">
-          <button
-            class="btn btn-primary"
+          <Button
+            look="primary"
             onclick={() => {
               toggle();
               onClick();
-            }}>Yes</button
+            }}>Yes</Button
           >
-          <button class="btn btn-secondary" onclick={toggle}>Cancel</button>
+          <Button onclick={toggle}>Cancel</Button>
         </div>
       </div>
     </div>

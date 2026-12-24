@@ -1,4 +1,6 @@
 <script>
+  import Button from "#lib/components/ui/Button.svelte";
+  import CopyButton from "#lib/components/ui/CopyButton.svelte";
   import { templates } from "./templates.js";
 
   /**
@@ -12,8 +14,6 @@
   /** @type {Props} */
   let { schema = {}, sql = "", results = null, error = null } = $props();
 
-  let promptTooltip = $state(false);
-  let resultsTooltip = $state(false);
   let promptPreview = $state(false);
   let resultsPreview = $state(false);
 
@@ -85,86 +85,49 @@
     return out;
   }
 
-  async function copyPrompt() {
-    await navigator.clipboard.writeText(buildPromptMarkdown());
-    promptTooltip = true;
-    setTimeout(() => (promptTooltip = false), 2000);
-  }
-
-  async function copyResults() {
-    await navigator.clipboard.writeText(buildResultsMarkdown());
-    resultsTooltip = true;
-    setTimeout(() => (resultsTooltip = false), 2000);
-  }
+  const copy = (text) => navigator.clipboard.writeText(text);
 </script>
 
-<div class="d-flex gap-2">
-  <div class="position-relative">
-    <button
-      class="btn btn-outline-secondary btn-sm"
-      onclick={copyPrompt}
-      title="Copy schema and templates as an LLM prompt"
-    >
-      Copy Prompt
-    </button>
-    {#if promptTooltip}
-      <span
-        class="position-absolute top-100 start-50 translate-middle-x badge bg-success mt-1"
-      >
-        Copied!
-      </span>
-    {/if}
-  </div>
-
-  <div class="position-relative">
-    <button
-      class="btn btn-outline-secondary btn-sm"
-      onclick={copyResults}
-      disabled={!results && !error}
-      title="Copy query results as a markdown table"
-    >
-      Copy Results
-    </button>
-    {#if resultsTooltip}
-      <span
-        class="position-absolute top-100 start-50 translate-middle-x badge bg-success mt-1"
-      >
-        Copied!
-      </span>
-    {/if}
-  </div>
-
-  <button
-    class="btn btn-outline-secondary btn-sm"
+<CopyButton
+  label="Copy Prompt"
+  title="Copy schema and templates as an LLM prompt"
+  copy={() => copy(buildPromptMarkdown())}
+/>
+<CopyButton
+  label="Copy Results"
+  title="Copy query results as a markdown table"
+  disabled={!results && !error}
+  copy={() => copy(buildResultsMarkdown())}
+/>
+<Button
+  title="Preview the LLM prompt"
+  expanded={promptPreview}
+  onclick={() => {
+    promptPreview = !promptPreview;
+    resultsPreview = false;
+  }}
+>
+  {promptPreview ? "Hide" : "Preview"} Prompt
+</Button>
+{#if results || error}
+  <Button
+    title="Preview the results markdown"
+    expanded={resultsPreview}
     onclick={() => {
-      promptPreview = !promptPreview;
-      resultsPreview = false;
+      resultsPreview = !resultsPreview;
+      promptPreview = false;
     }}
-    title="Preview the LLM prompt"
   >
-    {promptPreview ? "Hide" : "Preview"} Prompt
-  </button>
-
-  {#if results || error}
-    <button
-      class="btn btn-outline-secondary btn-sm"
-      onclick={() => {
-        resultsPreview = !resultsPreview;
-        promptPreview = false;
-      }}
-      title="Preview the results markdown"
-    >
-      {resultsPreview ? "Hide" : "Preview"} Results
-    </button>
-  {/if}
-</div>
+    {resultsPreview ? "Hide" : "Preview"} Results
+  </Button>
+{/if}
 
 {#if promptPreview}
-  <pre class="preview-block mt-2">{buildPromptMarkdown()}</pre>
+  <pre class="preview-block w-100 mt-2">{buildPromptMarkdown()}</pre>
 {/if}
 
 {#if resultsPreview && (results || error)}
-  <pre class="preview-block mt-2">{buildResultsMarkdown()}</pre>
+  <pre class="preview-block w-100 mt-2">{buildResultsMarkdown()}</pre>
 {/if}
 
 <style>

@@ -1,4 +1,6 @@
 <script>
+  import CloseButton from "#lib/components/ui/CloseButton.svelte";
+  import Fold from "#lib/components/ui/Fold.svelte";
   import { run } from "svelte/legacy";
 
   import { onMount } from "svelte";
@@ -6,7 +8,7 @@
   import { formatPrice } from "#lib/utils.js";
   import { groupBy, random } from "lodash-es";
   import localforage from "localforage";
-  import { transform } from "./index.js";
+  import { transform } from "#lib/guide.js";
   import Loading from "#lib/components/ui/Loading.svelte";
   import Select from "#lib/components/ui/Select.svelte";
   import Slider from "#lib/components/ui/Slider.svelte";
@@ -130,26 +132,14 @@
     Search for <i>{random_item.search_item}</i>
     ({random_item.days_since_update} days old) and
     <a href="/upload">make an upload</a> today!
-    <button
-      type="button"
-      class="btn-close"
-      aria-label="Close"
-      onclick={() => (showAlert = false)}
-    ></button>
+    <CloseButton onclick={() => (showAlert = false)} />
   </div>
 {/if}
 
 {#snippet fold(open, toggle, controls, text)}
-  <button
-    type="button"
-    class="fold-toggle d-md-none"
-    aria-expanded={open}
-    aria-controls={controls}
-    onclick={toggle}
-  >
-    <span class="fold-marker" class:open aria-hidden="true"></span>
-    <span class="text-truncate">{text}</span>
-  </button>
+  <div class="d-md-none">
+    <Fold {open} {controls} onclick={toggle}>{text}</Fold>
+  </div>
 {/snippet}
 
 <div class="container">
@@ -238,30 +228,6 @@
     align-items: center;
     gap: 0.75rem;
     margin-top: 0.5rem;
-  }
-
-  .fold-toggle {
-    display: flex;
-    align-items: center;
-    width: 100%;
-    min-height: 44px;
-    padding: 0;
-    border: 0;
-    background: none;
-    color: inherit;
-    text-align: left;
-  }
-
-  .fold-marker {
-    flex: none;
-    margin-right: 0.6rem;
-    border: 0.35rem solid transparent;
-    border-right-width: 0;
-    border-left: 0.6rem solid currentColor;
-  }
-
-  .fold-marker.open {
-    transform: rotate(90deg);
   }
 
   /* below the md breakpoint of bootstrap */

@@ -6,7 +6,7 @@
     { text: "Charts", href: "/charts" },
     { text: "Explore", href: "/explore" },
     { text: "About", href: "/about" },
-    { text: "Recommendation", href: "/recommendation" },
+    { text: "Recommendations", href: "/recommendation" },
     { text: "Personal", href: "/personal" },
     { text: "Sign and Verify", href: "/sign" },
     {
@@ -21,6 +21,7 @@
 </script>
 
 <script>
+  import NavToggle from "./ui/NavToggle.svelte";
   import { preventDefault, stopPropagation } from "svelte/legacy";
 
   import { browser } from "$app/env";
@@ -56,13 +57,7 @@
       owlrepo
     </a>
   {/if}
-  <button
-    class="navbar-toggler ms-auto"
-    type="button"
-    aria-label="Toggle navigation"
-    onclick={() => (isOpen = !isOpen)}
-    ><span class="navbar-toggler-icon"></span></button
-  >
+  <NavToggle open={isOpen} onclick={() => (isOpen = !isOpen)} />
 
   <div class="collapse navbar-collapse" class:show={isOpen}>
     <ul class="nav mx-auto">

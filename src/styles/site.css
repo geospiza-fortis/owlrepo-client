@@ -39,9 +39,6 @@ code {
 .form-control::placeholder {
   color: var(--owl-placeholder);
 }
-.btn-outline-primary {
-  --bs-btn-color: var(--owl-link);
-}
 /* the theme uses dark outlines that are hard to see on a dark page */
 .btn-outline-secondary {
   --bs-btn-color: var(--owl-quiet-text);

@@ -5,7 +5,7 @@ import { toSlug } from "#lib/slug.js";
 import {
   transform as transformGuide,
   type CategorizedScroll,
-} from "../../routes/guide/index.js";
+} from "#lib/guide.js";
 import { getCounts, getListings } from "./listings.js";
 import { isNamed } from "#lib/missing.js";
 import type { IndexedItem, PriceSummary } from "#lib/prices.js";

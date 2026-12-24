@@ -1,5 +1,5 @@
 <script>
-  import Guide from "./guide/Guide.svelte";
+  import Guide from "#lib/components/guide/Guide.svelte";
   import Seo from "#lib/components/Seo.svelte";
 </script>
 

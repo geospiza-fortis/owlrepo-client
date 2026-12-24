@@ -1,4 +1,6 @@
 <script>
+  import Button from "#lib/components/ui/Button.svelte";
+  import CopyButton from "#lib/components/ui/CopyButton.svelte";
   import { onMount } from "svelte";
   import {
     getDB,
@@ -162,7 +164,7 @@ LIMIT 25`);
     }
   }
 
-  function handleShare() {
+  function share() {
     const state = { sql };
     if (chartVisible) state.chart = chartConfig;
     const url = buildShareUrl(
@@ -170,12 +172,8 @@ LIMIT 25`);
       window.location.pathname,
       state,
     );
-    navigator.clipboard.writeText(url);
-    shareTooltip = true;
-    setTimeout(() => (shareTooltip = false), 2000);
+    return navigator.clipboard.writeText(url);
   }
-
-  let shareTooltip = $state(false);
 
   async function handleTemplateSelect(e) {
     const { sql: templateSql, chart } = e.detail;
@@ -202,18 +200,7 @@ LIMIT 25`);
   <h1>SQL Explorer</h1>
   <div class="d-flex gap-2 mb-3 flex-wrap">
     <TemplateQueries on:select={handleTemplateSelect} />
-    <div class="position-relative">
-      <button class="btn btn-outline-secondary btn-sm" onclick={handleShare}>
-        Share
-      </button>
-      {#if shareTooltip}
-        <span
-          class="position-absolute top-100 start-50 translate-middle-x badge bg-success mt-1"
-        >
-          Copied!
-        </span>
-      {/if}
-    </div>
+    <CopyButton label="Share" title="Copy a link to this query" copy={share} />
     <PromptBuilder {schema} {sql} {results} {error} />
   </div>
 
@@ -233,8 +220,8 @@ LIMIT 25`);
         />
 
         <div class="d-flex gap-2 mt-2 mb-3">
-          <button
-            class="btn btn-primary btn-sm"
+          <Button
+            look="primary"
             onclick={runQuery}
             disabled={isRunning || isLoading}
           >
@@ -249,13 +236,10 @@ LIMIT 25`);
             {:else}
               &#9654; Run (Ctrl+Enter)
             {/if}
-          </button>
-          <button
-            class="btn btn-outline-secondary btn-sm"
-            onclick={() => (chartVisible = !chartVisible)}
-          >
+          </Button>
+          <Button onclick={() => (chartVisible = !chartVisible)}>
             {chartVisible ? "Hide Chart" : "Show Chart"}
-          </button>
+          </Button>
         </div>
 
         <ResultsTable columns={results?.columns} rows={results?.rows} {error} />

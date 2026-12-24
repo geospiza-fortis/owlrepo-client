@@ -1,4 +1,5 @@
 <script>
+  import CopyButton from "#lib/components/ui/CopyButton.svelte";
   import { page } from "$app/state";
   import { onMount } from "svelte";
   import Loading from "#lib/components/ui/Loading.svelte";
@@ -40,15 +41,12 @@
     return first ? `Upload of ${formatTime(first)}` : "Upload";
   }
 
-  const COPY = "Copy to Clipboard";
-  let copyLabel = $state(COPY);
   // the table only tells through its options whether copying worked
   let copied = false;
   function copy() {
     copied = false;
     table.copyToClipboard("active");
-    copyLabel = copied ? "Copied" : "Could not copy";
-    setTimeout(() => (copyLabel = COPY), 2000);
+    return copied;
   }
 
   onMount(async () => {
@@ -91,9 +89,9 @@
 {#if flattened}
   <SummaryView {flattened} />
   <h2>Results</h2>
-  <button class="btn btn-info" onclick={copy}>
-    {copyLabel}
-  </button>
+  <div class="mb-2">
+    <CopyButton {copy} />
+  </div>
 {:else if failed}
   <LoadError what="The results" />
 {:else if status == 404}

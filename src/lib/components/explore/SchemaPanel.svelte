@@ -1,4 +1,6 @@
 <script>
+  import Button from "#lib/components/ui/Button.svelte";
+  import Fold from "#lib/components/ui/Fold.svelte";
   let { schema = {} } = $props();
 
   let expanded = $state(false);
@@ -16,28 +18,21 @@
 </script>
 
 <div class="mb-3">
-  <button
-    class="btn btn-sm btn-outline-secondary"
-    onclick={() => (expanded = !expanded)}
-  >
+  <Button {expanded} onclick={() => (expanded = !expanded)}>
     {expanded ? "Hide" : "Show"} Schema
-    <span class="ms-1">{expanded ? "\u25B2" : "\u25BC"}</span>
-  </button>
+  </Button>
 
   {#if expanded}
     <div class="schema-panel mt-2">
       {#each filteredSchema as [table, columns]}
         <div class="schema-table">
-          <button
-            class="btn btn-sm btn-link text-light text-decoration-none p-0"
+          <Fold
+            open={!!expandedTables[table]}
             onclick={() => toggleTable(table)}
           >
-            <span class="me-1"
-              >{expandedTables[table] ? "\u25BC" : "\u25B6"}</span
-            >
             <strong>{table}</strong>
             <span class="text-muted ms-1">({columns.length} cols)</span>
-          </button>
+          </Fold>
           {#if expandedTables[table]}
             <ul class="list-unstyled ms-3 mb-0">
               {#each columns as col}

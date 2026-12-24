@@ -1,4 +1,5 @@
 <script>
+  import Button from "#lib/components/ui/Button.svelte";
   import { run } from "svelte/legacy";
 
   import { invoke } from "@tauri-apps/api/tauri";
@@ -67,20 +68,18 @@
         >
         {#if uploadsWithBatch[batch.datetime]}
           <a href={`/listing/${uploadsWithBatch[batch.datetime].task_id}`}
-            ><span class="badge badge-success"
+            ><span class="badge bg-success text-dark"
               >Uploaded: {uploadsWithBatch[batch.datetime].task_id}</span
             ></a
           >
-          <button
-            class="btn btn-warning"
-            disabled={busy}
-            onclick={() => triggerUpload(batch)}>Reupload to OwlRepo</button
+          <Button disabled={busy} onclick={() => triggerUpload(batch)}
+            >Reupload to OwlRepo</Button
           >
         {:else}
-          <button
-            class="btn btn-primary"
+          <Button
+            look="primary"
             disabled={busy}
-            onclick={() => triggerUpload(batch)}>Upload to OwlRepo</button
+            onclick={() => triggerUpload(batch)}>Upload to OwlRepo</Button
           >
         {/if}
         {#if current_batch && current_batch.name == batch.name}
