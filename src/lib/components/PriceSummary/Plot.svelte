@@ -60,4 +60,15 @@
   let data = $derived(row ? row.getData() : null);
 </script>
 
-<Plot {data} transform={transformPlot} {layout} />
+<div class="summary-plot">
+  <Plot {data} transform={transformPlot} {layout} />
+</div>
+
+<style>
+  /* on a phone, the buttons of Plotly would cover the title */
+  @media (max-width: 575.98px) {
+    .summary-plot :global(.modebar) {
+      display: none;
+    }
+  }
+</style>

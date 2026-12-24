@@ -475,3 +475,50 @@ test("an upload of the desktop app worked, also if the list cannot be read again
   await expect(page.locator(".alert-danger")).toHaveCount(0);
   await expect(choices.first()).toBeEnabled();
 });
+
+for (const width of [360, 390]) {
+  test(`a preview fits at ${width} pixels, and the upload stays the same`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 844 });
+    let body;
+    await answerUploads(page, { json: { task_id: "phone-task" } });
+    page.on("request", (request) => {
+      if (request.url().endsWith("/api/v1/upload"))
+        body = request.postDataBuffer();
+    });
+    await page.goto("/upload", { waitUntil: "networkidle" });
+    await page.setInputFiles(
+      "#fileInput",
+      file(NAMES[0], await makeScreenshot(page)),
+    );
+    const box = page.locator("#screenshots");
+    const image = box.locator("img");
+    const extra = () => box.evaluate((el) => el.scrollWidth - el.clientWidth);
+    await expect(image).toHaveAttribute("alt", NAMES[0]);
+    expect(await extra()).toBeLessThanOrEqual(0);
+    const { shape, whole, src } = await image.evaluate((img) => ({
+      shape: img.width / img.height,
+      whole: img.naturalWidth / img.naturalHeight,
+      src: img.src,
+    }));
+    expect(shape).toBeCloseTo(whole, 1);
+
+    await image.click();
+    await expect(image).toHaveClass(/selected/);
+    await image.click();
+    await expect(image).not.toHaveClass(/selected/);
+
+    await page.locator("#upload-button").click();
+    await expect(page.locator("#last-upload a")).toBeVisible();
+    expect(body.includes(Buffer.from(src.split(",")[1], "base64"))).toBe(true);
+    // the last upload has a preview too
+    await expect(page.locator("#last-upload img")).toBeVisible();
+    expect(await extra()).toBeLessThanOrEqual(0);
+  });
+}
+
+test("the page of the desktop app has a title", async ({ page }) => {
+  await page.goto("/screenshots");
+  await expect(page).toHaveTitle("OwlRepo | Screenshots");
+});

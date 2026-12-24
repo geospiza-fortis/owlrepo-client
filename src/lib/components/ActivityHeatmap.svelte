@@ -38,11 +38,13 @@
       heatmapEl.innerHTML = "";
       cal.destroy();
     }
+    const cellSize = getCellSize(range);
     cal = new CalHeatMap();
     cal.init({
       domain: "month",
       subdomain: "day",
       range: range,
+      cellSize,
       start: moment()
         .subtract(range - 1, "months")
         .toDate(),
@@ -63,7 +65,21 @@
   function getRange(max_range) {
     // We initialize using the fact that the default 12 months fits nicely into
     // 850px, taking into account the max width.
-    return Math.min(Math.round(getWindowWidth() / (850 / 12)), max_range);
+    const range = Math.round(getWindowWidth() / (850 / 12));
+    return Math.min(Math.max(range, 6), max_range);
+  }
+
+  // Smaller days on a phone, so that all months fit. The calendar has a column
+  // for each week of a month, 2px between the days, and 2px between the months.
+  function getCellSize(range) {
+    if (getWindowWidth() >= 576) return 10;
+    let columns = 0;
+    for (let i = 0; i < range; i++) {
+      const month = moment().startOf("month").subtract(i, "months");
+      columns += Math.ceil((month.isoWeekday() - 1 + month.daysInMonth()) / 7);
+    }
+    const space = heatmapEl.clientWidth - 2 * range;
+    return Math.min(10, Math.floor(space / columns) - 2);
   }
 
   onMount(async () => {
