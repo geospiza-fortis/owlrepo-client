@@ -29,7 +29,6 @@
 
   let fileInputEl = $state();
   let fileSubmitEl = $state();
-  let uploadButtonEl = $state();
   let screenshotsEl = $state();
 
   let progress = $state(0);
@@ -38,6 +37,10 @@
   let errorMessages = $state([]);
   let errorTitle = $state("");
   let dragging = $state(false);
+  let reading = $state(false);
+  let uploading = $state(false);
+  // the files of an upload are fixed, and reading counts one selection at a time
+  let busy = $derived(reading || uploading);
 
   // larger uploads have failed before
   const MAX_FILES = 100;
@@ -49,6 +52,8 @@
   }
 
   async function appendToFiles(filelist) {
+    if (busy) return;
+    reading = true;
     clearErrors();
     total = filelist.length;
     for (let i = 0; i < filelist.length; i++) {
@@ -69,6 +74,7 @@
       errorTitle = `${error} of ${total} files cannot be used:`;
     }
     progress = total;
+    reading = false;
   }
 
   onMount(async () => {
@@ -85,7 +91,7 @@
 
     window.onkeydown = (ev) => {
       //   console.log(ev.key);
-      if (ev.key === "Delete") {
+      if (ev.key === "Delete" && !busy) {
         // get the index of files that are selected
         files = files.filter((file) => !file.selected);
         console.log(files.map((e) => e.name));
@@ -100,14 +106,20 @@
       };
       fileInputEl.onchange = async (ev) => {
         await appendToFiles(fileInputEl.files);
+        // the same files can be chosen again after a mistake
+        fileInputEl.value = "";
       };
     }
   });
 
   async function handleSubmit(event) {
     event.preventDefault();
-    // TODO: disable more file uploads
-    uploadButtonEl.disabled = true;
+    if (busy) return;
+    uploading = true;
+    const sent = [...files];
+    const batch = batch_id;
+    // files that could not be read are not part of the upload
+    const unread = error ? errorMessages : [];
     errorMessages = [];
     errorTitle = "";
     // ignore everything in the current form
@@ -145,7 +157,6 @@
         if (rejected.length) {
           errorTitle = "Nothing was uploaded, because of these files:";
           errorMessages = rejected;
-          uploadButtonEl.disabled = false;
           return;
         }
         if (resp.status === 429)
@@ -155,7 +166,9 @@
         throw `The upload failed with status ${resp.status}.`;
       }
 
-      let preview = files[0];
+      const refused = (data.rejected ?? []).map(({ name }) => name);
+      const preview =
+        sent.find((file) => !refused.includes(file.name)) ?? sent[0];
       files = [];
       progress = 0;
       error = 0;
@@ -163,10 +176,11 @@
       // save a preview to local storage
       let cropped = await cropImage(preview.img, 35, 35 + 50, 10, 10 + 413);
       refreshLastUpload(cropped, data.task_id);
-      await updatePersonalUploads(data.task_id, batch_id);
-      if (rejected.length) {
-        errorTitle = "These files were not uploaded, but all others were:";
-        errorMessages = rejected;
+      await updatePersonalUploads(data.task_id, batch);
+      if (rejected.length || unread.length) {
+        const count = sent.length - rejected.length;
+        errorTitle = `${count} ${count === 1 ? "screenshot was" : "screenshots were"} uploaded. These files were not:`;
+        errorMessages = [...unread, ...rejected];
       }
       onUpload();
     } catch (e) {
@@ -176,7 +190,8 @@
           ? e
           : "The upload failed. Please check your connection and try again.",
       ];
-      uploadButtonEl.disabled = false;
+    } finally {
+      uploading = false;
     }
   }
 </script>
@@ -224,7 +239,11 @@
 {#if !disableExternalUpload}
   <div class="drop-area" class:dragging>
     <p class="mb-2">Drop your screenshots here, or</p>
-    <button class="btn btn-primary" onclick={() => fileInputEl.click()}>
+    <button
+      class="btn btn-primary"
+      disabled={busy}
+      onclick={() => fileInputEl.click()}
+    >
       Browse...
     </button>
   </div>
@@ -239,7 +258,9 @@
 
 {#if total > 0}
   <p role="status">
-    {#if progress < total}
+    {#if uploading}
+      Uploading...
+    {:else if progress < total}
       Reading screenshot {progress + 1} of {total}...
     {:else if files.length === 1}
       1 screenshot is ready to upload.
@@ -265,9 +286,9 @@
           {#if files.length > 0}
             <div class="col">
               <button
-                bind:this={uploadButtonEl}
                 id="upload-button"
                 class="btn btn-primary"
+                disabled={busy}
                 onclick={() => fileSubmitEl.click()}
               >
                 Upload
