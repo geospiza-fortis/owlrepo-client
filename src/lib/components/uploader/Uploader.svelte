@@ -65,6 +65,9 @@
     }
     files = [...files];
     errorMessages = [...errorMessages];
+    if (error) {
+      errorTitle = `${error} of ${total} files cannot be used:`;
+    }
     progress = total;
   }
 
@@ -233,11 +236,15 @@
 {/if}
 
 {#if total > 0}
-  {#if progress < total}
-    Processing {progress}/{total}
-    {#if error}with {error} errors{/if}
-    ...
-  {:else}Processed {progress}/{total} with {error} errors.{/if}
+  <p role="status">
+    {#if progress < total}
+      Reading screenshot {progress + 1} of {total}...
+    {:else if files.length === 1}
+      1 screenshot is ready to upload.
+    {:else if files.length}
+      {files.length} screenshots are ready to upload.
+    {/if}
+  </p>
 {/if}
 
 <div id="container">

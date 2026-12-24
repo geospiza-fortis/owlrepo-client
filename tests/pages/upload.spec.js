@@ -73,7 +73,9 @@ test.describe("Upload page", () => {
       mimeType: "image/png",
       buffer: Buffer.from(png, "base64"),
     });
-    await expect(page.getByText("Bad filename")).toBeVisible();
+    await expect(
+      page.getByText("not-a-screenshot.png: the name is not one"),
+    ).toBeVisible();
   });
 
   test("crops, signs and uploads a screenshot", async ({ page }) => {
@@ -130,7 +132,10 @@ test.describe("Upload page", () => {
       file(NAMES[2], png.subarray(0, png.length - 100)),
       file(NAMES[3], png),
     ]);
-    await expect(page.getByText("Processed 4/4 with 3 errors")).toBeVisible();
+    await expect(page.getByText("3 of 4 files cannot be used")).toBeVisible();
+    await expect(
+      page.getByText("1 screenshot is ready to upload."),
+    ).toBeVisible();
     const messages = page.locator(".alert-danger li");
     await expect(messages).toHaveText(
       NAMES.slice(0, 3).map(
@@ -141,6 +146,32 @@ test.describe("Upload page", () => {
       "alt",
       NAMES[3],
     );
+  });
+
+  test("tells what is wrong with a picture", async ({ page }) => {
+    await page.goto("/upload", { waitUntil: "networkidle" });
+    const [small, empty] = await page.evaluate(() =>
+      [
+        [100, 50],
+        [800, 600],
+      ].map(([width, height]) => {
+        const canvas = Object.assign(document.createElement("canvas"), {
+          width,
+          height,
+        });
+        canvas.getContext("2d").fillRect(0, 0, width, height);
+        return canvas.toDataURL("image/png").split(",")[1];
+      }),
+    );
+    await page.setInputFiles("#fileInput", [
+      file(NAMES[0], Buffer.from(small, "base64")),
+      file(NAMES[1], Buffer.from(empty, "base64")),
+    ]);
+    await expect(page.getByText("2 of 2 files cannot be used")).toBeVisible();
+    const messages = page.locator(".alert-danger li");
+    await expect(messages.nth(0)).toContainText("without cropping");
+    await expect(messages.nth(1)).toContainText("no owl search was found");
+    await expect(page.getByText("ready to upload")).toHaveCount(0);
   });
 
   test("shows the files that the server rejected", async ({ page }) => {

@@ -32,6 +32,13 @@ function percentFormatter(cell: Cell): string {
   return formatPercent(cell.getValue());
 }
 
+/** The date and time of a screenshot, for example 2024-01-04 13:42. */
+function formatTime(value: string | Missing): string {
+  return String(value ?? "")
+    .replace("T", " ")
+    .slice(0, 16);
+}
+
 // when the response was last updated, in the time zone of the visitor
 function lastModified(response: Response): string | null {
   const value = response.headers.get("last-modified");
@@ -41,6 +48,7 @@ function lastModified(response: Response): string | null {
 export {
   formatPercent,
   formatPrice,
+  formatTime,
   lastModified,
   percentFormatter,
   shortFormatter,

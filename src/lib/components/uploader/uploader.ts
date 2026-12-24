@@ -83,7 +83,7 @@ async function parseFile(
   dataUrl: string,
 ): Promise<ParsedFile> {
   if (!validateFilename(filename) && !validateFilenameMac(filename)) {
-    throw `Bad filename for screenshot: ${filename}`;
+    throw `${filename}: the name is not one that the game gives a screenshot, like MapleLegends_01-12-2026_10-00-00.png. Please choose the original file.`;
   }
 
   let uncropped: HTMLImageElement;
@@ -120,12 +120,12 @@ async function parseFile(
   } else if (uncropped.height == 902 && uncropped.width == 1136) {
     cropDim = getDim(269, 350);
   } else {
-    throw `Bad dimensions for file: ${filename}`;
+    throw `${filename}: the size of ${uncropped.width}x${uncropped.height} is not one of the game. Please choose the original screenshot, without cropping or resizing it.`;
   }
 
   let img = await cropImage(dataUrl, ...cropDim);
   if (!(await validateOwl(img))) {
-    throw `Bad image: ${filename}`;
+    throw `${filename}: no owl search was found. Please take the screenshot while the search results are open, and leave their window where it opens.`;
   }
   return { img: img, name: filename, selected: false };
 }

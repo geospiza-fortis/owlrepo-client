@@ -217,6 +217,7 @@
           <SearchBox
             data={user_filtered_price_data}
             bind:result={filtered_price_data}
+            loaded={price_data.length > 0}
           />
         </div>
       {/if}

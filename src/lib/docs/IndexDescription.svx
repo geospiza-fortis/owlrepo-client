@@ -45,7 +45,7 @@ For the most part, yes. There is validation and cleaning to ensure the quality
 of the data is acceptable for general use.
 
 You may notice typos and unusual values when looking at the listing page. You
-can get a good sense of market prices by sticking to to reliable fields like the
+can get a good sense of market prices by sticking to reliable fields like the
 search result count (`Listed`), the 1st quartile (`p25`), or the median (`p50`).
 
 The sum of bundles (`Bundle`) is generally unreliable due to an issue with text

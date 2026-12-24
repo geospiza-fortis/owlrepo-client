@@ -25,9 +25,11 @@
     );
   }
 
-  let threshold_age = $state();
-  let threshold_price = $state();
-  let threshold_search = $state();
+  let threshold_age = $state(28);
+  let threshold_price = $state(350000);
+  let threshold_search = $state(8);
+  // do not overwrite the saved settings before they are loaded
+  let settingsLoaded = $state(false);
 
   let last_modified = $state();
   let failed = $state(false);
@@ -35,13 +37,13 @@
   let search_item_index = $state([]);
 
   run(() => {
-    threshold_age && localforage.setItem("rec-age", threshold_age);
+    settingsLoaded && localforage.setItem("rec-age", threshold_age);
   });
   run(() => {
-    threshold_price && localforage.setItem("rec-price", threshold_price);
+    settingsLoaded && localforage.setItem("rec-price", threshold_price);
   });
   run(() => {
-    threshold_search && localforage.setItem("rec-search", threshold_search);
+    settingsLoaded && localforage.setItem("rec-search", threshold_search);
   });
 
   let predData = $derived(
@@ -52,9 +54,12 @@
   );
 
   onMount(async () => {
-    threshold_age = (await localforage.getItem("rec-age")) || 28;
-    threshold_price = (await localforage.getItem("rec-price")) || 350000;
-    threshold_search = (await localforage.getItem("rec-search")) || 8;
+    threshold_age = (await localforage.getItem("rec-age")) ?? threshold_age;
+    threshold_price =
+      (await localforage.getItem("rec-price")) ?? threshold_price;
+    threshold_search =
+      (await localforage.getItem("rec-search")) ?? threshold_search;
+    settingsLoaded = true;
 
     const getData = async (route) => {
       let { data, response } = await download(route);
@@ -118,14 +123,14 @@
   <label>
     <input
       type="number"
-      min={10000}
+      min={0}
       max={1000000}
       step={50000}
       bind:value={threshold_price}
     />
     <input
       type="range"
-      min={10000}
+      min={0}
       max={1000000}
       step={50000}
       aria-label="price threshold"

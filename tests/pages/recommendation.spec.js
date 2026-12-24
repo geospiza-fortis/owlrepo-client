@@ -29,4 +29,31 @@ test.describe("Recommendation page", () => {
       timeout: 30_000,
     });
   });
+
+  test("starts with useful values and keeps the ones of a visitor", async ({
+    page,
+  }) => {
+    const sliders = page.locator("input[type='range']");
+    const values = () =>
+      sliders.evaluateAll((inputs) => inputs.map((input) => input.value));
+    await page.goto("/recommendation");
+    await expect(page.locator(".tabulator-row").first()).toBeVisible();
+    expect(await values()).toEqual(["28", "8", "350000"]);
+
+    await sliders.nth(0).fill("7");
+    await sliders.nth(1).fill("12");
+    await sliders.nth(2).fill("600000");
+    await page.waitForTimeout(300);
+    await page.reload();
+    await expect.poll(values).toEqual(["7", "12", "600000"]);
+  });
+
+  test("links to the page of an item", async ({ page }) => {
+    await page.goto("/recommendation");
+    const link = page.locator(".tabulator-row a").first();
+    const name = await link.textContent();
+    await link.click();
+    await expect(page).toHaveURL(/\/items\/\w+/);
+    await expect(page.locator("h1")).toHaveText(name);
+  });
 });
