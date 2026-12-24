@@ -75,6 +75,12 @@ test.describe("Recommendation page", () => {
       await more.press("Enter");
       await expect(more).toHaveAttribute("aria-expanded", "true");
       await expect(values).toBeVisible();
+      // the page scrolls, not the table
+      const hidden = await page
+        .locator(".tabulator-tableHolder")
+        .first()
+        .evaluate((holder) => holder.scrollHeight - holder.clientHeight);
+      expect(hidden).toBe(0);
       await more.press("Enter");
       await expect(values).toBeHidden();
     }
