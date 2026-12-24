@@ -9,6 +9,7 @@ main h2 {
   font-size: 1.5rem;
 }
 main h3 {
+  margin-top: 1rem;
   font-size: 1.25rem;
 }
 /* the prices should start early on a small screen */
