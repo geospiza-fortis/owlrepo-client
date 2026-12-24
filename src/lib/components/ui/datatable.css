@@ -73,6 +73,10 @@
   display: flex;
   flex-wrap: wrap;
 }
+/* Tabulator sets the height of all closed rows, which adds a second scrollbar */
+.data-table.phone .tabulator-tableHolder {
+  height: auto !important;
+}
 .data-table.phone .tabulator-row .tabulator-cell {
   /* Tabulator sets the height of one line */
   height: auto !important;
