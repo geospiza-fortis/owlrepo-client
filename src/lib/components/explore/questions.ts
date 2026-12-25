@@ -9,6 +9,8 @@ export interface Question {
   /** What it shows, in one line */
   description?: string;
   sql: string;
+  /** Whether the server has the answer, which saves the download of DuckDB. */
+  isFast?: boolean;
   chart: ChartConfig;
   /** Shown instead of the results. The SQL is only an example then. */
   view?: Component;
@@ -45,8 +47,9 @@ SELECT search_item AS item,
 FROM items
 WHERE search_item ILIKE '%scroll%'
   AND p50 IS NOT NULL
-ORDER BY search_item_timestamp DESC
+ORDER BY search_item_timestamp DESC, item
 LIMIT 20`,
+    isFast: true,
     chart: { type: "bar", x: "item", y: "median", color: null },
   },
   {
@@ -102,6 +105,7 @@ FROM listing
 WHERE search_item_timestamp IS NOT NULL
 GROUP BY month
 ORDER BY month`,
+    isFast: true,
     chart: { type: "line", x: "month", y: "uploads", color: null },
   },
   {
@@ -115,8 +119,9 @@ SELECT search_item AS item,
   search_item_timestamp::DATE AS updated
 FROM items
 WHERE p50 IS NOT NULL
-ORDER BY search_results DESC
+ORDER BY search_results DESC, item
 LIMIT 20`,
+    isFast: true,
     chart: { type: "bar", x: "item", y: "results", color: null },
   },
 ];
