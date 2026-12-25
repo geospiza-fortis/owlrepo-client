@@ -1,4 +1,5 @@
 <script>
+  import AskForUpload from "#lib/components/AskForUpload.svelte";
   import PriceQuantityCharts from "#lib/components/PriceQuantityCharts.svelte";
   import { formatPercent, formatPrice } from "#lib/utils.js";
   import Table from "#lib/components/ui/Table.svelte";
@@ -30,6 +31,9 @@
 </nav>
 
 <h1>{data.searchItemName}</h1>
+
+<!-- the newest is first -->
+<AskForUpload timestamp={data.listings[0].search_item_timestamp} />
 
 <PriceQuantityCharts
   data={data.listings}

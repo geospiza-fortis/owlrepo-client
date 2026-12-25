@@ -736,3 +736,42 @@ test("other pages do not react to files", async ({ page }) => {
   await expect(page).toHaveURL("/about");
   expect(await isUsed()).toBe(false);
 });
+
+for (const { device, ...viewport } of [
+  { device: "a computer", width: 1280, height: 800 },
+  { device: "a phone", width: 390, height: 844 },
+]) {
+  test(`"learn how" leads to the instructions on ${device}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize(viewport);
+    // the last upload has a picture above the instructions
+    await page.addInitScript(() => {
+      const canvas = document.createElement("canvas");
+      canvas.width = 413;
+      canvas.height = 50;
+      localStorage.setItem("last-upload-data-url", canvas.toDataURL());
+      localStorage.setItem("last-upload-task-id", "a");
+    });
+    const heading = page.getByRole("heading", { name: "Upload Instructions" });
+    /** The heading is near the top, also after the picture moved it a bit. */
+    const expectTop = async () => {
+      await expect(page.locator("#last-upload img")).toHaveCount(1);
+      await page.waitForLoadState("networkidle");
+      await page.waitForTimeout(500);
+      const { y } = await heading.boundingBox();
+      expect(y).toBeGreaterThanOrEqual(0);
+      expect(y).toBeLessThan(viewport.height / 4);
+    };
+    await page.goto("/items");
+    const href = await page.locator("tbody a").first().getAttribute("href");
+    await page.goto(href, { waitUntil: "networkidle" });
+    await page.getByRole("link", { name: "learn how" }).click();
+    await expect(page).toHaveURL("/upload#instructions");
+    await expectTop();
+    // and from another site
+    await page.goto("/about");
+    await page.goto("/upload#instructions");
+    await expectTop();
+  });
+}

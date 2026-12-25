@@ -1,12 +1,11 @@
 <script>
-  import CloseButton from "#lib/components/ui/CloseButton.svelte";
   import Fold from "#lib/components/ui/Fold.svelte";
   import { run } from "svelte/legacy";
 
   import { onMount } from "svelte";
   import { downloadJSON } from "#lib/download.js";
   import { formatPrice } from "#lib/utils.js";
-  import { groupBy, random } from "lodash-es";
+  import { groupBy } from "lodash-es";
   import localforage from "localforage";
   import { transform } from "#lib/guide.js";
   import Loading from "#lib/components/ui/Loading.svelte";
@@ -17,7 +16,6 @@
   import Preload from "#lib/components/Preload.svelte";
   import PriceGrid from "./PriceGrid.svelte";
   import Changelog from "./Changelog.svelte";
-  import moment from "moment";
   import FrontMatter from "#lib/docs/FrontMatter.svx";
 
   const metric_names = {
@@ -34,7 +32,6 @@
   const DEFAULT_THRESHOLD = 500000;
   const PAGE_URL = "/api/v2/pages/home";
 
-  let showAlert = $state(true);
   // small screens fold these away, larger ones always show them
   let filtersOpen = $state(false);
   let aboutOpen = $state(false);
@@ -49,8 +46,6 @@
   // raw, since rows never change and tracking each of them takes time
   let price_data = $state.raw([]);
   let filtered_price_data = $state.raw([]);
-  let uploads = $state([]);
-  let uploadsLoaded = $state(false);
   let failed = $state(false);
   let loaded = $state(false);
 
@@ -78,16 +73,6 @@
     groupBy(filtered_price_data, (v) => v.percent),
   );
 
-  // data for the alert
-  let week_old = $derived(price_data.filter((x) => x.days_since_update > 7));
-  let random_item = $derived(week_old[random(0, week_old.length)]);
-
-  let prompt_upload = $derived(
-    uploads.length == 0 ||
-      moment().diff(moment(uploads[uploads.length - 1].timestamp), "hours") >=
-        16,
-  );
-
   async function loadSettings() {
     age = (await localforage.getItem("guide-age")) || 28;
     threshold =
@@ -99,8 +84,6 @@
 
   onMount(async () => {
     const settings = loadSettings();
-    uploads = (await localforage.getItem("personal-uploads")) || [];
-    uploadsLoaded = true;
     try {
       const { index, category } = await downloadJSON(PAGE_URL);
       // otherwise the prices are shown twice, and move when the filter changes
@@ -115,26 +98,6 @@
 </script>
 
 <Preload href={PAGE_URL} />
-
-{#if !failed && !loaded && (!uploadsLoaded || prompt_upload)}
-  <!-- keeps the space free for the message below -->
-  <div class="alert alert-info placeholder-alert" aria-hidden="true">
-    Want to help out? Search for <i>Dark Scroll for Shield for STR 30%</i> (350 days
-    old) and make an upload today!
-  </div>
-{:else if random_item && prompt_upload && showAlert}
-  <div class="alert alert-info alert-dismissible" role="alert">
-    {#if uploads.length == 0}
-      Want to help out?
-    {:else}
-      Thank you for the {uploads.length} owl contribution{#if uploads.length > 1}s{/if}.
-    {/if}
-    Search for <i>{random_item.search_item}</i>
-    ({random_item.days_since_update} days old) and
-    <a href="/upload">make an upload</a> today!
-    <CloseButton onclick={() => (showAlert = false)} />
-  </div>
-{/if}
 
 {#snippet fold(open, toggle, controls, click, text)}
   <div class="d-md-none">
@@ -279,10 +242,5 @@
   /* the footer stays below the screen until the prices are there */
   .loading {
     min-height: 100vh;
-  }
-
-  .placeholder-alert {
-    padding-right: 3rem;
-    visibility: hidden;
   }
 </style>

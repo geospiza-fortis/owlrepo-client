@@ -171,6 +171,23 @@ test.describe("Clicks", () => {
     expect(new Set(clicks.map(({ area }) => area))).toEqual(new Set(["page"]));
   });
 
+  test("on the two links that ask for an upload", async ({ page }) => {
+    await page.goto("/items");
+    const href = await page.locator("tbody a").first().getAttribute("href");
+    for (const [name, target] of [
+      ["Upload a screenshot", "ask_upload"],
+      ["learn how", "ask_learn_how"],
+    ]) {
+      // the prices of nonprod are old
+      await ready(page, href);
+      await page.getByRole("link", { name }).click();
+      await expect(page).toHaveURL(/\/upload/);
+      expect(await events(page, "ui_click")).toEqual([
+        { page_route: "/items/[slug]", area: "page", target },
+      ]);
+    }
+  });
+
   test("on an item of Home, once", async ({ page }) => {
     await ready(page, "/");
     const row = page.locator(".guide [data-item]").first();

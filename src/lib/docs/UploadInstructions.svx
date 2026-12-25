@@ -1,4 +1,4 @@
-## Upload Instructions
+<h2 id="instructions">Upload Instructions</h2>
 
 <div class="alert alert-info" role="alert">
 
