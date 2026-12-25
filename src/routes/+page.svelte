@@ -11,5 +11,5 @@
 <h1 class="visually-hidden">MapleLegends prices</h1>
 
 <div class="page-top">
-  <Guide home={true} />
+  <Guide />
 </div>

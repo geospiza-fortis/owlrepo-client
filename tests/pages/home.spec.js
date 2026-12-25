@@ -62,9 +62,10 @@ test.describe("Home / Guide page", () => {
   });
 
   test("keeps the filters, also a price of 0", async ({ page }) => {
-    const price = page.getByRole("slider", { name: /prices less than/ });
+    const price = page.getByLabel(/prices less than/);
     await page.goto("/");
     await expect(page.locator(".guide .card").first()).toBeVisible();
+    await page.getByRole("button", { name: "Settings" }).click();
     await expect(price).toHaveValue("500000");
     await price.fill("0");
     await page.waitForTimeout(300);

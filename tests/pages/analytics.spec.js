@@ -199,6 +199,15 @@ test.describe("Clicks", () => {
     ]);
   });
 
+  test("on Settings of Home, with its old name", async ({ page }) => {
+    await ready(page, "/");
+    await page.getByRole("button", { name: "Settings" }).click();
+    await expect(page.locator("#guide-settings")).toBeVisible();
+    expect(await events(page, "ui_click")).toEqual([
+      { page_route: "/", area: "page", target: "filters" },
+    ]);
+  });
+
   test("on an item of Home, once", async ({ page }) => {
     await ready(page, "/");
     const row = page.locator(".guide [data-item]").first();

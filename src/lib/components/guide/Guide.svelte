@@ -1,5 +1,5 @@
 <script>
-  import Fold from "#lib/components/ui/Fold.svelte";
+  import Button from "#lib/components/ui/Button.svelte";
   import { run } from "svelte/legacy";
 
   import { onMount } from "svelte";
@@ -15,8 +15,6 @@
   import LoadError from "#lib/components/LoadError.svelte";
   import Preload from "#lib/components/Preload.svelte";
   import PriceGrid from "./PriceGrid.svelte";
-  import Changelog from "./Changelog.svelte";
-  import FrontMatter from "#lib/docs/FrontMatter.svx";
 
   const metric_names = {
     p25: "25th percentile",
@@ -32,17 +30,8 @@
   const DEFAULT_THRESHOLD = 500000;
   const PAGE_URL = "/api/v2/pages/home";
 
-  // small screens fold these away, larger ones always show them
-  let filtersOpen = $state(false);
-  let aboutOpen = $state(false);
-
-  /**
-   * @typedef {Object} Props
-   * @property {boolean} [home]
-   */
-
-  /** @type {Props} */
-  let { home = false } = $props();
+  let settingsOpen = $state(false);
+  let searchBox = $state();
   // raw, since rows never change and tracking each of them takes time
   let price_data = $state.raw([]);
   let filtered_price_data = $state.raw([]);
@@ -99,83 +88,63 @@
 
 <Preload href={PAGE_URL} />
 
-{#snippet fold(open, toggle, controls, click, text)}
-  <div class="d-md-none">
-    <Fold {open} {controls} {click} onclick={toggle}>{text}</Fold>
-  </div>
-{/snippet}
-
-<div class="container">
-  <div class="row">
-    <div class="col-md about">
-      {@render fold(
-        aboutOpen,
-        () => (aboutOpen = !aboutOpen),
-        "guide-about guide-changelog",
-        "about_site",
-        "About this site",
-      )}
-      <div id="guide-about" class="foldable" class:open={aboutOpen}>
-        {#if home}
-          <FrontMatter />
-        {/if}
-        <p>
-          Only scrolls worth more than {formatPrice(threshold)} mesos ({metric_names[
-            metric
-          ]}). Prices more than {age} days old are greyed out. See the
-          <a href="/items">items page</a> for all items in the repository.
-        </p>
-      </div>
-    </div>
-    <div class="col-md controls">
-      <div class="filters">
-        {@render fold(
-          filtersOpen,
-          () => (filtersOpen = !filtersOpen),
-          "guide-filters",
-          "filters",
-          `Filters: over ${formatPrice(threshold)}, ${metric_names[metric]}, grey after ${age} days`,
-        )}
-        <div id="guide-filters" class="foldable" class:open={filtersOpen}>
-          <Slider
-            label="grey out prices greater than {age} days"
-            setting="home_age"
-            min={3}
-            max={28}
-            bind:value={age}
-          />
-          <Slider
-            label="filtering prices less than {formatPrice(threshold)}"
-            setting="home_price"
-            min={0}
-            max={1000000}
-            step={50000}
-            bind:value={threshold}
-          />
-          <Select
-            label="price summary"
-            setting="home_metric"
-            options={metric_options}
-            bind:value={metric}
-          />
-        </div>
-      </div>
-      {#if price_data}
-        <div class="search">
-          <SearchBox
-            data={user_filtered_price_data}
-            bind:result={filtered_price_data}
-            {loaded}
-          />
-        </div>
-      {/if}
-    </div>
+<div class="controls">
+  <SearchBox
+    bind:this={searchBox}
+    data={user_filtered_price_data}
+    bind:result={filtered_price_data}
+    {loaded}
+  />
+  <!-- "Et cetera" and "Ores" always show all prices -->
+  <span class="summary">
+    {threshold ? `scrolls over ${formatPrice(threshold)}` : "all scrolls"},
+    {metric_names[metric]}<span class="d-none d-lg-inline"
+      >, grey after {age} days</span
+    >
+  </span>
+  <div class="button">
+    <!-- the analytics keep the old name -->
+    <Button
+      click="filters"
+      expanded={settingsOpen}
+      controls="guide-settings"
+      onclick={() => (settingsOpen = !settingsOpen)}>Settings</Button
+    >
   </div>
 </div>
 
-<div id="guide-changelog" class="foldable" class:open={aboutOpen}>
-  <Changelog />
+<div id="guide-settings" hidden={!settingsOpen}>
+  <Slider
+    label="grey out prices greater than {age} days"
+    setting="home_age"
+    min={3}
+    max={28}
+    bind:value={age}
+  />
+  <Slider
+    label="filtering prices less than {formatPrice(threshold)}"
+    setting="home_price"
+    min={0}
+    max={1000000}
+    step={50000}
+    bind:value={threshold}
+  />
+  <Select
+    label="price summary"
+    setting="home_metric"
+    options={metric_options}
+    bind:value={metric}
+  />
 </div>
+
+{#if price_data.length && !filtered_price_data.length}
+  <p>
+    No items match your search.
+    <Button click="clear_search" onclick={() => searchBox.clear()}
+      >Clear the search</Button
+    >
+  </p>
+{/if}
 
 {#if failed}
   <LoadError what="The prices" />
@@ -192,36 +161,39 @@
 {/if}
 
 <style>
-  .search {
+  .controls {
     display: flex;
     align-items: center;
-    gap: 0.75rem;
-    margin-top: 0.5rem;
+    gap: 0 0.75rem;
+    margin-bottom: 0.75rem;
   }
 
-  /* below the md breakpoint of bootstrap */
-  @media (max-width: 767.98px) {
-    .foldable:not(.open) {
-      display: none;
-    }
+  .summary {
+    flex: none;
+    color: var(--owl-quiet-text);
+  }
 
-    /* search, filters, about */
-    .about {
-      order: 1;
-    }
+  .button {
+    margin-left: auto;
+  }
 
+  #guide-settings {
+    max-width: 34rem;
+    margin: 0 0 0.75rem auto;
+    padding: 0.75rem 1rem;
+    border: 1px solid var(--owl-quiet-line);
+    border-radius: var(--bs-border-radius);
+  }
+
+  /* below the sm breakpoint of bootstrap, the summary is below the number */
+  @media (max-width: 575.98px) {
     .controls {
-      display: flex;
-      flex-direction: column;
+      display: grid;
+      grid-template-columns: 1fr auto;
     }
 
-    .search {
-      order: -1;
-      margin-top: 0;
-    }
-
-    #guide-changelog {
-      padding: 0 0.75rem;
+    .button {
+      grid-area: 1 / 2 / span 2;
     }
   }
 

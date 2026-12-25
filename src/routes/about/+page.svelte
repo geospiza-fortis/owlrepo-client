@@ -1,4 +1,5 @@
 <script>
+  import Changelog from "#lib/components/guide/Changelog.svelte";
   import FrontMatter from "#lib/docs/FrontMatter.svx";
   import PriceQuantityCharts from "#lib/components/PriceQuantityCharts.svelte";
   import IndexDescription from "#lib/docs/IndexDescription.svx";
@@ -53,3 +54,5 @@
 <IndexDescription />
 
 <References />
+
+<Changelog />

@@ -157,7 +157,7 @@ test.describe("Home columns", () => {
     page.locator(".guide .card").evaluateAll((cards) =>
       cards.map((card) => {
         const { x, y, bottom } = card.getBoundingClientRect();
-        return { title: card.querySelector("h5").innerText, x, y, bottom };
+        return { title: card.querySelector("h2").innerText, x, y, bottom };
       }),
     );
 
@@ -197,6 +197,7 @@ test.describe("Home columns", () => {
     await page.setViewportSize({ width: 1920, height: 1080 });
     await page.goto("/");
     await expect(page.locator(".guide .card").first()).toBeVisible();
+    await page.getByRole("button", { name: "Settings" }).click();
     const slider = page.locator('input[type="range"]').nth(1);
     await slider.fill("0");
     await slider.fill("400000");

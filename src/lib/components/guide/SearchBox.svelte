@@ -29,9 +29,22 @@
   $effect(() => {
     if (loaded) noteSearch(value, result.length);
   });
+
+  export function clear() {
+    value = "";
+    document.getElementById("search-box").focus();
+  }
 </script>
 
 <PageSearch label="Search items" id="search-box" bind:value />
 <span class="text-nowrap" role="status">
   {#if loaded}{result.length} items{/if}
 </span>
+
+<style>
+  /* nothing moves when the number appears */
+  span {
+    min-width: 4.5rem;
+    min-height: 1.5rem;
+  }
+</style>

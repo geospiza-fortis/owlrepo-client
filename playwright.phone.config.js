@@ -6,7 +6,7 @@ import config from "./playwright.config.js";
 export default defineConfig({
   ...config,
   testMatch:
-    /\/(analytics|menu|phone|phone-navigation|titles|upload)\.spec\.js$/,
+    /\/(analytics|home-phone|menu|phone|phone-navigation|titles|upload)\.spec\.js$/,
   projects: ["webkit", "firefox"].map((browserName) => ({
     name: browserName,
     use: { browserName },

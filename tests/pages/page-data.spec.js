@@ -98,6 +98,7 @@ test.describe("Page data", () => {
     await page.goto("/", { waitUntil: "networkidle" });
     const sliders = page.locator('input[type="range"]');
     await expect(sliders.nth(1)).toHaveValue("500000");
+    await page.getByRole("button", { name: "Settings" }).click();
     await sliders.nth(0).fill("7");
     await sliders.nth(1).fill("100000");
     await page.waitForTimeout(300);
