@@ -28,7 +28,7 @@
 </script>
 
 <Seo
-  title="OwlRepo | Personal"
+  title="Personal"
   description="Your personal upload history on OwlRepo."
   noindex={true}
   includeOg={false}

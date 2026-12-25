@@ -18,7 +18,7 @@
   });
 </script>
 
-<svelte:head><title>OwlRepo | Version</title></svelte:head>
+<svelte:head><title>Version | OwlRepo</title></svelte:head>
 
 <h1>Version</h1>
 

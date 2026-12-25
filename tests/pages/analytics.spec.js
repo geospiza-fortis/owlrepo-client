@@ -87,7 +87,7 @@ test.describe("Pages", () => {
     );
     const { origin, href } = new URL(page.url());
     expect(first.page_location).toBe(`${origin}/items`);
-    expect(first.page_title).toBe("OwlRepo | Items");
+    expect(first.page_title).toBe("Items | OwlRepo");
     expect(second.page_location).toBe(href);
     expect(second.page_title).toBe(await page.title());
     expect(second.page_title).not.toBe(first.page_title);
@@ -186,6 +186,17 @@ test.describe("Clicks", () => {
         { page_route: "/items/[slug]", area: "page", target },
       ]);
     }
+  });
+
+  test("on the link from an item back to the list", async ({ page }) => {
+    await page.goto("/items");
+    const href = await page.locator("tbody a").first().getAttribute("href");
+    await ready(page, href);
+    await page.locator("main").getByRole("link", { name: "Items" }).click();
+    await expect(page).toHaveURL("/items");
+    expect(await events(page, "ui_click")).toEqual([
+      { page_route: "/items/[slug]", area: "page", target: "items" },
+    ]);
   });
 
   test("on an item of Home, once", async ({ page }) => {

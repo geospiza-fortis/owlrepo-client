@@ -11,6 +11,7 @@ const postcss = createRequire(import.meta.resolve("vite"))("postcss");
 const THEME = "src/routes/_assets/darkly.bootstrap.css";
 const UNUSED = [
   "accordion",
+  "breadcrumb",
   "btn-check",
   "btn-(secondary|success|info|warning|danger|light|dark|link)",
   "btn-outline-(primary|success|info|warning|danger|light|dark)",

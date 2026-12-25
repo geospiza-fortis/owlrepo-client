@@ -4,10 +4,12 @@
 </script>
 
 <Seo
-  title="OwlRepo | MapleLegends Price Guide"
+  title="MapleLegends Price Guide"
   description="Browse Owl of Minerva item prices for MapleLegends. Search, compare, and track market prices with community-uploaded owl data."
 />
 
-<h1>OwlRepo</h1>
+<h1 class="visually-hidden">MapleLegends prices</h1>
 
-<Guide home={true} />
+<div class="page-top">
+  <Guide home={true} />
+</div>

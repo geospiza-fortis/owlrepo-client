@@ -23,7 +23,7 @@
 </script>
 
 <Seo
-  title="OwlRepo | About"
+  title="About"
   description="Learn about OwlRepo, a community-driven price tracking tool for MapleLegends. See how owl search data is collected and visualized."
 />
 

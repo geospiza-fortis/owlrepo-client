@@ -107,7 +107,7 @@
 </script>
 
 <Seo
-  title="OwlRepo | Recommendation"
+  title="Recommendation"
   description="Recommendations for items to owl search next on MapleLegends. Find outdated prices that need updating."
 />
 

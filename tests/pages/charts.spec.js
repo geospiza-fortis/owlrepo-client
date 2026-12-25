@@ -3,7 +3,7 @@ import { test, expect } from "@playwright/test";
 test.describe("Charts page", () => {
   test("renders heading and core scrolls section", async ({ page }) => {
     await page.goto("/charts");
-    await expect(page).toHaveTitle("OwlRepo | Charts");
+    await expect(page).toHaveTitle("Charts | OwlRepo");
     await expect(page.locator("h1")).toHaveText("Charts");
     await expect(page.getByText("Core scrolls")).toBeVisible({
       timeout: 30_000,

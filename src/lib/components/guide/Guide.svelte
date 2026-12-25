@@ -106,9 +106,6 @@
 {/snippet}
 
 <div class="container">
-  <p class="intro d-md-none">
-    Prices from Owl of Minerva searches in MapleLegends.
-  </p>
   <div class="row">
     <div class="col-md about">
       {@render fold(
@@ -204,10 +201,6 @@
 
   /* below the md breakpoint of bootstrap */
   @media (max-width: 767.98px) {
-    .intro {
-      margin-bottom: 0.5rem;
-    }
-
     .foldable:not(.open) {
       display: none;
     }

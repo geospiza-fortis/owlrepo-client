@@ -198,7 +198,7 @@ LIMIT 25`);
 </script>
 
 <svelte:head>
-  <title>OwlRepo | SQL Explorer</title>
+  <title>SQL Explorer | OwlRepo</title>
 </svelte:head>
 
 <div>

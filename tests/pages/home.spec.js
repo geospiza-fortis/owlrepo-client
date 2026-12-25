@@ -3,8 +3,8 @@ import { test, expect } from "@playwright/test";
 test.describe("Home / Guide page", () => {
   test("renders page title and heading", async ({ page }) => {
     await page.goto("/");
-    await expect(page).toHaveTitle("OwlRepo | MapleLegends Price Guide");
-    await expect(page.locator("h1")).toHaveText("OwlRepo");
+    await expect(page).toHaveTitle("MapleLegends Price Guide | OwlRepo");
+    await expect(page.locator("h1")).toHaveText("MapleLegends prices");
   });
 
   test("renders card columns with price data", async ({ page }) => {

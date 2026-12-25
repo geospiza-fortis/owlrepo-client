@@ -23,8 +23,9 @@ test.describe("Item detail page", () => {
     const href = await firstLink.getAttribute("href");
 
     await page.goto(href);
-    const breadcrumbLink = page.locator(".breadcrumb a[href='/items']");
-    await expect(breadcrumbLink).toBeVisible();
+    await expect(
+      page.locator("main").getByRole("link", { name: "Items", exact: true }),
+    ).toHaveAttribute("href", "/items");
   });
 
   test("unknown slug returns 404", async ({ page }) => {

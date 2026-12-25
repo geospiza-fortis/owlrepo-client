@@ -25,7 +25,8 @@ test.describe("Listing page", () => {
     test.skip(!dataRes.ok(), `slim.json not available for task_id ${taskId}`);
 
     await page.goto(`/listing/${taskId}`);
-    await expect(page).toHaveTitle(/^OwlRepo \| Upload/);
+    await expect(page).toHaveTitle("Upload | OwlRepo");
+    await expect(page.locator("h1")).toHaveCount(1);
     await expect(page.locator("h2").filter({ hasText: "Summary" })).toBeVisible(
       {
         timeout: 30_000,
@@ -54,7 +55,8 @@ test.describe("Listing page", () => {
     );
     await page.goto("/listing/unknown");
     await expect(page.getByText("is not ready yet")).toBeVisible();
-    await expect(page).toHaveTitle(/^OwlRepo \| Upload/);
+    await expect(page).toHaveTitle("Upload | OwlRepo");
+    await expect(page.locator("h1")).toHaveCount(1);
     // The Summary heading is always rendered regardless of data state
     await expect(
       page.locator("h2").filter({ hasText: "Summary" }),
@@ -97,7 +99,7 @@ test.describe("Listing page with known results", () => {
   test("tells what the page shows and when it is from", async ({ page }) => {
     await page.goto("/listing/known");
     await expect(page.locator("h1")).toHaveText("Upload of 2024-01-04 13:40");
-    await expect(page).toHaveTitle("OwlRepo | Upload of 2024-01-04 13:40");
+    await expect(page).toHaveTitle("Upload of 2024-01-04 13:40 | OwlRepo");
     await expect(page.getByText("around 2024-01-04 13:55.")).toBeVisible();
   });
 

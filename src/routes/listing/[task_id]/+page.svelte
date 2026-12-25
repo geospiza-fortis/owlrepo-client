@@ -68,7 +68,7 @@
 </script>
 
 <Seo
-  title="OwlRepo | {title}"
+  {title}
   description="Owl search listing details and transcription results."
   noindex={true}
   includeOg={false}
