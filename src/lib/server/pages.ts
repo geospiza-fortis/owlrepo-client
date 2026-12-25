@@ -6,8 +6,9 @@ import {
   transform as transformGuide,
   type CategorizedScroll,
 } from "#lib/guide.js";
-import { getCounts, getListings } from "./listings.js";
-import { isNamed } from "#lib/missing.js";
+import { getListings, loadListings } from "./listings.js";
+import { orderBy } from "lodash-es";
+import { isNamed, isNumber } from "#lib/missing.js";
 import type { IndexedItem, PriceSummary } from "#lib/prices.js";
 import { getQuery, isExport, type Export } from "./queries.js";
 import { toEntry, type Entry } from "./respond.js";
@@ -52,6 +53,28 @@ async function parse<T>(entry: Export): Promise<T> {
   return JSON.parse((await decompress(entry.body)).toString());
 }
 
+/** The items with the highest values, like the SQL in questions.ts. */
+function getTop(
+  index: IndexedItem[],
+  key: "search_results" | "search_item_timestamp",
+  name = /^/,
+) {
+  const top = orderBy(
+    index.filter((row) => isNumber(row.p50) && name.test(row.search_item)),
+    [(row) => row[key] ?? "", "search_item"],
+    ["desc", "asc"],
+  ).slice(0, 20);
+  return {
+    columns: ["item", "median", "results", "updated"],
+    rows: top.map((row) => [
+      row.search_item,
+      row.p50,
+      row.search_results,
+      row.search_item_timestamp.slice(0, 10),
+    ]),
+  };
+}
+
 /** What a page shows. `source` decides until when it can be cached. */
 interface PageData {
   source: Export;
@@ -83,6 +106,12 @@ function oncePerExport<S extends [Export, ...unknown[]]>(
   };
 }
 
+const fromIndex = (build: (index: IndexedItem[]) => unknown) =>
+  oncePerExport(
+    async () => [await getExport("search_item_index")],
+    async (source) => ({ source, data: build(await parse(source)) }),
+  );
+
 const PAGES: Record<string, () => Promise<Entry>> = {
   home: oncePerExport(
     () =>
@@ -100,18 +129,12 @@ const PAGES: Record<string, () => Promise<Entry>> = {
       return { source, data: { index: pick(items, HOME_FIELDS), category } };
     },
   ),
-  summary: oncePerExport(
-    async () => [await getExport("search_item_index")],
-    async (source) => {
-      const index = (await parse<IndexedItem[]>(source)).filter(isNamed);
-      return { source, data: pick(index, SUMMARY_FIELDS) };
-    },
-  ),
+  summary: fromIndex((index) => pick(index.filter(isNamed), SUMMARY_FIELDS)),
   charts: oncePerExport(
     // the counts belong to the listings that are in use, which can be older
     // than the export
     async () => {
-      const { counts, source } = await getCounts();
+      const { counts, source } = await loadListings();
       return [source, counts] as [typeof source, typeof counts];
     },
     async (source, counts) => {
@@ -123,6 +146,18 @@ const PAGES: Record<string, () => Promise<Entry>> = {
         num_owls,
       }));
       return { source, data: { history: history.flat(), items } };
+    },
+  ),
+  // the answers to questions of Explore, by their ID in questions.ts
+  "scroll-prices": fromIndex((index) =>
+    getTop(index, "search_item_timestamp", /scroll/i),
+  ),
+  "most-results": fromIndex((index) => getTop(index, "search_results")),
+  uploads: oncePerExport(
+    async () => [(await loadListings()).source],
+    async (source) => {
+      const { uploads: rows } = await loadListings();
+      return { source, data: { columns: ["month", "uploads", "items"], rows } };
     },
   ),
 };

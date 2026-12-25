@@ -248,4 +248,48 @@ test.describe("Pages made from exports with missing values", () => {
     await expect(row).toBeVisible({ timeout: 40_000 });
     await expect(row.locator("td").nth(1)).toHaveText("");
   });
+
+  test("the server answers the questions of Explore like their SQL", async ({
+    page,
+    context,
+    baseURL,
+  }) => {
+    test.setTimeout(180_000);
+    await page.addInitScript(() => {
+      navigator.clipboard.writeText = async (text) => (window.copied = text);
+    });
+    const databases = [];
+    context.on("request", (request) => {
+      if (/duckdb/.test(request.url())) databases.push(request.url());
+    });
+    const read = async () => {
+      await page.getByRole("button", { name: "Copy Results" }).click();
+      return [
+        await page.evaluate(() => window.copied),
+        await page.locator("table.table").innerHTML(),
+      ];
+    };
+    // also with many items and searches, of which some are equal
+    for (const site of [url, baseURL]) {
+      await page.goto(`${site}/explore`);
+      const links = page.getByRole("group", { name: "Questions" }).locator("a");
+      for (const link of (await links.all()).slice(1)) {
+        await page.goto(`${site}/explore`, { waitUntil: "networkidle" });
+        databases.length = 0;
+        await link.click();
+        const answer = await read();
+        expect(databases).toEqual([]);
+
+        await page
+          .getByRole("button", { name: "Write your own query" })
+          .click();
+        await page.getByRole("button", { name: /Run/ }).click();
+        await expect(page).toHaveURL(/#q=/);
+        const copy = page.getByRole("button", { name: "Copy Results" });
+        await expect(copy).toBeVisible({ timeout: 60_000 });
+        expect(await read()).toEqual(answer);
+        expect(databases.length).toBeGreaterThan(0);
+      }
+    }
+  });
 });

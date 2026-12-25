@@ -66,20 +66,29 @@ test.describe("Questions", () => {
     await expect(rows(page)).toHaveCount(20, { timeout: 90_000 });
   });
 
-  test("load again after a failed download", async ({ page, context }) => {
-    // the largest file
-    await context.route(/duckdb.*\.wasm/, (route) => route.abort());
-    await page.goto("/explore?show=uploads");
-    const alert = page.getByRole("alert");
-    await expect(alert).toContainText("could not be loaded", {
-      timeout: 60_000,
+  // DuckDB only answers the queries that people write
+  for (const [path, file] of [
+    ["?show=uploads", /pages\/uploads/],
+    [
+      `#q=${Buffer.from(JSON.stringify({ v: 1, sql: "SELECT 1" })).toString("base64")}`,
+      /duckdb.*\.wasm/,
+    ],
+  ])
+    test(`load again after a failed download of ${file.source}`, async ({
+      page,
+      context,
+    }) => {
+      await context.route(file, (route) => route.abort());
+      await page.goto(`/explore${path}`);
+      const alert = page.getByRole("alert");
+      await expect(alert).toContainText("could not be loaded", {
+        timeout: 60_000,
+      });
+      await context.unroute(file);
+      await alert.getByRole("button", { name: "Try again" }).click();
+      await expect(rows(page).first()).toBeVisible({ timeout: 90_000 });
+      await expect(alert).toHaveCount(0);
     });
-    await context.unroute(/duckdb.*\.wasm/);
-    await alert.getByRole("button", { name: "Try again" }).click();
-    await expect(page.locator("[data-loading]")).toBeVisible();
-    await expect(rows(page).first()).toBeVisible({ timeout: 90_000 });
-    await expect(alert).toHaveCount(0);
-  });
 
   test("replace the page with charts", async ({ page, request }) => {
     const answer = await request.get("/charts", { maxRedirects: 0 });
