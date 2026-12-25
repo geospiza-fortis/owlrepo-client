@@ -2,8 +2,12 @@
 
 This is a site to browse and share Owl of Minerva search results from
 [MapleLegends](https://legends.ml/). Screenshots are cropped and
-machine-read to create a repository of owl search results. Please see the
-[forum post][forum_post] or contact [`geospiza`](https://geospiza.me/) to leave
-feedback.
+machine-read to create a repository of owl search results.
+
+- [Forum thread][forum_post]: questions and feedback. You can also contact
+  [`geospiza`](https://geospiza.me/).
+- [Desktop client for Windows][release]: finds your screenshots and uploads
+  them.
 
 [forum_post]: https://forum.legends.ml/index.php?threads/owlrepo-a-repository-of-transcribed-owl-searches.32316/
+[release]: https://github.com/geospiza-fortis/owlrepo-client/releases

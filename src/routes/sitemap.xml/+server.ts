@@ -6,7 +6,6 @@ const staticRoutes = [
   { path: "/", changefreq: "daily", priority: "1.0" },
   { path: "/items", changefreq: "daily", priority: "0.8" },
   { path: "/explore", changefreq: "weekly", priority: "0.7" },
-  { path: "/recommendation", changefreq: "weekly", priority: "0.6" },
   { path: "/about", changefreq: "monthly", priority: "0.3" },
 ];
 

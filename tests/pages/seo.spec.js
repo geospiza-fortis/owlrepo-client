@@ -86,15 +86,15 @@ test.describe("meta tags", () => {
     await expect(page.locator('meta[name="twitter:card"]')).toHaveCount(0);
   });
 
-  test("all private pages have noindex", async ({ page }) => {
-    for (const path of ["/personal", "/sign"]) {
-      await page.goto(path);
-      await expect(page.locator('meta[name="robots"]')).toHaveAttribute(
-        "content",
-        "noindex",
-      );
-      await expect(page.locator('meta[property="og:title"]')).toHaveCount(0);
-    }
+  test("the page with the uploads of a visitor has noindex", async ({
+    page,
+  }) => {
+    await page.goto("/personal");
+    await expect(page.locator('meta[name="robots"]')).toHaveAttribute(
+      "content",
+      "noindex",
+    );
+    await expect(page.locator('meta[property="og:title"]')).toHaveCount(0);
   });
 
   test("error page has noindex", async ({ page }) => {
@@ -160,13 +160,7 @@ test.describe("sitemap.xml", () => {
   test("includes static routes", async ({ request }) => {
     const res = await request.get("/sitemap.xml");
     const xml = await res.text();
-    for (const path of [
-      "/",
-      "/items",
-      "/explore",
-      "/recommendation",
-      "/about",
-    ]) {
+    for (const path of ["/", "/items", "/explore", "/about"]) {
       expect(xml).toContain(`<loc>https://owlrepo.com${path}</loc>`);
     }
   });
@@ -176,9 +170,9 @@ test.describe("sitemap.xml", () => {
     const xml = await res.text();
     // Should have item entries from the metadata endpoint
     expect(xml).toContain("https://owlrepo.com/items/");
-    // Count <url> entries: 6 static + many items
+    // Count <url> entries: 5 static + many items
     const urlCount = (xml.match(/<url>/g) || []).length;
-    expect(urlCount).toBeGreaterThan(6);
+    expect(urlCount).toBeGreaterThan(5);
   });
 
   test("item URLs have lastmod dates", async ({ request }) => {

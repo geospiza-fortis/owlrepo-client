@@ -232,9 +232,8 @@ test.describe("Pages made from exports with missing values", () => {
     expect(await page.locator("body").innerText()).not.toMatch(WRONG);
   });
 
-  test("Core scrolls, Recommendation and the sitemap", async ({ page }) => {
+  test("Core scrolls and the sitemap", async ({ page }) => {
     await open(page, "/explore");
-    await open(page, "/recommendation");
     const sitemap = await (await page.request.get(`${url}/sitemap.xml`)).text();
     expect(sitemap).toContain("/items/onyx_apple");
     expect(sitemap.match(/\/items\//g)).toHaveLength(3);

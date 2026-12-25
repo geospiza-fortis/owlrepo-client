@@ -127,13 +127,15 @@ test.describe("Items browse page", () => {
     }
   });
 
-  test("links to Recommendations and Upload", async ({ page }) => {
+  test("links to Upload and the question about it", async ({ page }) => {
     await page.goto("/items");
     const note = page.locator("main p", { hasText: "The best way to help" });
     await expect(note.getByRole("link")).toHaveText([
       "upload owl searches",
-      "recommendations",
+      "worth uploading",
     ]);
+    await note.getByRole("link").last().click();
+    await expect(page).toHaveURL("/explore?show=worth-uploading");
   });
 });
 

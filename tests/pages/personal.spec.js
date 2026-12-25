@@ -1,18 +1,32 @@
 import { test, expect } from "@playwright/test";
 
-test.describe("Personal page", () => {
+test.describe("Your uploads", () => {
   test("renders heading and description", async ({ page }) => {
     await page.goto("/personal");
-    await expect(page).toHaveTitle("Personal | OwlRepo");
-    await expect(page.locator("h1")).toHaveText("Personal Statistics");
+    await expect(page).toHaveTitle("Your uploads | OwlRepo");
+    await expect(page.locator("h1")).toHaveText("Your uploads");
     await expect(page.getByText("personal history with OwlRepo")).toBeVisible();
   });
 
-  test("shows upload history section", async ({ page }) => {
-    await page.goto("/personal");
-    await expect(page.getByText("Upload History")).toBeVisible({
-      timeout: 30_000,
-    });
+  test("signs and verifies a message, below a fold", async ({ page }) => {
+    await page.goto("/personal", { waitUntil: "networkidle" });
+    const message = page.getByLabel("Message", { exact: true });
+    await expect(message).toHaveCount(0);
+    await page.getByRole("button", { name: "Sign and verify" }).click();
+    await message.fill("a test");
+    const signed = page.getByLabel("Signed Message");
+    await expect(signed.first()).toHaveValue(/signatures/);
+    await signed.last().fill(await signed.first().inputValue());
+    await expect(page.getByLabel("Verified Message")).toHaveValue("a test");
+  });
+
+  test("replaces /sign, and opens that part", async ({ page, request }) => {
+    const answer = await request.get("/sign", { maxRedirects: 0 });
+    expect(answer.status()).toBe(302);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/sign");
+    await expect(page).toHaveURL("/personal#sign");
+    await expect(page.getByLabel("Message", { exact: true })).toBeInViewport();
   });
 
   test("does not link to the removed curation page", async ({ page }) => {
