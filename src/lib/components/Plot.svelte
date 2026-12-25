@@ -6,7 +6,8 @@
   /**
    * The only place that uses Plotly. "chart" makes the traces and the layout, which
    * needs a browser. "label" says what it shows to screen readers.
-   * @type {{ chart: () => { traces: object[], layout: object }, label: string, height?: number }}
+   * "height" is a number of pixels, or a length in CSS that can depend on the screen.
+   * @type {{ chart: () => { traces: object[], layout: object }, label: string, height?: number | string }}
    */
   let { chart, label, height = 450 } = $props();
   let element = $state();
@@ -18,7 +19,8 @@
       zeroline: false,
     });
     return {
-      height,
+      // else Plotly fills the element
+      height: typeof height === "number" ? height : undefined,
       font: {
         color: themeColor("--bs-white"),
         family: getComputedStyle(element).fontFamily,
@@ -78,12 +80,12 @@
   role="img"
   aria-label={label}
   bind:this={element}
-  style:--height="{height}px"
+  style:--height={typeof height === "number" ? `${height}px` : height}
   ontouchend={keepValues}
 ></div>
 
 <style>
   .plot {
-    min-height: var(--height);
+    height: var(--height);
   }
 </style>

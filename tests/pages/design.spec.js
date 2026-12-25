@@ -26,7 +26,7 @@ test("a menu closes with Escape, and when the focus leaves it", async ({
 }) => {
   await page.goto("/explore", { waitUntil: "networkidle" });
   await page.getByRole("button", { name: "Write your own query" }).click();
-  const button = page.getByRole("button", { name: "Templates" });
+  const button = page.getByRole("button", { name: "Examples" });
   const options = page.locator(".dropdown-menu.show .dropdown-item");
   await expect(button).toBeVisible();
   await expect(async () => {

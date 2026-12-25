@@ -5,7 +5,7 @@
   import { track } from "#lib/analytics.js";
   import { resultsChart } from "#lib/charts.js";
   import { executeQuery, openDatabase } from "#lib/duckdb.js";
-  import { questions } from "#lib/components/explore/questions.js";
+  import { examples, questions } from "#lib/components/explore/questions.js";
   import {
     buildShareUrl,
     decode,
@@ -43,7 +43,6 @@
   });
   let sql = $state("");
   let chart = $state();
-  let chartVisible = $state(true);
   let isEditing = $state(false);
 
   /** @type {import("#lib/duckdb.js").Schema} */
@@ -81,7 +80,7 @@
   async function run() {
     const current = ++latest;
     const query = sql;
-    const database = await load();
+    const database = await load(query);
     if (!database || current !== latest) return;
     try {
       const answer = await executeQuery(database.conn, query);
@@ -98,10 +97,10 @@
     track("run_query", { kind, result: error ? "error" : "ok" });
   }
 
-  async function load() {
+  async function load(query = "") {
     failed = false;
     try {
-      const database = await openDatabase();
+      const database = await openDatabase(query);
       schema = database.schema;
       return database;
     } catch (err) {
@@ -111,20 +110,12 @@
   }
 
   const open = (next) => goto(`/explore#q=${encode(next)}`, { reset: false });
-  const getState = () => ({ sql, chart: chartVisible && chart });
-  const templates = questions
-    .filter(({ view }) => !view)
-    .map((template) => ({
-      label: template.name,
-      onclick: () => {
-        chartVisible = true;
-        open(template);
-      },
-    }));
+  const options = examples.map((example) => ({
+    label: example.name,
+    onclick: () => open(example),
+  }));
 
-  let figure = $derived(
-    chartVisible && results ? resultsChart(results, chart) : null,
-  );
+  let figure = $derived(results && resultsChart(results, chart));
 </script>
 
 <Seo
@@ -155,24 +146,18 @@
 <div id="query">
   {#if isEditing}
     <div class="d-flex gap-2 mb-2 flex-wrap">
-      <Menu label="Templates" options={templates} />
-      <PromptBuilder {schema} {sql} {results} {error} />
+      <Menu label="Examples" {options} />
+      <PromptBuilder {schema} />
+      <SchemaPanel {schema} />
     </div>
-    <SchemaPanel {schema} />
-    <SqlEditor bind:value={sql} {schema} on:run={() => open(getState())} />
+    <SqlEditor bind:value={sql} {schema} on:run={() => open({ sql, chart })} />
     <div class="d-flex gap-2 my-2 flex-wrap">
       <Button
         look="primary"
-        onclick={() => open(getState())}
+        onclick={() => open({ sql, chart })}
         disabled={isRunning || !sql.trim()}
       >
         &#9654; Run (Ctrl+Enter)
-      </Button>
-      <Button
-        click="toggle_chart"
-        onclick={() => (chartVisible = !chartVisible)}
-      >
-        {chartVisible ? "Hide Chart" : "Show Chart"}
       </Button>
       <CopyButton
         label="Share"
@@ -181,11 +166,14 @@
         disabled={!sql.trim()}
         copy={() =>
           navigator.clipboard.writeText(
-            buildShareUrl(location.origin, location.pathname, getState()),
+            buildShareUrl(location.origin, location.pathname, {
+              sql,
+              chart,
+            }),
           )}
       />
     </div>
-    {#if results && chartVisible}
+    {#if results}
       <ChartConfigurator columns={results.columns} bind:chartConfig={chart} />
     {/if}
   {/if}
@@ -218,7 +206,12 @@
       </div>
     {/if}
     <div class="col-lg-6">
-      <ResultsTable columns={results?.columns} rows={results?.rows} {error} />
+      <ResultsTable
+        columns={results?.columns}
+        rows={results?.rows}
+        {error}
+        {sql}
+      />
     </div>
   </div>
 {/if}

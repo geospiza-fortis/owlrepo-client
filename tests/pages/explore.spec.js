@@ -12,7 +12,7 @@ async function openEditor(page) {
   await page.getByRole("button", { name: "Write your own query" }).click();
   await expect(page.locator(".cm-content")).toBeVisible();
   // the data for the first query
-  await page.getByRole("button", { name: "Show Schema" }).click();
+  await page.getByRole("button", { name: "Columns" }).click();
   await expect(page.locator(".schema-panel")).toContainText("listing", {
     timeout: 90_000,
   });
@@ -83,7 +83,7 @@ test.describe("Questions", () => {
 
   test("replace the page with charts", async ({ page, request }) => {
     const answer = await request.get("/charts", { maxRedirects: 0 });
-    expect(answer.status()).toBe(301);
+    expect(answer.status()).toBe(302);
     // an old open tab asks for its data like this
     const data = await request.get("/charts/__data.json");
     expect(await data.json()).toMatchObject({ location: "/explore" });
@@ -104,7 +104,7 @@ test.describe("Explore page", () => {
     );
   });
 
-  test("shows dates and decimals as they are", async ({ page }) => {
+  test("shows dates and decimals as they are", async ({ page, context }) => {
     const sql = `SELECT DATE '2026-12-01' AS d,
       TIMESTAMP '2026-12-01 10:30:00' AS t,
       1.25::DECIMAL(18,2) AS n, max(search_item_timestamp) AS m,
@@ -112,7 +112,11 @@ test.describe("Explore page", () => {
         AS c, now() AS w
       FROM listing`;
     const hash = Buffer.from(JSON.stringify({ v: 1, sql })).toString("base64");
-    // the first query must already have the date functions
+    // the first query must already have the date functions, also if their first
+    // download fails
+    await context.route(/icu\.duckdb_extension/, (route) => route.abort(), {
+      times: 1,
+    });
     await page.goto(`/explore#q=${hash}`);
     const cells = page.locator("table.table tbody td");
     await expect(cells.first()).toHaveText("2026-12-01", { timeout: 90_000 });
@@ -157,29 +161,26 @@ test.describe("Explore page", () => {
     });
   });
 
-  test("schema panel toggles", async ({ page }) => {
+  test("the list of columns opens and closes", async ({ page }) => {
     await openEditor(page);
     await expect(page.locator(".schema-panel")).toBeVisible();
-    await page.getByRole("button", { name: /Hide Schema/ }).click();
+    await page.getByRole("button", { name: "Columns" }).click();
     await expect(page.locator(".schema-panel")).not.toBeVisible();
   });
 
-  const templateNames = [
+  const names = [
     "Latest scroll prices",
-    "INT Overall 60% Price History",
-    "Volatile Items (High Price Spread)",
-    "Most Frequent Uploaders",
+    "Price history of one item",
+    "Biggest price differences",
     "Uploads per month",
     "Most results in a search",
-    "Latest Upload per Item (Window)",
-    "INT Overall 60% ECDF Mixture (Whisker)",
   ];
 
-  for (const name of templateNames) {
-    test(`template: ${name}`, async ({ page }) => {
+  for (const name of names) {
+    test(`example: ${name}`, async ({ page }) => {
       await openEditor(page);
       // it also runs
-      await page.getByRole("button", { name: "Templates" }).click();
+      await page.getByRole("button", { name: "Examples" }).click();
       await page.getByRole("button", { name }).click();
       // Should show results table with rows
       await expect(page.locator("table.table tbody tr").first()).toBeVisible({

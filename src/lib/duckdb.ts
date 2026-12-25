@@ -52,20 +52,31 @@ async function start() {
 
 let database: ReturnType<typeof start> | null = null;
 
-/**
- * Everything that a query needs. This is large, so only load it for a query.
- * DuckDB sometimes fails while it loads its JSON extension, so this tries twice.
- */
-export function openDatabase() {
-  database ??= start()
-    .catch(start)
-    .catch((err) => {
-      // the next call starts again
-      database = null;
-      throw err;
-    });
-  return database;
+// Functions that need the ICU extension, such as now() and arithmetic with
+// current_date. DuckDB loads it on first use, but the query that needs it fails,
+// so load it before. It is large, so do not load it for other queries.
+const NEEDS_ICU = /\b(now|today|current_\w+|interval|age|timestamptz|zone)\b/i;
+
+async function open(sql: string) {
+  const current = (database ??= start());
+  try {
+    const { conn, schema } = await current;
+    if (NEEDS_ICU.test(sql))
+      await conn.query("INSTALL icu; LOAD icu; SET TimeZone = 'UTC'");
+    return { conn, schema };
+  } catch (err) {
+    // the next call starts again
+    if (database === current) database = null;
+    throw err;
+  }
 }
+
+/**
+ * Everything that this query needs. This is large, so only load it for a query.
+ * DuckDB is broken after a failed download of an extension, so this tries twice
+ * with a new one.
+ */
+export const openDatabase = (sql = "") => open(sql).catch(() => open(sql));
 
 /**
  * Fetch the exports as they are, for loadData. This does not need the database,
@@ -144,21 +155,6 @@ function formatValue(value: unknown, typeId: number): unknown {
   return value;
 }
 
-// Functions that need the ICU extension, such as now() and arithmetic with
-// current_date. DuckDB loads it on first use, but the query that needs it fails,
-// so load it before. It is large, so do not load it for other queries.
-const NEEDS_ICU = /\b(now|today|current_\w+|interval|age|timestamptz|zone)\b/i;
-let icuLoaded = false;
-
-async function loadDateFunctions(conn: AsyncDuckDBConnection): Promise<void> {
-  try {
-    await conn.query("INSTALL icu; LOAD icu; SET TimeZone = 'UTC'");
-    icuLoaded = true;
-  } catch (err) {
-    console.error("could not load date functions", err);
-  }
-}
-
 /**
  * Execute a SQL query and return {columns, rows} for display.
  */
@@ -166,7 +162,6 @@ export async function executeQuery(
   conn: AsyncDuckDBConnection,
   sql: string,
 ): Promise<QueryResult> {
-  if (!icuLoaded && NEEDS_ICU.test(sql)) await loadDateFunctions(conn);
   const result = await conn.query(sql);
   const fields = result.schema.fields;
   const rows = result

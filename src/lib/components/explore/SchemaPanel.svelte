@@ -17,37 +17,32 @@
   }
 </script>
 
-<div class="mb-3">
-  <Button {expanded} onclick={() => (expanded = !expanded)}>
-    {expanded ? "Hide" : "Show"} Schema
-  </Button>
+<Button controls="columns" {expanded} onclick={() => (expanded = !expanded)}>
+  Columns
+</Button>
 
-  {#if expanded}
-    <div class="schema-panel mt-2">
-      {#each filteredSchema as [table, columns]}
-        <div class="schema-table">
-          <Fold
-            open={!!expandedTables[table]}
-            onclick={() => toggleTable(table)}
-          >
-            <strong>{table}</strong>
-            <span class="text-muted ms-1">({columns.length} cols)</span>
-          </Fold>
-          {#if expandedTables[table]}
-            <ul class="list-unstyled ms-3 mb-0">
-              {#each columns as col}
-                <li class="schema-col">
-                  <code class="text-info">{col.name}</code>
-                  <span class="text-muted ms-1">{col.type}</span>
-                </li>
-              {/each}
-            </ul>
-          {/if}
-        </div>
-      {/each}
-    </div>
-  {/if}
-</div>
+{#if expanded}
+  <div id="columns" class="schema-panel w-100">
+    {#each filteredSchema as [table, columns]}
+      <div class="schema-table">
+        <Fold open={!!expandedTables[table]} onclick={() => toggleTable(table)}>
+          <strong>{table}</strong>
+          <span class="text-muted ms-1">({columns.length} cols)</span>
+        </Fold>
+        {#if expandedTables[table]}
+          <ul class="list-unstyled ms-3 mb-0">
+            {#each columns as col}
+              <li class="schema-col">
+                <code class="text-info">{col.name}</code>
+                <span class="text-muted ms-1">{col.type}</span>
+              </li>
+            {/each}
+          </ul>
+        {/if}
+      </div>
+    {/each}
+  </div>
+{/if}
 
 <style>
   .schema-panel {

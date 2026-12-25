@@ -127,7 +127,7 @@
 {:else}
   <Plot
     label="Prices of {search_item_name} over time"
-    height={years ? 110 : 320}
+    height={years ? "var(--owl-small-chart)" : 320}
     {chart}
   />
   {#if look === "box"}
