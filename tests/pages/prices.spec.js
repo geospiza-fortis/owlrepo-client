@@ -14,11 +14,24 @@ test.describe("Price calculations", () => {
     expect(dropOutliersBy(items, (item) => item.p50)).toHaveLength(5);
   });
 
+  test("drops a price far away, also if most prices are equal", () => {
+    expect(dropOutliers([100, 100, 100, 100, 10000])).toEqual(
+      Array(4).fill(100),
+    );
+    expect(dropOutliers([100, 101, 99, 102, 98, 1])).not.toContain(1);
+  });
+
+  test("keeps a normal price next to nearly equal ones", () => {
+    const prices = [1000, 1000, 1001, 1001, 999, 1100];
+    expect(dropOutliers(prices)).toEqual(prices);
+  });
+
   test("keeps everything if there is nothing to compare", () => {
     expect(dropOutliers([5])).toEqual([5]);
     expect(dropOutliers([])).toEqual([]);
-    // all distances are 0, so every price would be dropped
     expect(dropOutliers([5, 5, 5])).toEqual([5, 5, 5]);
+    // no distance to compare with, so every price would be dropped
+    expect(dropOutliers([0, 0, 0, 7])).toEqual([0, 0, 0, 7]);
   });
 
   test("summarizes prices", () => {
