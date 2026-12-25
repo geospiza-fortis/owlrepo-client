@@ -40,7 +40,8 @@ export function calculateModifiedZScore(
   constant = 2 * Math.sqrt(3),
 ): number[] {
   const med = median(data);
-  const mad = constant * medianAbsoluteDeviation(data);
+  // it is 0 if most prices are equal, and would hide normal ones if it is tiny
+  const mad = constant * Math.max(medianAbsoluteDeviation(data), 0.05 * med);
   return data.map((item) => Math.abs(item - med) / mad);
 }
 
