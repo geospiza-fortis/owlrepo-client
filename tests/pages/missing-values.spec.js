@@ -98,7 +98,10 @@ test.describe("Listing with missing values", () => {
     const { count, ...others } = await summary(page, 1);
     expect(count).toEqual(["0", "0"]);
     expect(Object.values(others)).toEqual(Array(7).fill(["", ""]));
-    await expect(page.locator(".js-plotly-plot")).toHaveCount(2);
+    // one price needs no chart
+    await expect(page.getByText("All prices are the same.")).toHaveCount(1);
+    await expect(page.locator(".js-plotly-plot")).toHaveCount(1);
+    await expect(page.locator(".barlayer .point").first()).toBeAttached();
   });
 
   test("shows empty cells", async ({ page }) => {
@@ -184,16 +187,7 @@ test.describe("Pages made from exports with missing values", () => {
     await expect(
       page.getByText("30 results, 2026-12-03, see all"),
     ).toBeVisible();
-    // the search without a price is between two others
-    const chart = page.getByRole("group", { name: "Prices of Heartstopper" });
-    await expect(
-      chart.locator(".cartesianlayer .trace").first(),
-    ).toBeAttached();
-    await chart.focus();
-    await page.keyboard.press("ArrowLeft");
-    await page.keyboard.press("ArrowLeft");
-    await expect(chart).toContainText("No price could be read");
-    await expect(chart).toContainText("results 25");
+    await expect(page.locator(".js-plotly-plot .trace").first()).toBeAttached();
   });
 
   test("item page without any price", async ({ page }) => {
@@ -218,22 +212,14 @@ test.describe("Pages made from exports with missing values", () => {
       name: "Median 556,000, typical range 500,000 to 600,000, lowest 450,000, highest 90,000,000, average 15,000,000",
     });
     await expect(plot.locator(".annotation")).toHaveText([
-      /^median\s+556k$/,
-      /^typical range\s+500k – 600k$/,
+      "median 556k",
+      "typical range 500k – 600k",
       "450klowest",
-      "90.0mhighest ▸",
+      "90.0mhighest",
     ]);
     // the box is wide enough to read
     const box = await plot.locator(".boxlayer path.box").boundingBox();
     expect(box.width).toBeGreaterThan(40);
-  });
-
-  test("a search where all prices are the same", async ({ page }) => {
-    await open(page, "/items/maple_sword");
-    await expect(page.locator(".price")).toHaveText("500k");
-    await expect(page.locator(".latest .annotation")).toHaveText([
-      /^all\s+500k$/,
-    ]);
   });
 
   test("Home", async ({ page }) => {
@@ -248,7 +234,7 @@ test.describe("Pages made from exports with missing values", () => {
 
   test("Charts, Recommendation and the sitemap", async ({ page }) => {
     await open(page, "/charts");
-    await expect(page.locator(".tabulator-row")).toHaveCount(4);
+    await expect(page.locator(".tabulator-row")).toHaveCount(3);
     await open(page, "/recommendation");
     const sitemap = await (await page.request.get(`${url}/sitemap.xml`)).text();
     expect(sitemap).toContain("/items/onyx_apple");

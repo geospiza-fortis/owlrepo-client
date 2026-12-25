@@ -88,11 +88,6 @@
   let months = $state(6);
   let chunked_scrolls = $derived(chunk(CORE_SCROLLS, 3));
   let range = $derived(28 * months);
-  /** @type {[number, number]} */
-  let time = $derived([
-    moment().subtract(range, "days").valueOf(),
-    moment().valueOf(),
-  ]);
 </script>
 
 <Seo
@@ -131,7 +126,7 @@
     <div class="row">
       {#each row as col}
         <div class="col-md">
-          <PriceHistory data={history} search_item_name={col} range={time} />
+          <PriceHistory data={history} search_item_name={col} days={range} />
         </div>
       {/each}
     </div>

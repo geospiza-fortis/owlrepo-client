@@ -26,12 +26,11 @@
   --owl-card-5: #a5c8e4;
   --owl-card-6: #c0eccc;
   --owl-card-7: #f6a8a6;
-  --owl-hover-box: rgba(0, 0, 0, 0.9);
-  --owl-hover-box-solid: #191919;
+  --owl-hover-box: #191919;
   --owl-own-row: #a3c3b0;
   --owl-own-row-text: #333;
   --owl-grid: #333;
-  /* the parts of a color, because the bands are transparent */
+  /* the parts of a color, because the boxes are transparent */
   --owl-chart: 31, 119, 180;
   --owl-chart-median: #6db8ee;
   --owl-control: 38px;

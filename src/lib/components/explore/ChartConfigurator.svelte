@@ -17,14 +17,14 @@
     visible = $bindable(true),
   } = $props();
 
-  // Auto-select first two columns as x/y, or the only one, when columns change
+  // Auto-select first two columns as x/y when columns change
   run(() => {
-    if (columns.length) {
+    if (columns && columns.length >= 2) {
       if (!chartConfig.x || !columns.includes(chartConfig.x)) {
         chartConfig.x = columns[0];
       }
       if (!chartConfig.y || !columns.includes(chartConfig.y)) {
-        chartConfig.y = columns[1] ?? columns[0];
+        chartConfig.y = columns[1];
       }
     }
   });

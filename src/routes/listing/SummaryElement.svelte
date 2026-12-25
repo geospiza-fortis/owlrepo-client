@@ -1,10 +1,9 @@
 <script>
-  import { isNumber } from "#lib/missing.js";
   import { dropOutliers, generateSummary } from "#lib/prices.js";
   import { summaryColumns } from "./columns.js";
   import DataTable from "#lib/components/ui/DataTable.svelte";
   import { formatTime } from "#lib/utils.js";
-  import { ENOUGH, histogramFigure } from "#lib/chart/histogram.js";
+  import { histogramChart } from "#lib/charts.js";
   import Plot from "#lib/components/Plot.svelte";
 
   /**
@@ -20,7 +19,12 @@
   // the same words as in the other tables
   const LABELS = { p50: "median", mean: "average", stddev: "std" };
 
-  let prices = $derived(data.map((row) => row.price).filter(isNumber));
+  let prices = $derived(
+    dropOutliers(
+      data.map((row) => row.price),
+      outlierCutoff,
+    ),
+  );
 
   function transformTable(data) {
     let prices = data.map((row) => row.price);
@@ -64,14 +68,16 @@
     />
   </div>
   <div class="col-sm-5">
-    {#if prices.length}
+    {#if new Set(prices).size > 1}
       <Plot
         label="How the prices of {key} are spread. The table has the numbers"
-        height={prices.length < ENOUGH ? 150 : 220}
-        figure={(size) => histogramFigure(prices, outlierCutoff, size)}
+        height={220}
+        chart={() => histogramChart(prices)}
       />
     {:else}
-      <p>No price could be read.</p>
+      <p>
+        {prices.length ? "All prices are the same." : "No price could be read."}
+      </p>
     {/if}
   </div>
 </div>

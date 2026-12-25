@@ -88,10 +88,7 @@ test.describe("Page data", () => {
         .innerText();
       await rows.nth(i).click();
       await expect(
-        page
-          .getByRole("group", { name: `Prices of ${name} over time` })
-          .last()
-          .locator(".js-plotly-plot"),
+        page.getByRole("img", { name: `Prices of ${name} over time` }).last(),
       ).toBeVisible();
     }
     await expect(page.locator(".alert-danger")).toHaveCount(0);

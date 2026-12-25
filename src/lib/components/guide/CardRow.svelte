@@ -74,7 +74,7 @@
     top: 100%;
     left: 0;
     z-index: 1000;
-    background-color: var(--owl-hover-box-solid);
+    background-color: var(--owl-hover-box);
     border-radius: 4px;
     width: 350px;
   }

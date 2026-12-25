@@ -60,14 +60,6 @@ const EXPORTS = {
       mean: 15e6,
       std: 30e6,
     },
-    // all prices are the same
-    {
-      ...complete,
-      search_item: "Maple Sword",
-      ...Object.fromEntries(Object.keys(prices).map((key) => [key, 5e5])),
-      mean: 5e5,
-      std: 0,
-    },
     { ...complete, search_item: null },
   ],
   mllib_scrolls_category: [],

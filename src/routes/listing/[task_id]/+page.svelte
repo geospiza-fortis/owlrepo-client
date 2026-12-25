@@ -79,8 +79,8 @@
 <h2>Summary</h2>
 
 <p>
-  The box plots and the clean numbers leave out outliers. Outliers are the
-  extreme points that fall outside {cutoff}
+  The charts and the clean numbers leave out outliers. Outliers are the extreme
+  points that fall outside {cutoff}
   <a href="https://en.wikipedia.org/wiki/Median_absolute_deviation">
     median absolute deviations (MAD).
   </a>
