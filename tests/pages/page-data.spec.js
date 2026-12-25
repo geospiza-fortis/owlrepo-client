@@ -87,9 +87,9 @@ test.describe("Page data", () => {
         .locator('[tabulator-field="search_item"]')
         .innerText();
       await rows.nth(i).click();
-      await expect(page.locator(".js-plotly-plot").last()).toContainText(
-        `${name} over time`,
-      );
+      await expect(
+        page.getByRole("img", { name: `Prices of ${name} over time` }).last(),
+      ).toBeVisible();
     }
     await expect(page.locator(".alert-danger")).toHaveCount(0);
   });

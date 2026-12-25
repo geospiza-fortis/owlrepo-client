@@ -89,16 +89,6 @@
             "patterns": [
               {
                 "group": [
-                  "**/lib/scripts",
-                  "**/lib/scripts.*",
-                  "#lib/scripts",
-                  "#lib/scripts.*"
-                ],
-                "importNames": ["loadPlotly"],
-                "message": "Use src/lib/components/Plot.svelte instead."
-              },
-              {
-                "group": [
                   "tabulator-tables",
                   "tabulator-tables/**",
                   "plotly*",

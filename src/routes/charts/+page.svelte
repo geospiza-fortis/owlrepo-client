@@ -3,7 +3,7 @@
   import DataTable from "#lib/components/ui/DataTable.svelte";
   import Slider from "#lib/components/ui/Slider.svelte";
   import SearchBox from "#lib/components/SearchBox.svelte";
-  import PriceQuantityCharts from "#lib/components/PriceQuantityCharts.svelte";
+  import PriceHistory from "#lib/components/PriceHistory.svelte";
   import LoadError from "#lib/components/LoadError.svelte";
   import Preload from "#lib/components/Preload.svelte";
   import { downloadJSON } from "#lib/download.js";
@@ -88,20 +88,11 @@
   let months = $state(6);
   let chunked_scrolls = $derived(chunk(CORE_SCROLLS, 3));
   let range = $derived(28 * months);
-  let core_layout = $derived({
-    xaxis: {
-      range: [
-        moment().utc().subtract(range, "days").format(),
-        moment().utc().format(),
-      ],
-      type: "date",
-    },
-  });
 </script>
 
 <Seo
   title="Charts"
-  description="Interactive price and quantity charts for MapleLegends items. Visualize market trends over time."
+  description="Interactive price charts for MapleLegends items. Visualize market trends over time."
 />
 
 <Preload href={PAGE_URL} />
@@ -135,11 +126,7 @@
     <div class="row">
       {#each row as col}
         <div class="col-md">
-          <PriceQuantityCharts
-            data={history}
-            search_item_name={col}
-            layout={core_layout}
-          />
+          <PriceHistory data={history} search_item_name={col} days={range} />
         </div>
       {/each}
     </div>
@@ -156,7 +143,7 @@
 {#if selectError}
   <LoadError what="The history of this item" />
 {/if}
-<PriceQuantityCharts data={selected.history} search_item_name={selected.name} />
+<PriceHistory data={selected.history} search_item_name={selected.name} />
 
 <style>
   /* https://stackoverflow.com/a/24895631 */

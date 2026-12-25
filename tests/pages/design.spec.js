@@ -8,7 +8,7 @@ test("everything that has the focus of the keyboard has an outline", async ({
   for (const [path, selector] of [
     ["/upload", "main button:visible:enabled"],
     ["/items", "main input"],
-    ["/charts", "main select"],
+    ["/charts", "main button"],
     ["/items", "main a"],
   ]) {
     await page.goto(path, { waitUntil: "networkidle" });

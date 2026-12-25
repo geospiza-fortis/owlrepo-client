@@ -138,7 +138,7 @@ for (const { device, ...viewport } of [
       }).observe({ type: "layout-shift", buffered: true });
     });
     await load(page, href);
-    await expect(page.locator(".js-plotly-plot")).toBeVisible();
+    await expect(page.locator(".js-plotly-plot").first()).toBeVisible();
     expect(await page.evaluate(() => window.shift)).toBeLessThan(0.01);
   });
 }

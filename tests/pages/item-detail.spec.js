@@ -40,8 +40,9 @@ test.describe("Item detail page", () => {
     const href = await firstLink.getAttribute("href");
 
     await page.goto(href);
-    // PriceQuantityCharts renders a plotly chart
-    await expect(page.locator(".js-plotly-plot")).toBeVisible({
+    // the latest search, and the history
+    await expect(page.getByText("Median price in the latest")).toBeVisible();
+    await expect(page.locator(".js-plotly-plot")).toHaveCount(2, {
       timeout: 30_000,
     });
   });

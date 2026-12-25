@@ -223,8 +223,11 @@ function onclick({ target }: Event) {
 
 function onchange({ target }: Event) {
   if (!(target instanceof HTMLElement) || !target.dataset.setting) return;
-  const { value } = target as HTMLInputElement | HTMLSelectElement;
-  track("setting", { setting: target.dataset.setting, value });
+  const { type, value, checked } = target as HTMLInputElement;
+  track("setting", {
+    setting: target.dataset.setting,
+    value: type === "checkbox" ? String(checked) : value,
+  });
 }
 
 function oninput({ target }: Event) {

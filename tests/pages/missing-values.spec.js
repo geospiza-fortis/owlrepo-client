@@ -1,11 +1,6 @@
 import { spawn } from "node:child_process";
 import { test, expect } from "@playwright/test";
-import {
-  dropOutliers,
-  generateSummary,
-  typicalLimit,
-} from "../../src/lib/prices.ts";
-import { summaryBox } from "../../src/lib/missing.ts";
+import { dropOutliers, generateSummary } from "../../src/lib/prices.ts";
 import { formatPrice } from "../../src/lib/utils.ts";
 
 // A field that could not be read from a screenshot is null. It is shown as an
@@ -26,15 +21,12 @@ test.describe("Calculations with missing prices", () => {
     expect(summary[0]).toEqual({ key: "count", value: 0 });
     expect(summary.slice(1).every((row) => row.value === null)).toBe(true);
     expect(dropOutliers([null, null])).toEqual([]);
-    expect(typicalLimit([{ p75: null, p100: null }])).toBeNull();
-    expect(summaryBox({ search_item: "a", p50: null })).toEqual([]);
   });
 
   test("do not turn them into 0", () => {
     expect(formatPrice(null)).toBe("");
     expect(formatPrice(undefined)).toBe("");
     expect(formatPrice(0)).toBe("0");
-    expect(typicalLimit([{ p75: null, p100: 9000 }])).toBeNull();
   });
 });
 
@@ -106,7 +98,10 @@ test.describe("Listing with missing values", () => {
     const { count, ...others } = await summary(page, 1);
     expect(count).toEqual(["0", "0"]);
     expect(Object.values(others)).toEqual(Array(7).fill(["", ""]));
-    await expect(page.locator(".js-plotly-plot")).toHaveCount(2);
+    // one price needs no chart
+    await expect(page.getByText("All prices are the same.")).toHaveCount(1);
+    await expect(page.locator(".js-plotly-plot")).toHaveCount(1);
+    await expect(page.locator(".barlayer .point").first()).toBeAttached();
   });
 
   test("shows empty cells", async ({ page }) => {
@@ -189,17 +184,42 @@ test.describe("Pages made from exports with missing values", () => {
     await open(page, "/items/heartstopper");
     const row = page.locator("tbody tr", { hasText: "2026-12-02" });
     await expect(row.locator("td").nth(9)).toHaveText("");
-    await page.locator(".js-plotly-plot .main-svg").first().waitFor();
-    const traces = await page
-      .locator(".js-plotly-plot")
-      .evaluate((plot) =>
-        Object.fromEntries(plot.data.map((t) => [t.name, [...t.y]])),
-      );
-    expect(traces.median).toEqual([3e6, 3e6]);
-    expect(traces["min–max"]).toEqual([1e6, 1e6, 5e6, 5e6]);
-    // the number of search results is still known
-    expect(traces.search_results).toHaveLength(3);
+    await expect(
+      page.getByText("30 results, 2026-12-03, see all"),
+    ).toBeVisible();
+    await expect(page.locator(".js-plotly-plot .trace").first()).toBeAttached();
+  });
+
+  test("item page without any price", async ({ page }) => {
     await open(page, "/items/onyx_apple");
+    await expect(
+      page.getByText("No price could be read in the searches of this item."),
+    ).toBeVisible();
+    await expect(page.getByText("Median price")).toHaveCount(0);
+    await expect(page.locator(".js-plotly-plot")).toHaveCount(0);
+  });
+
+  test("a rough estimate, with a price far above the others", async ({
+    page,
+  }) => {
+    await open(page, "/items/maple_shield");
+    await expect(page.locator(".price")).toHaveText("556k rough estimate");
+    await expect(page.locator(".latest")).toContainText(
+      "Only 6 results, 1 outlier left out, 2026-12-01, see all",
+    );
+    // the exact numbers, also for a screen reader
+    const plot = page.getByRole("img", {
+      name: "Median 556,000, typical range 500,000 to 600,000, lowest 450,000, highest 90,000,000, average 15,000,000",
+    });
+    await expect(plot.locator(".annotation")).toHaveText([
+      "median 556k",
+      "typical range 500k – 600k",
+      "450klowest",
+      "90.0mhighest",
+    ]);
+    // the box is wide enough to read
+    const box = await plot.locator(".boxlayer path.box").boundingBox();
+    expect(box.width).toBeGreaterThan(40);
   });
 
   test("Home", async ({ page }) => {
@@ -208,12 +228,13 @@ test.describe("Pages made from exports with missing values", () => {
     await expect(row.locator("td").last()).toHaveText("");
     await row.hover();
     await expect(row.locator(".tooltip-content")).toBeVisible();
+    await expect(row.locator(".js-plotly-plot")).toHaveCount(0);
     expect(await page.locator("body").innerText()).not.toMatch(WRONG);
   });
 
   test("Charts, Recommendation and the sitemap", async ({ page }) => {
     await open(page, "/charts");
-    await expect(page.locator(".tabulator-row")).toHaveCount(2);
+    await expect(page.locator(".tabulator-row")).toHaveCount(3);
     await open(page, "/recommendation");
     const sitemap = await (await page.request.get(`${url}/sitemap.xml`)).text();
     expect(sitemap).toContain("/items/onyx_apple");

@@ -111,19 +111,3 @@ export function latestSearch<T extends PriceSummary>(
   const valid = validSearches(history, searchItem);
   return valid.find((item) => isNumber(item.p50)) ?? history[0];
 }
-
-/**
- * The highest price that a chart shows at first, or null to show everything. A
- * single misread price can be thousands of times higher than the others, so do
- * not let the maximum decide.
- */
-export function typicalLimit(
-  items: Pick<PriceSummary, "p75" | "p100">[],
-): number | null {
-  const p75 = items.map((item) => item.p75).filter(isNumber);
-  const p100 = items.map((item) => item.p100).filter(isNumber);
-  if (!p75.length || !p100.length) return null;
-  const typical = 1.5 * Math.max(...p75);
-  const highest = Math.max(...p100);
-  return highest > typical ? typical : null;
-}

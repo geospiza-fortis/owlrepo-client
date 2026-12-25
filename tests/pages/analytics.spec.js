@@ -426,20 +426,20 @@ test.describe("Other events", () => {
     ]);
   });
 
-  test("have the outlier filter and the look of the chart", async ({
+  test("have the unusual prices and the look of the chart", async ({
     page,
   }) => {
     await ready(page, "/items");
     await page.locator("tbody a").first().click();
-    await page.getByLabel("Filter outliers").selectOption({ label: "Off" });
-    await page.getByRole("button", { name: "Line", exact: true }).click();
+    await page.getByLabel("Hide unusual prices").uncheck();
+    await page.getByRole("button", { name: "Box", exact: true }).click();
     expect(await events(page, "setting")).toEqual([
-      { page_route: "/items/[slug]", setting: "outlier_filter", value: "0" },
+      { page_route: "/items/[slug]", setting: "hide_unusual", value: "false" },
     ]);
     expect((await events(page, "ui_click")).at(-1)).toEqual({
       page_route: "/items/[slug]",
       area: "page",
-      target: "chart_line",
+      target: "chart_box",
     });
   });
 

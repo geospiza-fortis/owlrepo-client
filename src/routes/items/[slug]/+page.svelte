@@ -1,15 +1,19 @@
 <script>
   import { afterNavigate } from "$app/navigation";
   import AskForUpload from "#lib/components/AskForUpload.svelte";
-  import PriceQuantityCharts from "#lib/components/PriceQuantityCharts.svelte";
+  import PriceHistory from "#lib/components/PriceHistory.svelte";
+  import { isNumber } from "#lib/missing.js";
   import { latestSearch } from "#lib/prices.js";
   import { formatPercent, formatPrice } from "#lib/utils.js";
   import Table from "#lib/components/ui/Table.svelte";
+  import SummaryBox from "#lib/components/SummaryBox.svelte";
   import Seo from "#lib/components/Seo.svelte";
 
   let { data } = $props();
 
   let latest = $derived(latestSearch(data.listings, data.searchItemName));
+
+  let isRough = $derived(latest.search_results < 10);
 
   // back to the same search, order and page, if people came from the list
   let list = $state("/items");
@@ -43,7 +47,30 @@
 
 <AskForUpload timestamp={latest.search_item_timestamp} />
 
-<PriceQuantityCharts
+{#if isNumber(latest.p50)}
+  <div class="latest row gx-3 gy-2 mt-0">
+    <div class="col-md-5">
+      <p>Median price in the latest search</p>
+      <p class="price" class:isRough>
+        {formatPrice(latest.p50)}
+        {#if isRough}<small>rough estimate</small>{/if}
+      </p>
+      <p>
+        {isRough ? "Only " : ""}{latest.search_results}
+        {latest.search_results === 1 ? "result" : "results"},
+        {#if latest.num_outlier}
+          {latest.num_outlier}
+          {latest.num_outlier === 1 ? "outlier" : "outliers"} left out,
+        {/if}
+        {formatDate(latest.search_item_timestamp)},
+        <a href="/listing/{latest.task_id}">see all</a>
+      </p>
+    </div>
+    <div class="col-md-7"><SummaryBox summary={latest} /></div>
+  </div>
+{/if}
+
+<PriceHistory
   data={data.listings}
   search_item_name={data.searchItemName}
   showTitle={false}
@@ -114,6 +141,29 @@
     min-width: 0;
     margin: 0 0 0.25rem;
     font-size: 1.5rem;
+  }
+
+  .latest p {
+    margin: 0;
+    color: var(--owl-quiet-text);
+  }
+
+  .latest .price {
+    color: var(--bs-white);
+    font-size: 2.75rem;
+    font-weight: bold;
+    line-height: 3.25rem;
+  }
+
+  .latest .isRough {
+    font-size: 1.75rem;
+  }
+
+  .latest small {
+    margin-left: 0.25rem;
+    color: var(--owl-quiet-text);
+    font-size: 1rem;
+    font-weight: normal;
   }
 
   /* below the sm breakpoint of bootstrap */

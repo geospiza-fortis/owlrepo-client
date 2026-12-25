@@ -1,4 +1,5 @@
 <script>
+  import { CHART_TYPES } from "./share.js";
   import Select from "../ui/Select.svelte";
   import { run } from "svelte/legacy";
 
@@ -16,25 +17,25 @@
     visible = $bindable(true),
   } = $props();
 
-  const chartTypes = ["scatter", "line", "bar", "box", "whisker"];
-
-  // Auto-select first two columns as x/y when columns change
+  // Auto-select the first columns as x/y when columns change
   run(() => {
-    if (columns && columns.length >= 2) {
+    if (columns.length) {
       if (!chartConfig.x || !columns.includes(chartConfig.x)) {
         chartConfig.x = columns[0];
       }
       if (!chartConfig.y || !columns.includes(chartConfig.y)) {
-        chartConfig.y = columns[1];
+        chartConfig.y = columns[1] ?? columns[0];
       }
     }
   });
 </script>
 
 <div class="d-flex flex-wrap gap-3 mb-3">
-  <Select label="Type" options={chartTypes} bind:value={chartConfig.type} />
+  <Select label="Type" options={CHART_TYPES} bind:value={chartConfig.type} />
   <Select label="X" options={columns} bind:value={chartConfig.x} />
-  <Select label="Y" options={columns} bind:value={chartConfig.y} />
+  {#if chartConfig.type !== "histogram"}
+    <Select label="Y" options={columns} bind:value={chartConfig.y} />
+  {/if}
   <Select
     label="Color"
     options={[{ value: null, label: "None" }, ...columns]}

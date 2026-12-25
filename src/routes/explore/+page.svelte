@@ -2,6 +2,7 @@
   import { track } from "#lib/analytics.js";
   import Button from "#lib/components/ui/Button.svelte";
   import CopyButton from "#lib/components/ui/CopyButton.svelte";
+  import { groupBy } from "lodash-es";
   import { onMount } from "svelte";
   import {
     getDB,
@@ -65,58 +66,28 @@ LIMIT 25`);
       return [{ type: "box", x, lowerfence, q1, median, q3, upperfence }];
     }
 
-    if (!config.y) return null;
-    const xi = results.columns.indexOf(config.x);
-    const yi = results.columns.indexOf(config.y);
-    if (xi === -1 || yi === -1) return null;
+    const [x, y, color] = [config.x, config.y, config.color].map((name) =>
+      results.columns.indexOf(name),
+    );
+    const isHistogram = config.type === "histogram";
+    if (x === -1 || (y === -1 && !isHistogram)) return null;
 
-    const xVals = results.rows.map((r) => r[xi]);
-    const yVals = results.rows.map((r) => r[yi]);
-
-    if (config.color) {
-      const ci = results.columns.indexOf(config.color);
-      if (ci !== -1) {
-        const groups = {};
-        results.rows.forEach((r) => {
-          const key = String(r[ci] ?? "");
-          if (!groups[key]) groups[key] = { x: [], y: [] };
-          groups[key].x.push(r[xi]);
-          groups[key].y.push(r[yi]);
-        });
-        return Object.entries(groups).map(([name, vals]) => ({
-          x: vals.x,
-          y: vals.y,
-          name,
-          type: config.type === "line" ? "scatter" : config.type,
-          mode:
-            config.type === "line"
-              ? "lines"
-              : config.type === "scatter"
-                ? "markers"
-                : undefined,
-        }));
-      }
-    }
-
-    return [
-      {
-        x: xVals,
-        y: yVals,
-        type: config.type === "line" ? "scatter" : config.type,
-        mode:
-          config.type === "line"
-            ? "lines"
-            : config.type === "scatter"
-              ? "markers"
-              : undefined,
-      },
-    ];
+    const groups = groupBy(results.rows, (row) => row[color] ?? "");
+    return Object.entries(groups).map(([name, rows]) => ({
+      name,
+      x: rows.map((row) => row[x]),
+      ...(!isHistogram && { y: rows.map((row) => row[y]) }),
+      type: config.type === "line" ? "scatter" : config.type,
+      mode: { line: "lines", scatter: "markers" }[config.type],
+    }));
   }
 
   function buildPlotLayout(config) {
     return {
-      xaxis: { title: { text: config.x || "" } },
-      yaxis: { title: { text: config.y || "" } },
+      xaxis: { title: { text: config.x || "" }, automargin: true },
+      yaxis: {
+        title: { text: config.type === "histogram" ? "count" : config.y },
+      },
     };
   }
 
@@ -267,7 +238,10 @@ LIMIT 25`);
             bind:visible={chartVisible}
           />
           {#if plotData}
-            <Plot data={plotData} layout={plotLayout} />
+            <Plot
+              label="A {chartConfig.type} chart of the results"
+              chart={() => ({ traces: plotData, layout: plotLayout })}
+            />
           {/if}
         {/if}
       </div>
