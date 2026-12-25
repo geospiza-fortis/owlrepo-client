@@ -170,7 +170,7 @@ test.describe("Pages made from exports with missing values", () => {
 
   test("Items", async ({ page }) => {
     await open(page, "/items");
-    await expect(page.locator("tbody tr")).toHaveCount(3);
+    await expect(page.locator("tbody tr")).toHaveCount(6);
     const apple = page.locator("tbody tr", { hasText: "Onyx Apple" });
     await expect(apple.locator("td").nth(6)).toHaveText("");
     // without a price, an item is last in both directions
@@ -188,6 +188,12 @@ test.describe("Pages made from exports with missing values", () => {
       page.getByText("30 results, 2026-12-03, see all"),
     ).toBeVisible();
     await expect(page.locator(".js-plotly-plot .trace").first()).toBeAttached();
+  });
+
+  test("item page without any date", async ({ page }) => {
+    await open(page, "/items/scroll_without_a_date");
+    await expect(page.locator("h1")).toHaveText("Scroll without a date");
+    await expect(page.locator("tbody tr")).toHaveCount(1);
   });
 
   test("item page without any price", async ({ page }) => {
@@ -236,7 +242,7 @@ test.describe("Pages made from exports with missing values", () => {
     await open(page, "/explore");
     const sitemap = await (await page.request.get(`${url}/sitemap.xml`)).text();
     expect(sitemap).toContain("/items/onyx_apple");
-    expect(sitemap.match(/\/items\//g)).toHaveLength(3);
+    expect(sitemap.match(/\/items\//g)).toHaveLength(6);
   });
 
   test("Explore", async ({ page }) => {
@@ -246,5 +252,49 @@ test.describe("Pages made from exports with missing values", () => {
     const row = page.locator("table.table tbody tr", { hasText: "Onyx Apple" });
     await expect(row).toBeVisible({ timeout: 40_000 });
     await expect(row.locator("td").nth(1)).toHaveText("");
+  });
+
+  test("the server answers the questions of Explore like their SQL", async ({
+    page,
+    context,
+    baseURL,
+  }) => {
+    test.setTimeout(180_000);
+    await page.addInitScript(() => {
+      navigator.clipboard.writeText = async (text) => (window.copied = text);
+    });
+    const databases = [];
+    context.on("request", (request) => {
+      if (/duckdb/.test(request.url())) databases.push(request.url());
+    });
+    const read = async () => {
+      await page.getByRole("button", { name: "Copy Results" }).click();
+      return [
+        await page.evaluate(() => window.copied),
+        await page.locator("table.table").innerHTML(),
+      ];
+    };
+    // also with many items and searches, of which some are equal
+    for (const site of [url, baseURL]) {
+      await page.goto(`${site}/explore`);
+      const links = page.getByRole("group", { name: "Questions" }).locator("a");
+      for (const link of (await links.all()).slice(1)) {
+        await page.goto(`${site}/explore`, { waitUntil: "networkidle" });
+        databases.length = 0;
+        await link.click();
+        const answer = await read();
+        expect(databases).toEqual([]);
+
+        await page
+          .getByRole("button", { name: "Write your own query" })
+          .click();
+        await page.getByRole("button", { name: /Run/ }).click();
+        await expect(page).toHaveURL(/#q=/);
+        const copy = page.getByRole("button", { name: "Copy Results" });
+        await expect(copy).toBeVisible({ timeout: 60_000 });
+        expect(await read()).toEqual(answer);
+        expect(databases.length).toBeGreaterThan(0);
+      }
+    }
   });
 });

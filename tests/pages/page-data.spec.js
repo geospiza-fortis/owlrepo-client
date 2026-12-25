@@ -8,7 +8,14 @@ const get = async (request, path) => {
 };
 
 test.describe("Page data", () => {
-  for (const page of ["home", "summary", "charts"]) {
+  for (const page of [
+    "home",
+    "summary",
+    "charts",
+    "scroll-prices",
+    "uploads",
+    "most-results",
+  ]) {
     test(`${page} is cached until the export expires`, async ({ request }) => {
       const res = await get(request, `pages/${page}`);
       expect(res.headers()["content-encoding"]).toBe("gzip");

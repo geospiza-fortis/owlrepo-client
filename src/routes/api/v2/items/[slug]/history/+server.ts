@@ -1,14 +1,14 @@
-import { getCounts } from "#lib/server/listings.js";
+import { loadListings } from "#lib/server/listings.js";
 import { getHistory } from "#lib/server/pages.js";
 import { respond, toEntry } from "#lib/server/respond.js";
 import type { RequestHandler } from "./$types";
 
 export const GET: RequestHandler = async ({ params, request }) => {
   let history: Awaited<ReturnType<typeof getHistory>>;
-  let counts: Awaited<ReturnType<typeof getCounts>>;
+  let counts: Awaited<ReturnType<typeof loadListings>>;
   try {
     history = await getHistory(params.slug);
-    counts = await getCounts();
+    counts = await loadListings();
   } catch (err) {
     console.error(`could not load the history of ${params.slug}`, err);
     return Response.json({ error: "The data is unavailable" }, { status: 502 });

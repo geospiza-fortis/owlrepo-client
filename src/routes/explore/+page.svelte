@@ -4,6 +4,7 @@
   import { page } from "$app/state";
   import { track } from "#lib/analytics.js";
   import { resultsChart } from "#lib/charts.js";
+  import { downloadJSON } from "#lib/download.js";
   import { executeQuery, openDatabase } from "#lib/duckdb.js";
   import { examples, questions } from "#lib/components/explore/questions.js";
   import {
@@ -18,6 +19,7 @@
   import SqlEditor from "#lib/components/explore/SqlEditor.svelte";
   import LoadError from "#lib/components/LoadError.svelte";
   import Plot from "#lib/components/Plot.svelte";
+  import Preload from "#lib/components/Preload.svelte";
   import Seo from "#lib/components/Seo.svelte";
   import Button from "#lib/components/ui/Button.svelte";
   import Choice from "#lib/components/ui/Choice.svelte";
@@ -41,6 +43,8 @@
     const id = page.url.searchParams.get("show") ?? questions[0].id;
     return questions.find((other) => other.id === id) ?? questions[0];
   });
+  // where the server has the answer
+  let fastUrl = $derived(question?.isFast && `/api/v2/pages/${question.id}`);
   let sql = $state("");
   let chart = $state();
   let isEditing = $state(false);
@@ -80,10 +84,13 @@
   async function run() {
     const current = ++latest;
     const query = sql;
-    const database = await load(query);
-    if (!database || current !== latest) return;
+    const source = await load(() =>
+      fastUrl ? downloadJSON(fastUrl) : getDatabase(query),
+    );
+    if (!source || current !== latest) return;
     try {
-      const answer = await executeQuery(database.conn, query);
+      const answer =
+        "conn" in source ? await executeQuery(source.conn, query) : source;
       if (current !== latest) return;
       // a shared query can be without a chart
       const known = (name) => answer.columns.includes(name) && name;
@@ -97,12 +104,16 @@
     track("run_query", { kind, result: error ? "error" : "ok" });
   }
 
-  async function load(query = "") {
+  async function getDatabase(query) {
+    const database = await openDatabase(query);
+    schema = database.schema;
+    return database;
+  }
+
+  async function load(download = getDatabase) {
     failed = false;
     try {
-      const database = await openDatabase(query);
-      schema = database.schema;
-      return database;
+      return await download();
     } catch (err) {
       console.error(err);
       failed = true;
@@ -122,6 +133,8 @@
   title="Explore"
   description="Charts of MapleLegends prices: core scrolls, the latest prices of scrolls, uploads, and your own queries."
 />
+
+{#if fastUrl}<Preload href={fastUrl} />{/if}
 
 <h1>Explore</h1>
 
@@ -182,19 +195,22 @@
 {#if failed && (isEditing || !question?.view)}
   <LoadError
     what="The data for queries"
-    retry={() => (question?.view ? load() : run())}
+    retry={() => {
+      if (isEditing) load();
+      if (!question?.view) run();
+    }}
   />
 {/if}
 {#if question?.view}
   <question.view />
 {:else if isRunning}
   <Loading what="the results" />
-  {#if !schema.items}
+  {#if !fastUrl && !schema.items}
     <p class="text-center">
       Loading the data. The first time, this is about 8 MB.
     </p>
   {/if}
-{:else if !failed}
+{:else if results || error}
   <div class="row gx-3">
     {#if figure}
       <div class="col-lg-6">
