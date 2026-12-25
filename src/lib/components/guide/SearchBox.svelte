@@ -3,28 +3,17 @@
 
   import { noteSearch } from "#lib/analytics.js";
   import PageSearch from "#lib/components/PageSearch.svelte";
-  import Fuse from "fuse.js";
+  import { createSearch } from "#lib/item-search.js";
 
-  let { data = {}, result = $bindable(), loaded = true } = $props();
+  let { data = [], result = $bindable(), loaded = true } = $props();
 
   let value = $state("");
 
-  let transformed = $derived(
-    data.map((row) => ({
-      search_key: `${row.category} ${row.stat}`,
-      ...row,
-    })),
-  );
-
-  let fuse = $derived(
-    new Fuse(transformed, {
-      includeScore: true,
-      keys: ["search_key"],
-      threshold: 0.4,
-    }),
+  let search = $derived(
+    createSearch(data, ({ category, stat }) => `${category} ${stat}`),
   );
   run(() => {
-    result = value ? fuse.search(value).map((row) => row.item) : data;
+    result = value.trim() ? search(value) : data;
   });
   $effect(() => {
     if (loaded) noteSearch(value, result.length);

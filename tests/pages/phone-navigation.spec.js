@@ -153,7 +153,7 @@ test('"More" has all other pages, and works with the keyboard', async ({
 test("suggestions are the ones of Items, with the same prices", async ({
   page,
 }) => {
-  for (const text of ["glove", "scroll for", "ilbi"]) {
+  for (const text of ["glove", "scroll for", "ilbi", "att gloves", "glvoes"]) {
     await page.goto(`/items?q=${text}`);
     const rows = page.locator("tbody tr");
     const expected = (
