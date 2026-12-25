@@ -2,8 +2,8 @@ import { writeFileSync } from "node:fs";
 import { test, expect } from "@playwright/test";
 import { startServer } from "../helpers/upload-server.mjs";
 
-// This test runs in the "service-worker" project (see playwright.config.js)
-// with serviceWorkers: "allow" (vs "block" in the main chromium project).
+// This test runs in the "service-worker" project (see playwright.config.js),
+// and in Firefox and WebKit (see playwright.phone.config.js).
 // Verifies the SW registers, activates, and caches static assets under
 // SvelteKit's build output.
 //
@@ -11,6 +11,9 @@ import { startServer } from "../helpers/upload-server.mjs";
 // and is verified via staging deploy smoke test.
 
 const isDevServer = !!process.env.PW_DEV;
+
+// the other tests block it
+test.use({ serviceWorkers: "allow" });
 
 test.describe("Service worker lifecycle", () => {
   test("registers, activates, and caches static assets", async ({ page }) => {
@@ -55,6 +58,32 @@ test.describe("Service worker lifecycle", () => {
       expect(swInfo.hasAppAssets).toBe(true);
     }
     expect(swInfo.hasStaticAssets).toBe(true);
+  });
+
+  // DuckDB loads its extensions like this
+  test("answers a worker that blocks until it has the response", async ({
+    page,
+  }) => {
+    await page.goto("/about");
+    const status = await page.evaluate(async () => {
+      await navigator.serviceWorker.ready;
+      if (!navigator.serviceWorker.controller)
+        await new Promise((resolve) =>
+          navigator.serviceWorker.addEventListener("controllerchange", resolve),
+        );
+      const script = `
+        const request = new XMLHttpRequest();
+        request.open("GET", "${location.origin}/robots.txt", false);
+        request.send();
+        postMessage(request.status);
+      `;
+      const worker = new Worker(URL.createObjectURL(new Blob([script])));
+      return new Promise((resolve) => {
+        worker.onmessage = ({ data }) => resolve(data);
+        setTimeout(() => resolve("no response"), 10_000);
+      });
+    });
+    expect(status).toBe(200);
   });
 
   test("does not save the temporary results of an upload", async ({ page }) => {
