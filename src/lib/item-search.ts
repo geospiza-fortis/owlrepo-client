@@ -66,6 +66,29 @@ const joinNext = (words: string[]) =>
 const begins = (name: string, word: string) =>
   /^\d{2,}$/.test(word) ? name === word : name.startsWith(word);
 
+const readNumbers = (words: string[]) =>
+  words.flatMap((word) => word.match(/\d+/g) ?? []);
+
+/**
+ * Whether a name has all numbers that people typed. Similar names can have
+ * other letters, but another number is another item.
+ */
+function fitsNumbers(names: string[], query: string[][][]): boolean {
+  const numbers = readNumbers(names);
+  return query
+    .filter(([typed]) => readNumbers(typed).length)
+    .every(([typed, meaning]) =>
+      // "1h" is no number
+      meaning
+        ? [typed, meaning].some((way) =>
+            way.every((word) => names.some((name) => begins(name, word))),
+          )
+        : readNumbers(typed).every((number) =>
+            numbers.some((name) => begins(name, number)),
+          ),
+    );
+}
+
 /** How many letters are wrong, missing, extra or swapped with the next one. */
 function countTypos(a: string, b: string): number {
   const rows = [Array.from({ length: b.length + 1 }, (_, j) => j)];
@@ -111,6 +134,7 @@ function remember(fits: typeof begins): typeof begins {
  * The search of Items, of Home and of the bar of a phone. It finds the items
  * with all words, in any order, and the ones with the most uploads are first.
  * If there are none, it finds similar names, and then names with other typos.
+ * All of them have the numbers that people typed.
  *
  * @param getShortName the name that Home shows, which can be searched too
  */
@@ -129,11 +153,14 @@ export function createSearch<T extends Item>(
   });
   let fuse: Fuse<(typeof rows)[number]> | undefined;
 
-  const findSimilar = (text: string) => {
+  const findSimilar = (text: string, query: string[][][]) => {
     fuse ??= getShortName
       ? new Fuse(rows, { keys: ["shortName"], threshold: 0.4 })
       : new Fuse(rows, { keys: ["item.search_item"], threshold: 0.3 });
-    return fuse.search(text).map((result) => result.item);
+    return fuse
+      .search(text)
+      .map((result) => result.item)
+      .filter(({ words }) => fitsNumbers(words, query));
   };
 
   return (typedText: string, limit = Infinity): T[] => {
@@ -163,7 +190,7 @@ export function createSearch<T extends Item>(
       );
 
     let found = query.length ? sort(find(begins)) : [];
-    if (!found.length) found = findSimilar(text);
+    if (!found.length) found = findSimilar(text, query);
     if (!found.length && query.length) found = sort(find(remember(isClose)));
     return found.slice(0, limit).map(({ item }) => item);
   };

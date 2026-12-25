@@ -73,6 +73,16 @@ test.describe("The search of items", () => {
     expect(find("zzzzqqq")).toEqual([]);
   });
 
+  test("only finds names with the numbers that people typed", () => {
+    for (const text of ["scroll 99", "glvoes 99", "whitescroll 60", "gfa 99"])
+      expect(find(text), text).toEqual([]);
+    expect(find("glvoes 10")).toEqual(["Scroll for Gloves for ATT 10%"]);
+    for (const text of ["1h swrod", "1h swrod 60"])
+      expect(find(text), text).toEqual([
+        "Scroll for One-Handed Sword for ATT 60%",
+      ]);
+  });
+
   test("ignores what comes after 100 letters", () => {
     const cape = ["Scroll for Cape for DEX 60%"];
     expect(find("cape dex".padEnd(101) + "zzzzqqq")).toEqual(cape);
