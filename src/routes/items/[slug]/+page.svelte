@@ -48,8 +48,8 @@
 <AskForUpload timestamp={latest.search_item_timestamp} />
 
 {#if isNumber(latest.p50)}
-  <div class="latest">
-    <div>
+  <div class="latest row gx-3 gy-2 mt-0">
+    <div class="col-md-5">
       <p>Median price in the latest search</p>
       <p class="price" class:isRough>
         {formatPrice(latest.p50)}
@@ -66,7 +66,7 @@
         <a href="/listing/{latest.task_id}">see all</a>
       </p>
     </div>
-    <SummaryBox summary={latest} />
+    <div class="col-md-7"><SummaryBox summary={latest} /></div>
   </div>
 {/if}
 
@@ -143,13 +143,6 @@
     font-size: 1.5rem;
   }
 
-  .latest {
-    display: grid;
-    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
-    gap: 1rem;
-    margin-top: 0.75rem;
-  }
-
   .latest p {
     margin: 0;
     color: var(--owl-quiet-text);
@@ -171,14 +164,6 @@
     color: var(--owl-quiet-text);
     font-size: 1rem;
     font-weight: normal;
-  }
-
-  @media (max-width: 767.98px) {
-    .latest {
-      grid-template-columns: minmax(0, 1fr);
-      gap: 0.5rem;
-      margin-top: 0.25rem;
-    }
   }
 
   /* below the sm breakpoint of bootstrap */

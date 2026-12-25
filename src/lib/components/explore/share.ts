@@ -80,7 +80,9 @@ export const CHART_TYPES = [
  */
 function validateChart(chart: unknown): ChartConfig | null {
   if (!isObject(chart)) return null;
-  const { type, x, y } = chart;
+  const { type, x } = chart;
+  // a histogram needs no y
+  const y = chart.y ?? (type === "histogram" ? x : null);
   if (typeof type !== "string" || !CHART_TYPES.includes(type)) return null;
   if (typeof x !== "string" || !x) return null;
   if (typeof y !== "string" || !y) return null;

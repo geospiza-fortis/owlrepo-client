@@ -26,7 +26,11 @@
       "title": "ChartConfig",
       "description": "Plotly chart configuration. Omit entirely when chart is hidden.",
       "type": "object",
-      "required": ["type", "x", "y"],
+      "required": ["type", "x"],
+      "anyOf": [
+        { "required": ["y"] },
+        { "properties": { "type": { "const": "histogram" } } }
+      ],
       "properties": {
         "type": {
           "type": "string",

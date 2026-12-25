@@ -87,6 +87,13 @@ test.describe("The price history", () => {
     await expect.poll(() => prices(chart)).not.toEqual(before);
   });
 
+  test("never hides the latest price", async ({ page }) => {
+    const latest = search("2025-10-21T00:00:00", 5e6);
+    const chart = await openHistory(page, [...HISTORY, latest]);
+    await expect(chart.getByText("5.0m")).toBeVisible();
+    await expect(page.getByText("1 of 69 searches hidden")).toBeVisible();
+  });
+
   test("shows values, and zooms with the mouse", async ({ page }) => {
     const chart = await openHistory(page);
     await drawn(chart);
@@ -153,4 +160,23 @@ test("shared links of Explore keep their chart, also a histogram", async ({
       type === "histogram" ? 0 : 1,
     );
   }
+});
+
+test("a histogram in Explore needs only one column", async ({ page }) => {
+  test.setTimeout(120_000);
+  const sql = "SELECT 1 AS price UNION ALL SELECT 2";
+  const state = JSON.stringify({ v: 1, sql });
+  await page.goto(`/explore#q=${Buffer.from(state).toString("base64")}`);
+  const bars = page.locator(".barlayer .point");
+  await expect(bars.first()).toBeAttached({ timeout: 40_000 });
+  await page.getByLabel("Type").selectOption("histogram");
+  await expect(page.getByLabel(/^\s*X/)).toHaveValue("price");
+  await expect(page.getByText("count", { exact: true })).toBeVisible();
+
+  const chart = { type: "histogram", x: "price" };
+  const shared = JSON.stringify({ v: 1, sql, chart });
+  await page.goto("about:blank");
+  await page.goto(`/explore#q=${Buffer.from(shared).toString("base64")}`);
+  await expect(bars.first()).toBeAttached({ timeout: 40_000 });
+  await expect(page.getByLabel("Type")).toHaveValue("histogram");
 });

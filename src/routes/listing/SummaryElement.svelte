@@ -19,30 +19,16 @@
   // the same words as in the other tables
   const LABELS = { p50: "median", mean: "average", stddev: "std" };
 
-  let prices = $derived(
-    dropOutliers(
-      data.map((row) => row.price),
-      outlierCutoff,
-    ),
-  );
-
-  function transformTable(data) {
-    let prices = data.map((row) => row.price);
-    let cleanPrices = dropOutliers(prices, outlierCutoff);
-
-    let summary = generateSummary(prices);
-    let cleanSummary = generateSummary(cleanPrices);
-
-    let result = [];
-    for (let i = 0; i < summary.length; i++) {
-      result.push({
-        key: LABELS[summary[i].key] ?? summary[i].key,
-        raw: summary[i].value,
-        clean: cleanSummary[i].value,
-      });
-    }
-    return result;
-  }
+  let raw = $derived(data.map((row) => row.price));
+  let clean = $derived(dropOutliers(raw, outlierCutoff));
+  let table = $derived.by(() => {
+    const cleanSummary = generateSummary(clean);
+    return generateSummary(raw).map(({ key, value }, i) => ({
+      key: LABELS[key] ?? key,
+      raw: value,
+      clean: cleanSummary[i].value,
+    }));
+  });
 </script>
 
 <h3>{key}</h3>
@@ -62,21 +48,18 @@
         {data.length} results were captured.
       {/if}
     </p>
-    <DataTable
-      data={transformTable(data)}
-      options={{ columns: summaryColumns }}
-    />
+    <DataTable data={table} options={{ columns: summaryColumns }} />
   </div>
   <div class="col-sm-5">
-    {#if new Set(prices).size > 1}
+    {#if new Set(clean).size > 1}
       <Plot
         label="How the prices of {key} are spread. The table has the numbers"
         height={220}
-        chart={() => histogramChart(prices)}
+        chart={() => histogramChart(clean)}
       />
     {:else}
       <p>
-        {prices.length ? "All prices are the same." : "No price could be read."}
+        {clean.length ? "All prices are the same." : "No price could be read."}
       </p>
     {/if}
   </div>

@@ -151,9 +151,9 @@ export function historyChart(
   const shown = searches.filter(
     ({ search_item_timestamp: time }) => time >= from && time <= to,
   );
-  const highest = Math.max(1, ...shown.map((item) => item.p100));
+  const highest = Math.max(latest ?? 1, ...shown.map((item) => item.p100));
   // unusual medians are already left out
-  const typical = 1.5 * Math.max(1, ...shown.map((item) => item.p50));
+  const typical = 1.5 * Math.max(latest ?? 1, ...shown.map((item) => item.p50));
   const end = hideUnusual ? Math.min(highest, typical) : highest;
   return {
     traces: [
@@ -254,7 +254,7 @@ export function summaryChart(item: Priced) {
 /** A histogram with its box plot above. */
 export function histogramChart(prices: number[]) {
   // 499,999 belongs to 500,000
-  const x = prices.map((price) => Number(price.toPrecision(3)));
+  const x = prices.map((price) => Number(price.toPrecision(4)));
   const marker = { color: `rgb(${themeColor("--owl-chart")})` };
   return {
     traces: [

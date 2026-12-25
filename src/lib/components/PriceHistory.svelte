@@ -31,12 +31,16 @@
       "search_item_timestamp",
     ),
   );
+  let latest = $derived(priced[priced.length - 1]);
+  let usual = $derived(dropOutliersBy(priced, (item) => item.p50));
+  // the page starts with the latest price, so it is never hidden
   let kept = $derived(
-    hideUnusual ? dropOutliersBy(priced, (item) => item.p50) : priced,
+    hideUnusual
+      ? priced.filter((item) => item === latest || usual.includes(item))
+      : priced,
   );
   let hidden = $derived(priced.length - kept.length);
-  let latest = $derived(priced[priced.length - 1]);
-  let newest = $derived(kept[kept.length - 1]?.search_item_timestamp);
+  let newest = $derived(latest?.search_item_timestamp);
 
   const yearsBefore = (years) =>
     moment(newest).subtract(years, "years").format();
@@ -69,12 +73,21 @@
     });
 </script>
 
-{#if showTitle}
-  <h3>{search_item_name || "Unknown item"}</h3>
-{:else}
-  <h2>Price history</h2>
-{/if}
-<div class="d-flex flex-wrap align-items-center gap-2 my-2">
+<div class="d-flex flex-wrap align-items-center gap-2 mt-3 mb-2">
+  {#if showTitle}
+    <h3 class="col-sm-12 me-auto my-0">{search_item_name || "Unknown item"}</h3>
+  {:else}
+    <h2 class="col-sm-12 me-auto my-0">Price history</h2>
+  {/if}
+  <label class={showTitle ? "order-1" : "order-sm-1"}>
+    <input
+      class="form-check-input"
+      type="checkbox"
+      data-setting="hide_unusual"
+      bind:checked={hideUnusual}
+    />
+    Hide unusual prices
+  </label>
   {#if !days}
     <Choice
       label="Time"
@@ -90,17 +103,8 @@
     ]}
     bind:value={look}
   />
-  <label>
-    <input
-      class="form-check-input"
-      type="checkbox"
-      data-setting="hide_unusual"
-      bind:checked={hideUnusual}
-    />
-    Hide unusual prices
-  </label>
   {#if hidden}
-    <span class="small text-muted">
+    <span class="small text-muted order-1">
       {hidden} of {priced.length} searches hidden
     </span>
   {/if}
