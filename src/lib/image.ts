@@ -48,11 +48,18 @@ function getContext(canvas: HTMLCanvasElement): CanvasRenderingContext2D {
   return context;
 }
 
+// the last part of every PNG
+const PNG_END = "\0\0\0\0IEND\xaeB`\x82";
+
 /**
- * Fail if a part of the image is damaged. An image element shows what it can
- * read and leaves the rest empty.
+ * Fail if a part of the image is damaged or missing. An image element shows what
+ * it can read and leaves the rest empty.
  */
 async function checkImage(dataUrl: string): Promise<void> {
+  // Firefox and Safari also decode a file that is cut off
+  const content = atob(dataUrl.split(",")[1]);
+  if (content.startsWith("\x89PNG") && !content.includes(PNG_END))
+    throw new Error("the end of the image is missing");
   // Safari 14 does not have this
   if (!("createImageBitmap" in window)) return;
   const bitmap = await createImageBitmap(dataURItoBlob(dataUrl));

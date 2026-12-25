@@ -50,3 +50,30 @@ jobs:
           name: playwright-report
           path: playwright-report/
           retention-days: 30
+
+  test-phone:
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [webkit, firefox]
+
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: setup node
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+      - name: install dependencies
+        run: npm ci
+      - name: install the browser
+        run: npx playwright install --with-deps ${{ matrix.browser }}
+      - name: run the tests for phones and uploads
+        run: npx playwright test -c playwright.phone.config.js --project ${{ matrix.browser }}
+      - name: upload Playwright report
+        uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: playwright-report-${{ matrix.browser }}
+          path: playwright-report/
+          retention-days: 30

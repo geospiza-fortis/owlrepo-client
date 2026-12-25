@@ -5,6 +5,9 @@ const tabs = (page) => page.getByRole("navigation", { name: "Main pages" });
 const jump = (page) => page.getByRole("combobox", { name: "Go to an item" });
 const options = (page) => page.locator("#jump-items").getByRole("option");
 const top = (locator) => locator.evaluate((e) => e.getBoundingClientRect().top);
+/** The site scrolls smoothly, which can take longer than the next step. */
+const scrollPage = (page, top) =>
+  page.evaluate((top) => scrollTo({ top, behavior: "instant" }), top);
 const PRICES = "**/api/v2/pages/summary";
 
 /** Hold back the matching requests, until the result is called. */
@@ -61,7 +64,7 @@ for (const width of [360, 390, 767]) {
       expect(extra).toBeLessThanOrEqual(0);
 
       // nothing is covered at the end
-      await page.evaluate(() => scrollTo(0, document.body.scrollHeight));
+      await scrollPage(page, 1e6);
       const footer = await page.locator("footer").boundingBox();
       expect(footer.y + footer.height).toBeLessThanOrEqual(
         await top(tabs(page)),
@@ -384,12 +387,12 @@ test("the bar stays while the search for an item has a text", async ({
   page,
 }) => {
   await page.goto("/about", { waitUntil: "networkidle" });
-  await page.evaluate(() => scrollTo(0, 300));
+  await scrollPage(page, 300);
   await expect.poll(() => top(jump(page))).toBeLessThan(0);
-  await page.evaluate(() => scrollTo(0, 0));
+  await scrollPage(page, 0);
   await jump(page).fill("glove");
   await jump(page).blur();
-  await page.evaluate(() => scrollTo(0, 300));
+  await scrollPage(page, 300);
   await page.waitForTimeout(200);
   expect(await top(page.locator("header"))).toBe(0);
   expect(await top(jump(page))).toBeGreaterThanOrEqual(0);
@@ -397,7 +400,7 @@ test("the bar stays while the search for an item has a text", async ({
   await jump(page).press("Enter");
   await expect(page).toHaveURL("/items?q=glove");
   await expect(page.getByRole("searchbox")).toHaveValue("glove");
-  await page.evaluate(() => scrollTo(0, 300));
+  await scrollPage(page, 300);
   await page.waitForTimeout(200);
   expect(await top(page.locator("header"))).toBe(0);
 });
@@ -432,16 +435,16 @@ for (const [path, list] of [
     const field = page.getByRole("searchbox");
 
     // without a text, it scrolls away
-    await page.evaluate(() => scrollTo(0, 300));
+    await scrollPage(page, 300);
     await expect.poll(() => top(field)).toBeLessThan(0);
-    await page.evaluate(() => scrollTo(0, 0));
+    await scrollPage(page, 0);
 
     await field.fill("glove");
     await expect(status).not.toHaveText(all);
     await expect(rows.first()).toContainText(/glove/i);
     const some = await status.innerText();
     await field.blur();
-    await page.evaluate(() => scrollTo(0, 300));
+    await scrollPage(page, 300);
     await page.waitForTimeout(200);
     expect(await top(field)).toBeGreaterThanOrEqual(0);
     expect(await top(page.locator("header"))).toBe(0);
@@ -494,7 +497,7 @@ test("a search of Items ends when people go on", async ({ page }) => {
   await tabs(page).getByRole("link", { name: "Home" }).click();
   await expect(page).toHaveURL("/");
   await expect(page.locator(".guide [data-item]").first()).toBeVisible();
-  await page.evaluate(() => scrollTo(0, 300));
+  await scrollPage(page, 300);
   release();
   await page.waitForTimeout(600);
   await expect(page).toHaveURL("/");
@@ -693,7 +696,11 @@ test("a turned phone never loses the tabs", async ({ page }) => {
   await expect(tabs(page)).toBeVisible();
 });
 
-test("the bars keep clear of the edges of the screen", async ({ page }) => {
+test("the bars keep clear of the edges of the screen", async ({
+  page,
+  browserName,
+}) => {
+  test.skip(browserName !== "chromium", "only Chrome can simulate the edges");
   await page.setViewportSize({ width: 667, height: 375 });
   const insets = { top: 30, right: 40, bottom: 20, left: 50 };
   const client = await page.context().newCDPSession(page);
@@ -754,7 +761,11 @@ for (const path of ["/", "/items", "/about"]) {
       );
     // from the HTML, once the styles are there
     await expect(tabs(page)).toHaveCSS("position", "fixed");
-    await page.evaluate(() => document.fonts.ready);
+    await page.waitForFunction(() =>
+      [...document.querySelectorAll("link[rel=stylesheet]")].every(
+        (link) => link.sheet,
+      ),
+    );
     const before = await getBoxes();
     expect(before).toHaveLength(6);
     release();

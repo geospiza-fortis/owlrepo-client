@@ -27,6 +27,14 @@ To run the tests:
 npm run test:e2e
 ```
 
+This uses Chrome. The pages for phones and the upload are also tested in the
+engines of Safari and Firefox:
+
+```bash
+npx playwright install webkit firefox
+npx playwright test -c playwright.phone.config.js
+```
+
 ## Design rules
 
 The site has four levels. Each one uses only the levels after it, or its own:
