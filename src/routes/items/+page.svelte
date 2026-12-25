@@ -126,14 +126,14 @@
 </script>
 
 <Seo
-  title="OwlRepo | Items"
+  title="Items"
   description="Browse tracked item prices on OwlRepo. {data.totalItems} items with current market data."
   canonicalPath="/items"
 />
 
-<h1>Items</h1>
+<h1 class="visually-hidden">Items</h1>
 
-<div class="controls">
+<div class="controls page-top">
   <PageSearch
     label="Search items"
     bind:value={searchInput}

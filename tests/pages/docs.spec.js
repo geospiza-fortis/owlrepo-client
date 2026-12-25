@@ -2,7 +2,6 @@ import { test, expect } from "@playwright/test";
 
 // the texts in src/lib/docs are written in Markdown
 for (const [path, link] of [
-  ["/", "forum post"],
   ["/about", "forum post"],
   ["/upload", "Github releases page"],
 ]) {

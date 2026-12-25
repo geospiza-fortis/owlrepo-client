@@ -34,12 +34,19 @@
   --owl-band: 99, 110, 250;
   --owl-control: 38px;
   --owl-space: 1rem;
+  /* above the first line of a page without a large heading */
+  --owl-page-top: 0.75rem;
   /* the bars of a phone, see PhoneBar and PhoneTabs */
   --owl-tabs: 60px;
   /* where the content of the top bar starts, next to a camera or a round edge */
   --owl-top: env(safe-area-inset-top);
   --owl-right: calc(env(safe-area-inset-right) + 0.5rem);
   --owl-left: calc(env(safe-area-inset-left) + 0.5rem);
+}
+@media (max-width: 767.98px) {
+  :root {
+    --owl-page-top: 0.5rem;
+  }
 }
 /* fingers need more room */
 @media (pointer: coarse), (max-width: 575.98px) {

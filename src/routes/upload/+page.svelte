@@ -34,7 +34,7 @@
 </script>
 
 <Seo
-  title="OwlRepo | Upload"
+  title="Upload"
   description="Upload Owl of Minerva screenshots to contribute price data for MapleLegends."
   noindex={true}
   includeOg={false}

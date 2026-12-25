@@ -124,10 +124,10 @@
     <div class="slot" class:starts-column={starts}>
       <div class="card" style:--card={cardColor(key)}>
         <div class="card-header">
-          <h5>
+          <h2>
             {TITLES[key] ?? `${key}% Scrolls`}
             {#if part}<small>(continued)</small>{/if}
-          </h5>
+          </h2>
         </div>
 
         <div class="card-body">
@@ -178,6 +178,11 @@
     line-height: var(--bs-body-line-height);
     width: 100%;
     margin-bottom: 0.75rem;
+  }
+
+  h2 {
+    margin: 0 0 0.5rem;
+    font-size: 1.25rem;
   }
 
   .guide :global(.table) {

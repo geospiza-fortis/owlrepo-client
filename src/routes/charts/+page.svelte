@@ -100,7 +100,7 @@
 </script>
 
 <Seo
-  title="OwlRepo | Charts"
+  title="Charts"
   description="Interactive price and quantity charts for MapleLegends items. Visualize market trends over time."
 />
 

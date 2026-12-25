@@ -3,7 +3,7 @@ import { test, expect } from "@playwright/test";
 test.describe("Version page", () => {
   test("renders heading and tabulator rows", async ({ page }) => {
     await page.goto("/version");
-    await expect(page).toHaveTitle("OwlRepo | Version");
+    await expect(page).toHaveTitle("Version | OwlRepo");
     await expect(page.locator("h1")).toHaveText("Version");
     const rows = page.locator("table.table tr");
     await expect(rows.first()).toBeVisible({ timeout: 30_000 });

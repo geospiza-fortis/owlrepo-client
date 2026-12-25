@@ -3,7 +3,7 @@ import { test, expect } from "@playwright/test";
 test.describe("Sign and Verify page", () => {
   test("renders heading and sections", async ({ page }) => {
     await page.goto("/sign");
-    await expect(page).toHaveTitle("OwlRepo | Sign and Verify");
+    await expect(page).toHaveTitle("Sign and Verify | OwlRepo");
     await expect(page.locator("h1")).toHaveText("Sign and Verify");
     await expect(
       page.getByText("Sign messages using your private key"),

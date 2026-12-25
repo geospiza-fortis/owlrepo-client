@@ -39,7 +39,7 @@ async function answerUploads(page, response) {
 test.describe("Upload page", () => {
   test("renders heading", async ({ page }) => {
     await page.goto("/upload");
-    await expect(page).toHaveTitle("OwlRepo | Upload");
+    await expect(page).toHaveTitle("Upload | OwlRepo");
     await expect(page.locator("h1")).toHaveText("Upload Owls");
   });
 
@@ -609,7 +609,7 @@ for (const width of [360, 390]) {
 
 test("the page of the desktop app has a title", async ({ page }) => {
   await page.goto("/screenshots");
-  await expect(page).toHaveTitle("OwlRepo | Screenshots");
+  await expect(page).toHaveTitle("Screenshots | OwlRepo");
 });
 
 test.describe("Upload on a phone", () => {

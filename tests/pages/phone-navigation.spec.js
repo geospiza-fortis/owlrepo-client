@@ -79,12 +79,16 @@ test("a larger screen has the menu, and the search in the page", async ({
   await page.setViewportSize({ width: 768, height: 844 });
   for (const path of ["/", "/items", "/about"]) {
     await page.goto(path, { waitUntil: "networkidle" });
-    await expect(page.locator("nav.navbar")).toBeVisible();
+    const menu = page.locator("nav.navbar");
+    await expect(menu).toBeVisible();
     await expect(tabs(page)).toBeHidden();
     await expect(jump(page)).toBeHidden();
     const field = page.getByRole("searchbox", { name: "Search items" });
     if (path === "/about") await expect(field).toHaveCount(0);
-    else expect(await top(field)).toBeGreaterThan(100);
+    else {
+      const { y, height } = await menu.boundingBox();
+      expect(await top(field)).toBeGreaterThan(y + height);
+    }
   }
 });
 
@@ -469,7 +473,7 @@ for (const [path, list] of [
       .getByRole("link", { name: path === "/" ? "Items" : "Home" })
       .click();
     await expect(page.locator("h1")).toHaveText(
-      path === "/" ? "Items" : "OwlRepo",
+      path === "/" ? "Items" : "MapleLegends prices",
     );
     await expect(field).toHaveValue("");
     // longer than Items waits for more letters
@@ -722,7 +726,9 @@ test("the bars keep clear of the edges of the screen", async ({
     expect(search.x).toBeGreaterThanOrEqual(logo.x + logo.width);
     expect(search.y).toBeGreaterThanOrEqual(insets.top);
     expect(search.x + search.width).toBeLessThanOrEqual(667 - insets.right);
-    expect(await top(page.locator("h1"))).toBeGreaterThanOrEqual(86);
+    // the heading of Items is hidden
+    const first = page.locator("main .controls, main h1:not(.visually-hidden)");
+    expect(await top(first.first())).toBeGreaterThanOrEqual(86);
     // nothing moves when the bar starts to stay
     await field.focus();
     await expect(page.locator("header")).toHaveCSS("position", "fixed");

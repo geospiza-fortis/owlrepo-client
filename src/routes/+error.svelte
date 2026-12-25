@@ -14,7 +14,7 @@
 </script>
 
 <Seo
-  title="OwlRepo | {page.status}"
+  title={page.status}
   description="An error occurred on OwlRepo."
   noindex={true}
   includeOg={false}

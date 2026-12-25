@@ -3,8 +3,8 @@ import { test, expect } from "@playwright/test";
 test.describe("Home / Guide page", () => {
   test("renders page title and heading", async ({ page }) => {
     await page.goto("/");
-    await expect(page).toHaveTitle("OwlRepo | MapleLegends Price Guide");
-    await expect(page.locator("h1")).toHaveText("OwlRepo");
+    await expect(page).toHaveTitle("MapleLegends Price Guide | OwlRepo");
+    await expect(page.locator("h1")).toHaveText("MapleLegends prices");
   });
 
   test("renders card columns with price data", async ({ page }) => {
@@ -62,9 +62,10 @@ test.describe("Home / Guide page", () => {
   });
 
   test("keeps the filters, also a price of 0", async ({ page }) => {
-    const price = page.getByRole("slider", { name: /prices less than/ });
+    const price = page.getByLabel(/prices less than/);
     await page.goto("/");
     await expect(page.locator(".guide .card").first()).toBeVisible();
+    await page.getByRole("button", { name: "Settings" }).click();
     await expect(price).toHaveValue("500000");
     await price.fill("0");
     await page.waitForTimeout(300);

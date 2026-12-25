@@ -14,7 +14,7 @@
 </script>
 
 <Seo
-  title="OwlRepo | Sign and Verify"
+  title="Sign and Verify"
   description="Sign and verify messages using your OwlRepo cryptographic key."
   noindex={true}
   includeOg={false}

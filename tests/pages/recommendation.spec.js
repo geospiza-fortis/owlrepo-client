@@ -3,7 +3,7 @@ import { test, expect } from "@playwright/test";
 test.describe("Recommendation page", () => {
   test("renders heading", async ({ page }) => {
     await page.goto("/recommendation");
-    await expect(page).toHaveTitle("OwlRepo | Recommendation");
+    await expect(page).toHaveTitle("Recommendation | OwlRepo");
     await expect(page.locator("h1")).toHaveText("Recommendations");
   });
 

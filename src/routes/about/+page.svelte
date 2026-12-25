@@ -1,4 +1,5 @@
 <script>
+  import Changelog from "#lib/components/guide/Changelog.svelte";
   import FrontMatter from "#lib/docs/FrontMatter.svx";
   import PriceQuantityCharts from "#lib/components/PriceQuantityCharts.svelte";
   import IndexDescription from "#lib/docs/IndexDescription.svx";
@@ -23,7 +24,7 @@
 </script>
 
 <Seo
-  title="OwlRepo | About"
+  title="About"
   description="Learn about OwlRepo, a community-driven price tracking tool for MapleLegends. See how owl search data is collected and visualized."
 />
 
@@ -53,3 +54,5 @@
 <IndexDescription />
 
 <References />
+
+<Changelog />

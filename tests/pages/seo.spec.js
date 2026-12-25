@@ -6,6 +6,7 @@ test.describe("meta tags", () => {
     const firstLink = page.locator("table tbody tr a").first();
     await firstLink.waitFor({ timeout: 30_000 });
     const href = await firstLink.getAttribute("href");
+    const name = await firstLink.innerText();
     await page.goto(href);
 
     // Core meta tags
@@ -21,7 +22,7 @@ test.describe("meta tags", () => {
     // Open Graph tags
     await expect(page.locator('meta[property="og:title"]')).toHaveAttribute(
       "content",
-      /^OwlRepo \|/,
+      name,
     );
     await expect(
       page.locator('meta[property="og:description"]'),
@@ -50,7 +51,7 @@ test.describe("meta tags", () => {
     );
     await expect(page.locator('meta[name="twitter:title"]')).toHaveAttribute(
       "content",
-      /^OwlRepo \|/,
+      name,
     );
     await expect(
       page.locator('meta[name="twitter:description"]'),
@@ -113,20 +114,20 @@ test.describe("meta tags", () => {
     );
     await expect(page.locator('meta[property="og:title"]')).toHaveAttribute(
       "content",
-      "OwlRepo | MapleLegends Price Guide",
+      "MapleLegends Price Guide",
     );
   });
 
   test("about page has description and OG tags", async ({ page }) => {
     await page.goto("/about");
-    await expect(page).toHaveTitle("OwlRepo | About");
+    await expect(page).toHaveTitle("About | OwlRepo");
     await expect(page.locator('meta[name="description"]')).toHaveAttribute(
       "content",
       /Learn about OwlRepo/,
     );
     await expect(page.locator('meta[property="og:title"]')).toHaveAttribute(
       "content",
-      "OwlRepo | About",
+      "About",
     );
   });
 });

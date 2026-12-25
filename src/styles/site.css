@@ -19,6 +19,9 @@ main h3 {
     font-size: 1.875rem;
   }
 }
+.page-top {
+  padding-top: var(--owl-page-top);
+}
 /* the page also has the space next to the camera of a phone */
 body {
   padding-right: env(safe-area-inset-right);
