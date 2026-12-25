@@ -12,20 +12,20 @@
 
   const dispatch = createEventDispatcher();
   let editorElement = $state();
-  let view;
+  let view = $state.raw();
   let updateSchema = $state();
 
   $effect(() => {
     if (schema && updateSchema) updateSchema();
   });
 
-  export function setValue(newValue) {
-    if (view) {
+  // another question was chosen
+  $effect(() => {
+    if (view && value !== view.state.doc.toString())
       view.dispatch({
-        changes: { from: 0, to: view.state.doc.length, insert: newValue },
+        changes: { from: 0, to: view.state.doc.length, insert: value },
       });
-    }
-  }
+  });
 
   onMount(async () => {
     // Dynamic imports to avoid SSR issues

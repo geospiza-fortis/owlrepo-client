@@ -174,6 +174,7 @@ test("shared links of Explore keep their chart, also a histogram", async ({
     await expect(page.locator(mark).first(), type).toBeAttached({
       timeout: 40_000,
     });
+    await page.getByRole("button", { name: "Write your own query" }).click();
     await expect(page.getByLabel("Type")).toHaveValue(type);
     await expect(page.locator("label", { hasText: /^\s*Y/ })).toHaveCount(
       type === "histogram" ? 0 : 1,
@@ -188,6 +189,7 @@ test("a histogram in Explore needs only one column", async ({ page }) => {
   await page.goto(`/explore#q=${Buffer.from(state).toString("base64")}`);
   const bars = page.locator(".barlayer .point");
   await expect(bars.first()).toBeAttached({ timeout: 40_000 });
+  await page.getByRole("button", { name: "Write your own query" }).click();
   await page.getByLabel("Type").selectOption("histogram");
   await expect(page.getByLabel(/^\s*X/)).toHaveValue("price");
   await expect(page.getByText("count", { exact: true })).toBeVisible();
@@ -197,5 +199,6 @@ test("a histogram in Explore needs only one column", async ({ page }) => {
   await page.goto("about:blank");
   await page.goto(`/explore#q=${Buffer.from(shared).toString("base64")}`);
   await expect(bars.first()).toBeAttached({ timeout: 40_000 });
+  await page.getByRole("button", { name: "Write your own query" }).click();
   await expect(page.getByLabel("Type")).toHaveValue("histogram");
 });

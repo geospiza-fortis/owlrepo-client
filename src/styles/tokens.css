@@ -33,6 +33,8 @@
   /* the parts of a color, because the boxes are transparent */
   --owl-chart: 31, 119, 180;
   --owl-chart-median: #6db8ee;
+  /* the charts next to each other in Explore */
+  --owl-small-chart: 200px;
   --owl-control: 38px;
   --owl-space: 1rem;
   /* above the first line of a page without a large heading */
@@ -47,6 +49,7 @@
 @media (max-width: 767.98px) {
   :root {
     --owl-page-top: 0.5rem;
+    --owl-small-chart: 110px;
   }
 }
 /* fingers need more room */

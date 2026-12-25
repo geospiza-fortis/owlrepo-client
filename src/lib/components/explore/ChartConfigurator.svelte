@@ -1,33 +1,18 @@
 <script>
   import { CHART_TYPES } from "./share.js";
   import Select from "../ui/Select.svelte";
-  import { run } from "svelte/legacy";
 
   /**
    * @typedef {Object} Props
    * @property {any} [columns]
    * @property {any} [chartConfig]
-   * @property {boolean} [visible]
    */
 
   /** @type {Props} */
   let {
     columns = [],
     chartConfig = $bindable({ type: "scatter", x: null, y: null, color: null }),
-    visible = $bindable(true),
   } = $props();
-
-  // Auto-select the first columns as x/y when columns change
-  run(() => {
-    if (columns.length) {
-      if (!chartConfig.x || !columns.includes(chartConfig.x)) {
-        chartConfig.x = columns[0];
-      }
-      if (!chartConfig.y || !columns.includes(chartConfig.y)) {
-        chartConfig.y = columns[1] ?? columns[0];
-      }
-    }
-  });
 </script>
 
 <div class="d-flex flex-wrap gap-3 mb-3">

@@ -208,7 +208,7 @@ test("Summary leads to the newest items, and nothing links to it", async ({
   await page.goto("/summary");
   await expect(page).toHaveURL("/items?sort=search_item_timestamp&dir=desc");
   await expect(page.locator("h1")).toHaveText("Items");
-  for (const path of ["/", "/items", "/about", "/upload", "/charts"]) {
+  for (const path of ["/", "/items", "/about", "/upload", "/explore"]) {
     await page.goto(path);
     await expect(page.locator("h1")).toBeVisible();
     await expect(page.locator("a[href*='/summary']")).toHaveCount(0);

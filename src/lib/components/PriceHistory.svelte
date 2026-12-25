@@ -1,18 +1,20 @@
 <script>
-  import { sortBy } from "lodash-es";
+  import { maxBy, sortBy } from "lodash-es";
   import moment from "moment";
   import Choice from "#lib/components/ui/Choice.svelte";
   import Plot from "./Plot.svelte";
   import { historyChart } from "#lib/charts.js";
   import { isNumber } from "#lib/missing.js";
   import { dropOutliersBy, validSearches } from "#lib/prices.js";
+  import { toSlug } from "#lib/slug.js";
+  import { formatPrice } from "#lib/utils.js";
 
   /**
-   * The prices of an item over time. "days" is the time to show until today.
-   * Without it, people can choose the years before the latest search.
-   * @type {{ data?: any[], search_item_name?: string, days?: number, showTitle?: boolean }}
+   * The prices of an item over time. "years" makes it a small chart without
+   * settings, which ends at the newest search in the data, like the ones next to it.
+   * @type {{ data?: any[], search_item_name?: string, years?: number, showTitle?: boolean }}
    */
-  let { data = [], search_item_name, days, showTitle = true } = $props();
+  let { data = [], search_item_name, years, showTitle = true } = $props();
 
   const PERIODS = [
     { value: 1, label: "1 year", click: "period_1" },
@@ -40,13 +42,18 @@
       : priced,
   );
   let hidden = $derived(priced.length - kept.length);
-  let newest = $derived(latest?.search_item_timestamp);
+  let newest = $derived(
+    years
+      ? maxBy(data, "search_item_timestamp")?.search_item_timestamp
+      : latest?.search_item_timestamp,
+  );
 
   const yearsBefore = (years) =>
     moment(newest).subtract(years, "years").format();
   // at first the shortest one with a few searches
   let period = $derived(
-    chosen ??
+    years ??
+      chosen ??
       PERIODS.find(
         ({ value }) =>
           kept.filter((item) => item.search_item_timestamp > yearsBefore(value))
@@ -55,7 +62,6 @@
       100,
   );
   let start = $derived.by(() => {
-    if (days) return moment().subtract(days, "days");
     const first = kept[0]?.search_item_timestamp;
     return moment(period === 100 ? first : yearsBefore(period));
   });
@@ -66,54 +72,64 @@
       hideUnusual,
       // whole months, so that no box is cut
       from: start.startOf("month").format("YYYY-MM-DD"),
-      to: moment(days ? undefined : newest)
-        .endOf("month")
-        .format("YYYY-MM-DDTHH:mm"),
+      to: moment(newest).endOf("month").format("YYYY-MM-DDTHH:mm"),
       latest: latest?.p50,
+      isSmall: !!years,
     });
 </script>
 
-<div class="d-flex flex-wrap align-items-center gap-2 mt-3 mb-2">
-  {#if showTitle}
-    <h3 class="col-sm-12 me-auto my-0">{search_item_name || "Unknown item"}</h3>
-  {:else}
-    <h2 class="col-sm-12 me-auto my-0">Price history</h2>
-  {/if}
-  <label class={showTitle ? "order-1" : "order-sm-1"}>
-    <input
-      class="form-check-input"
-      type="checkbox"
-      data-setting="hide_unusual"
-      bind:checked={hideUnusual}
-    />
-    Hide unusual prices
-  </label>
-  {#if !days}
+{#if years}
+  <h2 class="d-flex justify-content-between gap-2 h6 mt-3 mb-0">
+    <a href="/items/{toSlug(search_item_name)}">{search_item_name}</a>
+    {formatPrice(latest?.p50)}
+  </h2>
+{:else}
+  <div class="d-flex flex-wrap align-items-center gap-2 mt-3 mb-2">
+    {#if showTitle}
+      <h3 class="col-sm-12 me-auto my-0">
+        {search_item_name || "Unknown item"}
+      </h3>
+    {:else}
+      <h2 class="col-sm-12 me-auto my-0">Price history</h2>
+    {/if}
+    <label class={showTitle ? "order-1" : "order-sm-1"}>
+      <input
+        class="form-check-input"
+        type="checkbox"
+        data-setting="hide_unusual"
+        bind:checked={hideUnusual}
+      />
+      Hide unusual prices
+    </label>
     <Choice
       label="Time"
       options={PERIODS}
       bind:value={() => period, (value) => (chosen = value)}
     />
-  {/if}
-  <Choice
-    label="Look of the chart"
-    options={[
-      { value: "band", label: "Band", click: "chart_band" },
-      { value: "box", label: "Box", click: "chart_box" },
-    ]}
-    bind:value={look}
-  />
-  {#if hidden}
-    <span class="small text-muted order-1">
-      {hidden} of {priced.length} searches hidden
-    </span>
-  {/if}
-</div>
+    <Choice
+      label="Look of the chart"
+      options={[
+        { value: "band", label: "Band", click: "chart_band" },
+        { value: "box", label: "Box", click: "chart_box" },
+      ]}
+      bind:value={look}
+    />
+    {#if hidden}
+      <span class="small text-muted order-1">
+        {hidden} of {priced.length} searches hidden
+      </span>
+    {/if}
+  </div>
+{/if}
 
 {#if data.length && !latest}
   <p>No price could be read in the searches of this item.</p>
 {:else}
-  <Plot label="Prices of {search_item_name} over time" height={320} {chart} />
+  <Plot
+    label="Prices of {search_item_name} over time"
+    height={years ? "var(--owl-small-chart)" : 320}
+    {chart}
+  />
   {#if look === "box"}
     <p class="small text-muted">
       Each box is typical of the searches of a month

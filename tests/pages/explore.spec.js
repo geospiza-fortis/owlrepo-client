@@ -1,29 +1,110 @@
 import { test, expect } from "@playwright/test";
 
-// Helper: wait for DuckDB to finish loading
-async function waitForReady(page) {
-  await expect(page.getByRole("button", { name: /Run/ })).toBeEnabled({
+const rows = (page) => page.locator("table.table tbody tr");
+const plots = (page) => page.locator(".js-plotly-plot");
+const question = (page, name) =>
+  page
+    .getByRole("group", { name: "Questions" })
+    .getByRole("link", { name, exact: true });
+
+async function openEditor(page) {
+  await page.goto("/explore", { waitUntil: "networkidle" });
+  await page.getByRole("button", { name: "Write your own query" }).click();
+  await expect(page.locator(".cm-content")).toBeVisible();
+  // the data for the first query
+  await page.getByRole("button", { name: "Columns" }).click();
+  await expect(page.locator(".schema-panel")).toContainText("listing", {
     timeout: 90_000,
   });
 }
 
-test.describe("Explore page", () => {
-  test("renders heading and initializes DuckDB", async ({ page }) => {
+test.describe("Questions", () => {
+  test.use({ viewport: { width: 390, height: 844 } });
+
+  test("start with the core scrolls, without the database", async ({
+    page,
+  }) => {
+    const urls = [];
+    page.on("request", (request) => urls.push(request.url()));
     await page.goto("/explore");
-    await expect(page.locator("h1")).toHaveText("SQL Explorer");
-    await waitForReady(page);
+    await expect(page.locator("h1")).toHaveText("Explore");
+    await expect(plots(page)).toHaveCount(6, { timeout: 30_000 });
+    await expect(page.locator("h2").first()).toHaveText(/\d+(\.\d+)?[km]$/);
+    // the first line, and all of them in a few screens
+    await expect(page.locator(".js-line").first()).toBeInViewport();
+    expect(await page.evaluate(() => document.body.scrollHeight)).toBeLessThan(
+      1500,
+    );
+    expect(urls.filter((url) => /duckdb|api\/v2\/query/.test(url))).toEqual([]);
   });
 
-  test("runs default query and shows results", async ({ page }) => {
-    await page.goto("/explore");
-    await waitForReady(page);
-    await page.getByRole("button", { name: /Run/ }).click();
-    await expect(page.locator("table.table tbody tr").first()).toBeVisible({
-      timeout: 30_000,
+  test("have an address, and work with the back button", async ({ page }) => {
+    await page.goto("/explore", { waitUntil: "networkidle" });
+    await question(page, "Latest scroll prices").click();
+    await expect(page).toHaveURL("/explore?show=scroll-prices");
+    await expect(rows(page)).toHaveCount(20, { timeout: 90_000 });
+    await expect(plots(page).locator(".barlayer .point")).toHaveCount(20);
+    await expect(rows(page).first().locator("a")).toHaveAttribute(
+      "href",
+      /^\/items\/./,
+    );
+    const table = page.locator(".table-responsive");
+    for (const element of [table, page.locator("html")])
+      expect(
+        await element.evaluate((el) => el.scrollWidth - el.clientWidth),
+      ).toBeLessThanOrEqual(0);
+
+    await page.goBack();
+    await expect(plots(page)).toHaveCount(6);
+    await page.goForward();
+    await expect(rows(page)).toHaveCount(20);
+    await page.reload();
+    await expect(question(page, "Latest scroll prices")).toHaveAttribute(
+      "aria-current",
+      "true",
+    );
+    await expect(rows(page)).toHaveCount(20, { timeout: 90_000 });
+  });
+
+  test("load again after a failed download", async ({ page, context }) => {
+    // the largest file
+    await context.route(/duckdb.*\.wasm/, (route) => route.abort());
+    await page.goto("/explore?show=uploads");
+    const alert = page.getByRole("alert");
+    await expect(alert).toContainText("could not be loaded", {
+      timeout: 60_000,
     });
+    await context.unroute(/duckdb.*\.wasm/);
+    await alert.getByRole("button", { name: "Try again" }).click();
+    await expect(page.locator("[data-loading]")).toBeVisible();
+    await expect(rows(page).first()).toBeVisible({ timeout: 90_000 });
+    await expect(alert).toHaveCount(0);
   });
 
-  test("shows dates and decimals as they are", async ({ page }) => {
+  test("replace the page with charts", async ({ page, request }) => {
+    const answer = await request.get("/charts", { maxRedirects: 0 });
+    expect(answer.status()).toBe(302);
+    // an old open tab asks for its data like this
+    const data = await request.get("/charts/__data.json");
+    expect(await data.json()).toMatchObject({ location: "/explore" });
+    await page.goto("/charts");
+    await expect(page).toHaveURL("/explore");
+    await expect(plots(page)).toHaveCount(6, { timeout: 30_000 });
+  });
+});
+
+test.describe("Explore page", () => {
+  test("runs the example and shows results", async ({ page }) => {
+    await openEditor(page);
+    await page.getByRole("button", { name: /Run/ }).click();
+    await expect(page).toHaveURL(/\/explore#q=/);
+    await expect(rows(page).first()).toBeVisible({ timeout: 30_000 });
+    await expect(question(page, "Core scrolls")).not.toHaveAttribute(
+      "aria-current",
+    );
+  });
+
+  test("shows dates and decimals as they are", async ({ page, context }) => {
     const sql = `SELECT DATE '2026-12-01' AS d,
       TIMESTAMP '2026-12-01 10:30:00' AS t,
       1.25::DECIMAL(18,2) AS n, max(search_item_timestamp) AS m,
@@ -31,7 +112,11 @@ test.describe("Explore page", () => {
         AS c, now() AS w
       FROM listing`;
     const hash = Buffer.from(JSON.stringify({ v: 1, sql })).toString("base64");
-    // the first query must already have the date functions
+    // the first query must already have the date functions, also if their first
+    // download fails
+    await context.route(/icu\.duckdb_extension/, (route) => route.abort(), {
+      times: 1,
+    });
     await page.goto(`/explore#q=${hash}`);
     const cells = page.locator("table.table tbody td");
     await expect(cells.first()).toHaveText("2026-12-01", { timeout: 90_000 });
@@ -43,8 +128,7 @@ test.describe("Explore page", () => {
   });
 
   test("shares queries with any characters", async ({ page }) => {
-    await page.goto("/explore");
-    await waitForReady(page);
+    await openEditor(page);
     await page.locator(".cm-content").click();
     await page.keyboard.press("Control+a");
     await page.keyboard.insertText("SELECT 'é → 日本' AS text");
@@ -56,8 +140,7 @@ test.describe("Explore page", () => {
   });
 
   test("completes column names", async ({ page }) => {
-    await page.goto("/explore");
-    await waitForReady(page);
+    await openEditor(page);
     await page.locator(".cm-content").click();
     await page.keyboard.press("Control+a");
     await page.keyboard.type("SELECT items.percent_c");
@@ -67,8 +150,7 @@ test.describe("Explore page", () => {
   });
 
   test("shows error for invalid SQL", async ({ page }) => {
-    await page.goto("/explore");
-    await waitForReady(page);
+    await openEditor(page);
     const editor = page.locator(".cm-content");
     await editor.click();
     await page.keyboard.press("Control+a");
@@ -79,35 +161,27 @@ test.describe("Explore page", () => {
     });
   });
 
-  test("schema panel toggles", async ({ page }) => {
-    await page.goto("/explore");
-    await waitForReady(page);
-    await page.getByRole("button", { name: /Show Schema/ }).click();
+  test("the list of columns opens and closes", async ({ page }) => {
+    await openEditor(page);
     await expect(page.locator(".schema-panel")).toBeVisible();
-    await page.getByRole("button", { name: /Hide Schema/ }).click();
+    await page.getByRole("button", { name: "Columns" }).click();
     await expect(page.locator(".schema-panel")).not.toBeVisible();
   });
 
-  const templateNames = [
-    "Current Scroll Prices",
-    "INT Overall 60% Price History",
-    "Volatile Items (High Price Spread)",
-    "Most Frequent Uploaders",
-    "Uploads Over Time",
-    "Price vs Volume (CTE)",
-    "Latest Upload per Item (Window)",
-    "INT Overall 60% ECDF Mixture (Whisker)",
+  const names = [
+    "Latest scroll prices",
+    "Price history of one item",
+    "Biggest price differences",
+    "Uploads per month",
+    "Most results in a search",
   ];
 
-  for (const name of templateNames) {
-    test(`template: ${name}`, async ({ page }) => {
-      await page.goto("/explore");
-      await waitForReady(page);
-      // Open templates dropdown and select
-      await page.getByRole("button", { name: "Templates" }).click();
+  for (const name of names) {
+    test(`example: ${name}`, async ({ page }) => {
+      await openEditor(page);
+      // it also runs
+      await page.getByRole("button", { name: "Examples" }).click();
       await page.getByRole("button", { name }).click();
-      // Run the query
-      await page.getByRole("button", { name: /Run/ }).click();
       // Should show results table with rows
       await expect(page.locator("table.table tbody tr").first()).toBeVisible({
         timeout: 30_000,

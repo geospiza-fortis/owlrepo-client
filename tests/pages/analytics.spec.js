@@ -141,12 +141,12 @@ test.describe("Clicks", () => {
     const menu = page.locator(".navbar");
     await menu.getByRole("link", { name: "MapleLegends" }).click();
     await menu.getByRole("button", { name: "Other" }).click();
-    await menu.getByRole("link", { name: "Charts" }).click();
-    await expect(page).toHaveURL("/charts");
+    await menu.getByRole("link", { name: "Explore" }).click();
+    await expect(page).toHaveURL("/explore");
     expect(await events(page, "ui_click")).toEqual([
       { page_route: "/items", area: "menu", target: "legends.ml" },
       { page_route: "/items", area: "menu", target: "other" },
-      { page_route: "/items", area: "other", target: "charts" },
+      { page_route: "/items", area: "other", target: "explore" },
     ]);
   });
 
@@ -272,29 +272,6 @@ test.describe("Searches", () => {
     await page.getByRole("searchbox", { name: "Search items" }).fill("glove");
     await expectEvents(page, "search").toEqual([
       { page_route: "/", search_term: "glove", results: expect.any(Number) },
-    ]);
-  });
-
-  test("on Charts, with the chosen item", async ({ page }) => {
-    await ready(page, "/charts");
-    const rows = page.locator(".tabulator-row");
-    await expect(rows.first()).toBeVisible();
-    await page.getByRole("searchbox", { name: "Search items" }).fill("glove");
-    await expect(rows.first()).toContainText(/glove/i);
-    // before the time is over
-    await rows.first().click();
-    const [search] = await events(page, "search");
-    expect(search).toMatchObject({
-      page_route: "/charts",
-      search_term: "glove",
-    });
-    expect(search.results).toBeGreaterThan(0);
-    expect(await events(page, "ui_click")).toEqual([
-      expect.objectContaining({
-        area: "chart_table",
-        item: expect.stringContaining("glove"),
-        search_term: "glove",
-      }),
     ]);
   });
 
@@ -445,12 +422,25 @@ test.describe("Other events", () => {
 
   test("have a query, without its text", async ({ page }) => {
     await ready(page, "/explore");
-    await page
-      .getByRole("button", { name: /Run \(/ })
-      .click({ timeout: 40_000 });
+    await page.getByRole("link", { name: "Uploads per month" }).click();
+    const template = {
+      page_route: "/explore",
+      kind: "template",
+      result: "ok",
+    };
+    await expectEvents(page, "run_query").toEqual([template]);
+    await page.getByRole("button", { name: "Write your own query" }).click();
+    await page.locator(".cm-content").click();
+    await page.keyboard.press("Control+a");
+    await page.keyboard.insertText("SELECT 1");
+    await page.getByRole("button", { name: /Run \(/ }).click();
     await expectEvents(page, "run_query").toEqual([
-      { page_route: "/explore", kind: "own", result: "ok" },
+      template,
+      { ...template, kind: "own" },
     ]);
+    expect(
+      (await events(page, "ui_click")).map(({ target }) => target),
+    ).toContain("uploads");
     expect(JSON.stringify(await all(page))).not.toContain("SELECT");
   });
 });

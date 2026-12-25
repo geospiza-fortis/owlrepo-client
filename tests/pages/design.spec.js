@@ -8,7 +8,7 @@ test("everything that has the focus of the keyboard has an outline", async ({
   for (const [path, selector] of [
     ["/upload", "main button:visible:enabled"],
     ["/items", "main input"],
-    ["/charts", "main button"],
+    ["/explore", "main button"],
     ["/items", "main a"],
   ]) {
     await page.goto(path, { waitUntil: "networkidle" });
@@ -24,8 +24,9 @@ test("everything that has the focus of the keyboard has an outline", async ({
 test("a menu closes with Escape, and when the focus leaves it", async ({
   page,
 }) => {
-  await page.goto("/explore");
-  const button = page.getByRole("button", { name: "Templates" });
+  await page.goto("/explore", { waitUntil: "networkidle" });
+  await page.getByRole("button", { name: "Write your own query" }).click();
+  const button = page.getByRole("button", { name: "Examples" });
   const options = page.locator(".dropdown-menu.show .dropdown-item");
   await expect(button).toBeVisible();
   await expect(async () => {

@@ -36,7 +36,7 @@
   The repository history allows us to inspect the prices of items sold by
   merchants in the Free Market. Click on one of the items in the items table or
   visit the
-  <a href="/charts">charting page</a>
+  <a href="/explore">Explore page</a>
   to see more plots like this.
 </p>
 

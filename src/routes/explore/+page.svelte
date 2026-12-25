@@ -1,250 +1,217 @@
 <script>
+  import { untrack } from "svelte";
+  import { goto } from "$app/navigation";
+  import { page } from "$app/state";
   import { track } from "#lib/analytics.js";
-  import Button from "#lib/components/ui/Button.svelte";
-  import CopyButton from "#lib/components/ui/CopyButton.svelte";
-  import { groupBy } from "lodash-es";
-  import { onMount } from "svelte";
+  import { resultsChart } from "#lib/charts.js";
+  import { executeQuery, openDatabase } from "#lib/duckdb.js";
+  import { examples, questions } from "#lib/components/explore/questions.js";
   import {
-    getDB,
-    fetchData,
-    loadData,
-    getSchema,
-    executeQuery,
-  } from "#lib/duckdb.js";
-  import {
-    encode,
-    decode,
     buildShareUrl,
+    decode,
+    encode,
   } from "#lib/components/explore/share.js";
-  import Plot from "#lib/components/Plot.svelte";
-  import SqlEditor from "#lib/components/explore/SqlEditor.svelte";
-  import ResultsTable from "#lib/components/explore/ResultsTable.svelte";
   import ChartConfigurator from "#lib/components/explore/ChartConfigurator.svelte";
-  import TemplateQueries from "#lib/components/explore/TemplateQueries.svelte";
-  import SchemaPanel from "#lib/components/explore/SchemaPanel.svelte";
   import PromptBuilder from "#lib/components/explore/PromptBuilder.svelte";
+  import ResultsTable from "#lib/components/explore/ResultsTable.svelte";
+  import SchemaPanel from "#lib/components/explore/SchemaPanel.svelte";
+  import SqlEditor from "#lib/components/explore/SqlEditor.svelte";
+  import LoadError from "#lib/components/LoadError.svelte";
+  import Plot from "#lib/components/Plot.svelte";
+  import Seo from "#lib/components/Seo.svelte";
+  import Button from "#lib/components/ui/Button.svelte";
+  import Choice from "#lib/components/ui/Choice.svelte";
+  import CopyButton from "#lib/components/ui/CopyButton.svelte";
+  import Loading from "#lib/components/ui/Loading.svelte";
+  import Menu from "#lib/components/ui/Menu.svelte";
 
-  let sql = $state(`SELECT search_item, mean, p50, search_results
-FROM items
-WHERE mean IS NOT NULL
-ORDER BY mean DESC
-LIMIT 25`);
-  let results = $state(null); // {columns, rows}
-  let error = $state(null);
-  let isRunning = $state(false);
-  let isLoading = $state(true);
-  let loadError = $state(null);
-  let schema = $state({});
-  let conn = null;
-  let chartVisible = $state(true);
-  let chartConfig = $state({
-    type: "bar",
-    x: "search_item",
-    y: "mean",
-    color: null,
-  });
-  let editor = $state();
-
-  function colVals(results, colName) {
-    const i = results.columns.indexOf(colName);
-    return i === -1 ? null : results.rows.map((r) => r[i]);
-  }
-
-  function buildPlotData(results, config) {
-    if (!results || !config.x) return null;
-
-    // Whisker plot: pre-computed quartiles from named columns
-    if (config.type === "whisker") {
-      const x = colVals(results, config.x);
-      const lowerfence = colVals(results, config.lowerfence || "lowerfence");
-      const q1 = colVals(results, config.q1 || "q1");
-      const median = colVals(results, config.median || "median");
-      const q3 = colVals(results, config.q3 || "q3");
-      const upperfence = colVals(results, config.upperfence || "upperfence");
-      if (!x || !lowerfence || !q1 || !median || !q3 || !upperfence)
-        return null;
-      return [{ type: "box", x, lowerfence, q1, median, q3, upperfence }];
-    }
-
-    const [x, y, color] = [config.x, config.y, config.color].map((name) =>
-      results.columns.indexOf(name),
-    );
-    const isHistogram = config.type === "histogram";
-    if (x === -1 || (y === -1 && !isHistogram)) return null;
-
-    const groups = groupBy(results.rows, (row) => row[color] ?? "");
-    return Object.entries(groups).map(([name, rows]) => ({
-      name,
-      x: rows.map((row) => row[x]),
-      ...(!isHistogram && { y: rows.map((row) => row[y]) }),
-      type: config.type === "line" ? "scatter" : config.type,
-      mode: { line: "lines", scatter: "markers" }[config.type],
+  const buttons = questions
+    .filter(({ id }) => id)
+    .map(({ id, name }) => ({
+      value: id,
+      label: name,
+      href: `/explore?show=${id}`,
+      click: id,
     }));
-  }
 
-  function buildPlotLayout(config) {
-    return {
-      xaxis: { title: { text: config.x || "" }, automargin: true },
-      yaxis: {
-        title: { text: config.type === "histogram" ? "count" : config.y },
-      },
-    };
-  }
+  // The address says what the page shows: a question, or a query of someone
+  let isQuery = $state(false);
+  let question = $derived.by(() => {
+    if (isQuery) return null;
+    const id = page.url.searchParams.get("show") ?? questions[0].id;
+    return questions.find((other) => other.id === id) ?? questions[0];
+  });
+  let sql = $state("");
+  let chart = $state();
+  let isEditing = $state(false);
 
-  onMount(async () => {
-    try {
-      const [db, data] = await Promise.all([getDB(), fetchData()]);
-      conn = await db.connect();
-      await loadData(conn, data);
-      schema = await getSchema(conn);
-      isLoading = false;
+  /** @type {import("#lib/duckdb.js").Schema} */
+  let schema = $state.raw({});
+  let results = $state.raw(null); // {columns, rows}
+  let error = $state("");
+  let failed = $state(false);
+  // only the last query counts
+  let latest = 0;
+  /** @type {"own" | "template" | "shared"} */
+  let kind;
+  let isRunning = $derived(!question?.view && !results && !error && !failed);
 
-      // Check URL fragment for shared query
-      const shared = decode(window.location.hash);
-      if (shared) {
-        sql = shared.sql;
-        if (editor) editor.setValue(shared.sql);
-        if (shared.chart) {
-          chartConfig = shared.chart;
-          chartVisible = true;
-        }
-        await runQuery("shared");
-      }
-    } catch (e) {
-      isLoading = false;
-      loadError = e.message || "Failed to initialize DuckDB";
-      track("load_error", { what: "Explore" });
-    }
+  $effect(() => {
+    const shared = decode(page.url.hash);
+    untrack(() => show(shared));
   });
 
-  /** @param {"own" | "template" | "shared"} [kind] */
-  async function runQuery(kind = "own") {
-    if (isLoading || !sql.trim()) return;
-    isRunning = true;
-    error = null;
+  function show(shared) {
+    isQuery = !!shared;
+    const next = shared ?? question;
+    const isOwn = isEditing && next.sql === sql;
+    kind = isOwn ? "own" : "shared";
+    if (questions.some((other) => other.sql === next.sql)) kind = "template";
+    if (next.chart || !isOwn)
+      chart = next.chart ?? { type: "bar", x: null, y: null, color: null };
+    sql = next.sql;
     results = null;
+    error = "";
+    failed = false;
+    if (question?.view) latest++;
+    else run();
+  }
 
+  async function run() {
+    const current = ++latest;
+    const query = sql;
+    const database = await load(query);
+    if (!database || current !== latest) return;
     try {
-      results = await executeQuery(conn, sql);
-      track("run_query", { kind, result: "ok" });
+      const answer = await executeQuery(database.conn, query);
+      if (current !== latest) return;
+      // a shared query can be without a chart
+      const known = (name) => answer.columns.includes(name) && name;
+      chart.x = known(chart.x) || answer.columns[0];
+      chart.y = known(chart.y) || (answer.columns[1] ?? chart.x);
+      results = answer;
+    } catch (err) {
+      if (current !== latest) return;
+      error = err.message || "Query failed";
+    }
+    track("run_query", { kind, result: error ? "error" : "ok" });
+  }
 
-      // Update URL fragment
-      const state = { sql };
-      if (chartVisible) state.chart = chartConfig;
-      history.replaceState(null, "", `#q=${encode(state)}`);
-    } catch (e) {
-      error = e.message || "Query failed";
-      if (!results) track("run_query", { kind, result: "error" });
-    } finally {
-      isRunning = false;
+  async function load(query = "") {
+    failed = false;
+    try {
+      const database = await openDatabase(query);
+      schema = database.schema;
+      return database;
+    } catch (err) {
+      console.error(err);
+      failed = true;
     }
   }
 
-  function share() {
-    const state = { sql };
-    if (chartVisible) state.chart = chartConfig;
-    const url = buildShareUrl(
-      window.location.origin,
-      window.location.pathname,
-      state,
-    );
-    return navigator.clipboard.writeText(url);
-  }
+  const open = (next) => goto(`/explore#q=${encode(next)}`, { reset: false });
+  const options = examples.map((example) => ({
+    label: example.name,
+    onclick: () => open(example),
+  }));
 
-  async function handleTemplateSelect(e) {
-    const { sql: templateSql, chart } = e.detail;
-    sql = templateSql;
-    if (editor) editor.setValue(templateSql);
-    if (chart) {
-      chartConfig = chart;
-      chartVisible = true;
-    }
-    await runQuery("template");
-  }
-  // Chart data derived from results + config
-  let plotData = $derived(
-    chartVisible && results ? buildPlotData(results, chartConfig) : null,
-  );
-  let plotLayout = $derived(chartVisible ? buildPlotLayout(chartConfig) : {});
+  let figure = $derived(results && resultsChart(results, chart));
 </script>
 
-<svelte:head>
-  <title>SQL Explorer | OwlRepo</title>
-</svelte:head>
+<Seo
+  title="Explore"
+  description="Charts of MapleLegends prices: core scrolls, the latest prices of scrolls, uploads, and your own queries."
+/>
 
-<div>
-  <h1>SQL Explorer</h1>
-  <div class="d-flex gap-2 mb-3 flex-wrap">
-    <TemplateQueries on:select={handleTemplateSelect} />
-    <CopyButton
-      label="Share"
-      title="Copy a link to this query"
-      click="share_query"
-      copy={share}
-    />
-    <PromptBuilder {schema} {sql} {results} {error} />
-  </div>
+<h1>Explore</h1>
 
-  {#if loadError}
-    <div class="alert alert-danger">{loadError}</div>
-  {:else}
-    <div class="row gx-3">
-      <!-- Left column: schema, editor, controls, results table -->
-      <div class="col-lg-6 mb-3">
-        <SchemaPanel {schema} />
+<Choice label="Questions" grid options={buttons} value={question?.id} />
+<p class="my-2">{question?.description ?? "The results of a query."}</p>
 
-        <SqlEditor
-          bind:value={sql}
-          {schema}
-          on:run={() => runQuery()}
-          bind:this={editor}
-        />
+<div class="mb-3">
+  <Button
+    controls="query"
+    expanded={isEditing}
+    click="write_query"
+    onclick={() => {
+      isEditing = !isEditing;
+      // for the names of the columns
+      if (isEditing) load();
+    }}
+  >
+    Write your own query
+  </Button>
+</div>
 
-        <div class="d-flex gap-2 mt-2 mb-3">
-          <Button
-            look="primary"
-            onclick={() => runQuery()}
-            disabled={isRunning || isLoading}
-          >
-            {#if isRunning}
-              <span class="spinner-border spinner-border-sm me-1" role="status"
-              ></span>
-              Running...
-            {:else if isLoading}
-              <span class="spinner-border spinner-border-sm me-1" role="status"
-              ></span>
-              Loading data...
-            {:else}
-              &#9654; Run (Ctrl+Enter)
-            {/if}
-          </Button>
-          <Button
-            click="toggle_chart"
-            onclick={() => (chartVisible = !chartVisible)}
-          >
-            {chartVisible ? "Hide Chart" : "Show Chart"}
-          </Button>
-        </div>
-
-        <ResultsTable columns={results?.columns} rows={results?.rows} {error} />
-      </div>
-
-      <!-- Right column: chart config + plot -->
-      <div class="col-lg-6">
-        {#if chartVisible}
-          <ChartConfigurator
-            columns={results?.columns || []}
-            bind:chartConfig
-            bind:visible={chartVisible}
-          />
-          {#if plotData}
-            <Plot
-              label="A {chartConfig.type} chart of the results"
-              chart={() => ({ traces: plotData, layout: plotLayout })}
-            />
-          {/if}
-        {/if}
-      </div>
+<div id="query">
+  {#if isEditing}
+    <div class="d-flex gap-2 mb-2 flex-wrap">
+      <Menu label="Examples" {options} />
+      <PromptBuilder {schema} />
+      <SchemaPanel {schema} />
     </div>
+    <SqlEditor bind:value={sql} {schema} on:run={() => open({ sql, chart })} />
+    <div class="d-flex gap-2 my-2 flex-wrap">
+      <Button
+        look="primary"
+        onclick={() => open({ sql, chart })}
+        disabled={isRunning || !sql.trim()}
+      >
+        &#9654; Run (Ctrl+Enter)
+      </Button>
+      <CopyButton
+        label="Share"
+        title="Copy a link to this query"
+        click="share_query"
+        disabled={!sql.trim()}
+        copy={() =>
+          navigator.clipboard.writeText(
+            buildShareUrl(location.origin, location.pathname, {
+              sql,
+              chart,
+            }),
+          )}
+      />
+    </div>
+    {#if results}
+      <ChartConfigurator columns={results.columns} bind:chartConfig={chart} />
+    {/if}
   {/if}
 </div>
+
+{#if failed && (isEditing || !question?.view)}
+  <LoadError
+    what="The data for queries"
+    retry={() => (question?.view ? load() : run())}
+  />
+{/if}
+{#if question?.view}
+  <question.view />
+{:else if isRunning}
+  <Loading what="the results" />
+  {#if !schema.items}
+    <p class="text-center">
+      Loading the data. The first time, this is about 8 MB.
+    </p>
+  {/if}
+{:else if !failed}
+  <div class="row gx-3">
+    {#if figure}
+      <div class="col-lg-6">
+        <Plot
+          label="A {chart.type} chart of the results"
+          height={figure.height}
+          chart={() => figure}
+        />
+      </div>
+    {/if}
+    <div class="col-lg-6">
+      <ResultsTable
+        columns={results?.columns}
+        rows={results?.rows}
+        {error}
+        {sql}
+      />
+    </div>
+  </div>
+{/if}
