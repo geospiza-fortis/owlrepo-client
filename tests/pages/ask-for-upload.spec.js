@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { latestSearch } from "../../src/lib/prices.ts";
 
 const HOUR = 3600_000;
 const DAY = 24 * HOUR;
@@ -86,6 +87,46 @@ for (const [hours, asks] of [
     await expect(request(page)).toBeVisible({ visible: asks });
   });
 }
+
+test("the age is the one of the last search with a price", () => {
+  const search = (id, percent_complete, p50) => ({
+    id,
+    search_item: "a",
+    percent_complete,
+    p50,
+  });
+  const latest = (...history) => latestSearch(history, "a").id;
+  const good = search("good", 0.9, 5);
+  expect(latest(good, search("older", 1, 5))).toBe("good");
+  expect(latest(search("bad", 0.6, 5), good)).toBe("good");
+  expect(latest(search("empty", 1, null), search("bad", 0, 5), good)).toBe(
+    "good",
+  );
+  expect(latest(search("bad", 0.6, 5), search("empty", 1, null))).toBe("bad");
+});
+
+test("a new search that was not read well does not hide an old price", async ({
+  page,
+}) => {
+  const item = await openItem(page, 5 * DAY);
+  // the values of the page are in one list, and objects have their places
+  await page.route("**/__data.json*", async (route) => {
+    const response = await route.fetch();
+    const json = await response.json();
+    const values = json.nodes.findLast((node) => node?.data).data;
+    const put = (value) => values.push(value) - 1;
+    const [first, second] = values[values[0].listings].map((i) => values[i]);
+    first.percent_complete = put(0.3);
+    second.percent_complete = put(1);
+    second.p50 = put(1000);
+    second.search_item_timestamp = put(
+      new Date(item.now - 40 * DAY).toISOString(),
+    );
+    await route.fulfill({ response, json });
+  });
+  await item.open();
+  await expect(ask(page)).toContainText("Last updated 5 weeks ago.");
+});
 
 test("Home has no message, and does not jump", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });

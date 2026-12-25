@@ -100,6 +100,19 @@ export function validSearches<T extends PriceSummary>(
 }
 
 /**
+ * The search that the price of an item is from, as on Home and Items. The
+ * newest one if none has a price.
+ * @param history the newest first
+ */
+export function latestSearch<T extends PriceSummary>(
+  history: T[],
+  searchItem: string,
+): T {
+  const valid = validSearches(history, searchItem);
+  return valid.find((item) => isNumber(item.p50)) ?? history[0];
+}
+
+/**
  * The highest price that a chart shows at first, or null to show everything. A
  * single misread price can be thousands of times higher than the others, so do
  * not let the maximum decide.

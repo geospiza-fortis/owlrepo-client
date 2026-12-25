@@ -1,11 +1,14 @@
 <script>
   import AskForUpload from "#lib/components/AskForUpload.svelte";
   import PriceQuantityCharts from "#lib/components/PriceQuantityCharts.svelte";
+  import { latestSearch } from "#lib/prices.js";
   import { formatPercent, formatPrice } from "#lib/utils.js";
   import Table from "#lib/components/ui/Table.svelte";
   import Seo from "#lib/components/Seo.svelte";
 
   let { data } = $props();
+
+  let latest = $derived(latestSearch(data.listings, data.searchItemName));
 
   // columns that do not fit on a phone
   const WIDE = "d-none d-md-table-cell";
@@ -32,8 +35,7 @@
 
 <h1>{data.searchItemName}</h1>
 
-<!-- the newest is first -->
-<AskForUpload timestamp={data.listings[0].search_item_timestamp} />
+<AskForUpload timestamp={latest.search_item_timestamp} />
 
 <PriceQuantityCharts
   data={data.listings}
