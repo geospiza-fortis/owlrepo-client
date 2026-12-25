@@ -8,7 +8,7 @@
 
 <!-- keeps the space free for the bar while it stays at the top -->
 <div class="space">
-  <header class:stays={topBar.stays}>
+  <header class:stays={topBar.stays} data-area="bar">
     <a href="/" aria-label="OwlRepo, home">
       <img src="/favicon.png" alt="" width="40" height="40" />
     </a>

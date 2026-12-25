@@ -2,6 +2,10 @@
   import { page } from "$app/state";
   import { dev } from "$app/env";
   import Seo from "#lib/components/Seo.svelte";
+  import { track } from "#lib/analytics.js";
+  import { onMount } from "svelte";
+
+  onMount(() => track("load_error", { what: `Page ${page.status}` }));
 
   // only there during development
   let stack = $derived(

@@ -136,9 +136,9 @@
   </div>
 {/if}
 
-{#snippet fold(open, toggle, controls, text)}
+{#snippet fold(open, toggle, controls, click, text)}
   <div class="d-md-none">
-    <Fold {open} {controls} onclick={toggle}>{text}</Fold>
+    <Fold {open} {controls} {click} onclick={toggle}>{text}</Fold>
   </div>
 {/snippet}
 
@@ -152,6 +152,7 @@
         aboutOpen,
         () => (aboutOpen = !aboutOpen),
         "guide-about guide-changelog",
+        "about_site",
         "About this site",
       )}
       <div id="guide-about" class="foldable" class:open={aboutOpen}>
@@ -172,17 +173,20 @@
           filtersOpen,
           () => (filtersOpen = !filtersOpen),
           "guide-filters",
+          "filters",
           `Filters: over ${formatPrice(threshold)}, ${metric_names[metric]}, grey after ${age} days`,
         )}
         <div id="guide-filters" class="foldable" class:open={filtersOpen}>
           <Slider
             label="grey out prices greater than {age} days"
+            setting="home_age"
             min={3}
             max={28}
             bind:value={age}
           />
           <Slider
             label="filtering prices less than {formatPrice(threshold)}"
+            setting="home_price"
             min={0}
             max={1000000}
             step={50000}
@@ -190,6 +194,7 @@
           />
           <Select
             label="price summary"
+            setting="home_metric"
             options={metric_options}
             bind:value={metric}
           />
@@ -215,7 +220,11 @@
 {#if failed}
   <LoadError what="The prices" />
 {:else if grouped_price_data}
-  <div class="guide-container" class:loading={!loaded}>
+  <div
+    class="guide-container"
+    class:loading={!loaded}
+    data-loading={loaded ? undefined : true}
+  >
     <PriceGrid groups={grouped_price_data} {metric} {age} />
   </div>
 {:else}

@@ -47,7 +47,9 @@
     Screenshots are taken on your computer, so upload them there: open
     <b>owlrepo.com/upload</b> in its browser.
   </p>
-  <Button onclick={showForm}>Upload from this device anyway</Button>
+  <Button click="upload_anyway" onclick={showForm}
+    >Upload from this device anyway</Button
+  >
 </div>
 <div class="form" class:open bind:this={form}>
   <Uploader />

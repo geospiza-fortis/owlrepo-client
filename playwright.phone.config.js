@@ -5,7 +5,7 @@ import config from "./playwright.config.js";
 // not use. Safari and all browsers of an iPhone are WebKit.
 export default defineConfig({
   ...config,
-  testMatch: /\/(menu|phone|phone-navigation|upload)\.spec\.js$/,
+  testMatch: /\/(analytics|menu|phone|phone-navigation|upload)\.spec\.js$/,
   projects: ["webkit", "firefox"].map((browserName) => ({
     name: browserName,
     use: { browserName },

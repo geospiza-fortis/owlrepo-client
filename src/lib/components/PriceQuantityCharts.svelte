@@ -172,14 +172,15 @@
   <Choice
     label="Look of the chart"
     options={[
-      { value: "band", label: "Band" },
-      { value: "line", label: "Line" },
+      { value: "band", label: "Band", click: "chart_band" },
+      { value: "line", label: "Line", click: "chart_line" },
     ]}
     bind:value={chartMode}
   />
   <div class="d-flex align-items-center position-relative">
     <Select
       label="Filter outliers"
+      setting="outlier_filter"
       options={outlierOptions}
       bind:value={outlierCutoff}
     />

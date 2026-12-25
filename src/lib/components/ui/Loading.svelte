@@ -3,7 +3,7 @@
   let { what = "data" } = $props();
 </script>
 
-<div class="text-center py-4" role="status">
+<div class="text-center py-4" role="status" data-loading>
   <span class="spinner-border" aria-hidden="true"></span>
   <span class="visually-hidden">Loading {what}</span>
 </div>

@@ -1,4 +1,5 @@
 <script>
+  import { track } from "#lib/analytics.js";
   import Button from "#lib/components/ui/Button.svelte";
   import CopyButton from "#lib/components/ui/CopyButton.svelte";
   import { onMount } from "svelte";
@@ -136,15 +137,17 @@ LIMIT 25`);
           chartConfig = shared.chart;
           chartVisible = true;
         }
-        await runQuery();
+        await runQuery("shared");
       }
     } catch (e) {
       isLoading = false;
       loadError = e.message || "Failed to initialize DuckDB";
+      track("load_error", { what: "Explore" });
     }
   });
 
-  async function runQuery() {
+  /** @param {"own" | "template" | "shared"} [kind] */
+  async function runQuery(kind = "own") {
     if (isLoading || !sql.trim()) return;
     isRunning = true;
     error = null;
@@ -152,6 +155,7 @@ LIMIT 25`);
 
     try {
       results = await executeQuery(conn, sql);
+      track("run_query", { kind, result: "ok" });
 
       // Update URL fragment
       const state = { sql };
@@ -159,6 +163,7 @@ LIMIT 25`);
       history.replaceState(null, "", `#q=${encode(state)}`);
     } catch (e) {
       error = e.message || "Query failed";
+      if (!results) track("run_query", { kind, result: "error" });
     } finally {
       isRunning = false;
     }
@@ -183,7 +188,7 @@ LIMIT 25`);
       chartConfig = chart;
       chartVisible = true;
     }
-    await runQuery();
+    await runQuery("template");
   }
   // Chart data derived from results + config
   let plotData = $derived(
@@ -200,7 +205,12 @@ LIMIT 25`);
   <h1>SQL Explorer</h1>
   <div class="d-flex gap-2 mb-3 flex-wrap">
     <TemplateQueries on:select={handleTemplateSelect} />
-    <CopyButton label="Share" title="Copy a link to this query" copy={share} />
+    <CopyButton
+      label="Share"
+      title="Copy a link to this query"
+      click="share_query"
+      copy={share}
+    />
     <PromptBuilder {schema} {sql} {results} {error} />
   </div>
 
@@ -215,14 +225,14 @@ LIMIT 25`);
         <SqlEditor
           bind:value={sql}
           {schema}
-          on:run={runQuery}
+          on:run={() => runQuery()}
           bind:this={editor}
         />
 
         <div class="d-flex gap-2 mt-2 mb-3">
           <Button
             look="primary"
-            onclick={runQuery}
+            onclick={() => runQuery()}
             disabled={isRunning || isLoading}
           >
             {#if isRunning}
@@ -237,7 +247,10 @@ LIMIT 25`);
               &#9654; Run (Ctrl+Enter)
             {/if}
           </Button>
-          <Button onclick={() => (chartVisible = !chartVisible)}>
+          <Button
+            click="toggle_chart"
+            onclick={() => (chartVisible = !chartVisible)}
+          >
             {chartVisible ? "Hide Chart" : "Show Chart"}
           </Button>
         </div>

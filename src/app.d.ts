@@ -1,6 +1,5 @@
-// Scripts that are loaded from other sites, see app.html and lib/scripts.ts
+// Scripts that are loaded from other sites, see lib/scripts.ts
 declare global {
-  function gtag(...args: unknown[]): void;
   interface Window {
     Plotly: any;
     CalHeatMap: any;

@@ -1,3 +1,4 @@
+import { FileError } from "#lib/analytics.js";
 import localforage from "localforage";
 import {
   checkImage,
@@ -36,6 +37,16 @@ const REASONS: Record<string, string> = {
   "not a screenshot of a search":
     "it does not show the results of an owl search",
 };
+const REASON_NAMES = {
+  "not a png file": "not_png",
+  "another file has the same name": "same_name",
+  "not a screenshot of a search": "no_search",
+} as const;
+
+/** The reason for the analytics, where the text of the server does not belong. */
+function nameReason({ reason }: RejectedFile) {
+  return REASON_NAMES[reason as keyof typeof REASON_NAMES] ?? "other";
+}
 
 /** Tell in plain words why a file was not uploaded. */
 function describeRejected({ name, reason }: RejectedFile): string {
@@ -83,7 +94,10 @@ async function parseFile(
   dataUrl: string,
 ): Promise<ParsedFile> {
   if (!validateFilename(filename) && !validateFilenameMac(filename)) {
-    throw `${filename}: the name is not one that the game gives a screenshot, like MapleLegends_01-12-2026_10-00-00.png. Please choose the original file.`;
+    throw new FileError(
+      "name",
+      `${filename}: the name is not one that the game gives a screenshot, like MapleLegends_01-12-2026_10-00-00.png. Please choose the original file.`,
+    );
   }
 
   let uncropped: HTMLImageElement;
@@ -91,7 +105,10 @@ async function parseFile(
     uncropped = await readImageAsync(dataUrl);
     await checkImage(dataUrl);
   } catch {
-    throw `Could not read ${filename}. The file may be damaged.`;
+    throw new FileError(
+      "damaged",
+      `Could not read ${filename}. The file may be damaged.`,
+    );
   }
   let cropDim: Dimensions;
   let getDim = (x: number, y: number): Dimensions => {
@@ -120,12 +137,18 @@ async function parseFile(
   } else if (uncropped.height == 902 && uncropped.width == 1136) {
     cropDim = getDim(269, 350);
   } else {
-    throw `${filename}: the size of ${uncropped.width}x${uncropped.height} is not one of the game. Please choose the original screenshot, without cropping or resizing it.`;
+    throw new FileError(
+      "size",
+      `${filename}: the size of ${uncropped.width}x${uncropped.height} is not one of the game. Please choose the original screenshot, without cropping or resizing it.`,
+    );
   }
 
   let img = await cropImage(dataUrl, ...cropDim);
   if (!(await validateOwl(img))) {
-    throw `${filename}: no owl search was found. Please take the screenshot while the search results are open, and leave their window where it opens.`;
+    throw new FileError(
+      "no_search",
+      `${filename}: no owl search was found. Please take the screenshot while the search results are open, and leave their window where it opens.`,
+    );
   }
   return { img: img, name: filename, selected: false };
 }
@@ -145,4 +168,4 @@ async function updatePersonalUploads(
   await localforage.setItem("personal-uploads", uploads);
 }
 
-export { describeRejected, parseFile, updatePersonalUploads };
+export { describeRejected, nameReason, parseFile, updatePersonalUploads };

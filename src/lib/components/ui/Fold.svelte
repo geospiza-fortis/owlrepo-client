@@ -1,10 +1,16 @@
 <script>
   /** A line of text that opens and closes something below it.
-   * @type {{ open: boolean, controls?: string, onclick: () => void, children: import("svelte").Snippet }} */
-  let { open, controls, onclick, children } = $props();
+   * @type {{ open: boolean, controls?: string, click?: string, onclick: () => void, children: import("svelte").Snippet }} */
+  let { open, controls, click, onclick, children } = $props();
 </script>
 
-<button type="button" aria-expanded={open} aria-controls={controls} {onclick}>
+<button
+  type="button"
+  aria-expanded={open}
+  aria-controls={controls}
+  data-click={click}
+  {onclick}
+>
   <span class="marker" class:open aria-hidden="true"></span>
   <span class="text-truncate">{@render children()}</span>
 </button>

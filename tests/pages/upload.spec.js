@@ -381,6 +381,60 @@ test.describe("Upload page", () => {
     await expect(browse).toBeEnabled();
   });
 
+  test("counts the steps of an upload, without names", async ({ page }) => {
+    const events = () =>
+      page.evaluate(() =>
+        window.dataLayer
+          .map((call) => [...call])
+          .filter(([, name]) => String(name).startsWith("upload_"))
+          .map(([, name, { files, refused, reason, by }]) => ({
+            [name.slice(7)]: { files, refused, reason, by },
+          })),
+      );
+    await page.goto("/upload");
+    const png = await makeScreenshot(page);
+    await page.setInputFiles("#fileInput", [
+      file(NAMES[0], png),
+      file(NAMES[1], png),
+      file("holiday.png", png),
+      file(NAMES[2], png.subarray(0, -20)),
+    ]);
+    const chosen = [
+      { files: { files: 2, refused: 2 } },
+      { refused: { reason: "name", files: 1, by: "browser" } },
+      { refused: { reason: "damaged", files: 1, by: "browser" } },
+    ];
+    await expect.poll(events).toEqual(chosen);
+
+    const button = page.locator("#upload-button");
+    await answerUploads(page, { status: 429, body: "<html>" });
+    await button.click();
+    const failed = [
+      ...chosen,
+      { start: { files: 2 } },
+      { fail: { reason: "too_many", files: 2 } },
+    ];
+    await expect.poll(events).toEqual(failed);
+
+    const reason = "not a screenshot of a search";
+    const rejected = [{ name: NAMES[1], reason }];
+    await answerUploads(page, { json: { task_id: "new-task", rejected } });
+    await button.click();
+    await expect
+      .poll(events)
+      .toEqual([
+        ...failed,
+        { start: { files: 2 } },
+        { refused: { reason: "no_search", files: 1, by: "server" } },
+        { finish: { files: 1 } },
+      ]);
+    const all = await page.evaluate(() =>
+      JSON.stringify(window.dataLayer.map((call) => [...call])),
+    );
+    for (const secret of ["holiday", "MapleLegends_", "new-task", "secret"])
+      expect(all).not.toContain(secret);
+  });
+
   test("tells why an upload failed", async ({ page }) => {
     let response;
     await page.route("**/api/v1/token", (route) =>

@@ -1,4 +1,5 @@
 <script>
+  import { FileError, track, trackRefused } from "#lib/analytics.js";
   import Button from "#lib/components/ui/Button.svelte";
   import CloseButton from "#lib/components/ui/CloseButton.svelte";
   import LastUpload, { refreshLastUpload } from "./LastUpload.svelte";
@@ -8,6 +9,7 @@
   import { requestUploadToken } from "#lib/token.js";
   import {
     describeRejected,
+    nameReason,
     parseFile,
     updatePersonalUploads,
   } from "./uploader.js";
@@ -57,6 +59,8 @@
     clearErrors();
     unread = [];
     total = filelist.length;
+    /** @type {import("#lib/analytics.js").FileReason[]} */
+    const reasons = [];
     for (let i = 0; i < filelist.length; i++) {
       progress = i;
       try {
@@ -65,7 +69,8 @@
         files.push(await parseFile(file.name, dataUrl));
       } catch (e) {
         console.log(e);
-        unread.push(e);
+        unread.push(e instanceof FileError ? e.message : e);
+        reasons.push(e instanceof FileError ? e.reason : "other");
       }
     }
     files = [...files];
@@ -75,6 +80,11 @@
     }
     progress = total;
     busy = false;
+    track("upload_files", {
+      files: total - reasons.length,
+      refused: reasons.length,
+    });
+    trackRefused(reasons, "browser");
   }
 
   // a phone shows a note instead of the form at first
@@ -115,6 +125,10 @@
     busy = true;
     uploading = true;
     const sent = [...files];
+    // why it failed, or nothing once the server has the files
+    /** @type {import("#lib/analytics.js").UploadFailure | ""} */
+    let failure = "token";
+    track("upload_start", { files: sent.length });
     errorMessages = [];
     errorTitle = "";
     // ignore everything in the current form
@@ -137,6 +151,7 @@
       if (!token) {
         throw "Undefined upload token with the server";
       }
+      failure = "network";
       console.log(`Got access token ${token.access_token}`);
       let resp = await fetch(`${PUBLIC_OWLREPO_URL}/api/v1/upload`, {
         method: "post",
@@ -148,7 +163,15 @@
       // an error does not always have a body
       let data = await resp.json().catch(() => ({}));
       let rejected = (data.rejected ?? []).map(describeRejected);
+      trackRefused((data.rejected ?? []).map(nameReason), "server");
       if (resp.status !== 200 || !data.task_id) {
+        failure = rejected.length
+          ? "refused"
+          : resp.status === 429
+            ? "too_many"
+            : resp.status >= 500
+              ? "server"
+              : "other";
         if (rejected.length) {
           errorTitle = "Nothing was uploaded, because of these files:";
           errorMessages = rejected;
@@ -161,6 +184,8 @@
         throw `The upload failed with status ${resp.status}.`;
       }
 
+      failure = "";
+      track("upload_finish", { files: sent.length - rejected.length });
       const refused = (data.rejected ?? []).map(({ name }) => name);
       // missing if all names were refused, for example for one of two files with
       // the same name
@@ -196,6 +221,8 @@
     } finally {
       uploading = false;
       busy = false;
+      if (failure)
+        track("upload_fail", { reason: failure, files: sent.length });
     }
   }
 </script>
@@ -233,7 +260,7 @@
 />
 
 {#if !disableExternalUpload}
-  <div class="drop-area" class:dragging>
+  <div class="drop-area" class:dragging data-click="upload_browse">
     <p class="mb-2">Drop your screenshots here, or</p>
     <Button look="primary" disabled={busy} onclick={() => fileInputEl.click()}>
       Browse...

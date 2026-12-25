@@ -90,7 +90,7 @@
   <SummaryView {flattened} />
   <h2>Results</h2>
   <div class="mb-2">
-    <CopyButton {copy} />
+    <CopyButton click="copy_results" {copy} />
   </div>
 {:else if failed}
   <LoadError what="The results" />

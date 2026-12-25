@@ -64,7 +64,7 @@
 
 <svelte:window onclick={close} onfocusin={close} {onkeydown} />
 
-<nav aria-label="Main pages" class:typing>
+<nav aria-label="Main pages" class:typing data-area="tabs">
   {#each tabs as { text, href, icon }}
     <a
       class="tab"
@@ -82,11 +82,12 @@
       class="tab"
       class:active={inMore}
       aria-current={inMore ? "true" : undefined}
+      data-click="more"
     >
       <Icon name="more" />
       More
     </summary>
-    <ul>
+    <ul data-area="more">
       {#each links as { text, href }}
         <li>
           <a

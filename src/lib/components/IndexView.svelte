@@ -104,7 +104,7 @@
     </tbody>
   </Table>
 
-  <div class="pages">
+  <div class="pages" data-click="recent_uploads_page">
     <Button
       disabled={offset <= 0}
       onclick={async () => {
