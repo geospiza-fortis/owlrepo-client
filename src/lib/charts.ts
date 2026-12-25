@@ -1,6 +1,7 @@
 // What Plot.svelte draws: the traces and the layout of Plotly
 import { groupBy } from "lodash-es";
 import { median } from "simple-statistics";
+import type { ChartConfig } from "./components/explore/share.js";
 import type { PriceSummary } from "./prices.js";
 import { themeColor } from "./theme.js";
 import { formatPrice } from "./utils.js";
@@ -145,9 +146,10 @@ export function historyChart(
     from: string;
     to: string;
     latest?: number;
+    isSmall?: boolean;
   },
 ) {
-  const { isBox, hideUnusual, from, to, latest } = options;
+  const { isBox, hideUnusual, from, to, latest, isSmall } = options;
   const shown = searches.filter(
     ({ search_item_timestamp: time }) => time >= from && time <= to,
   );
@@ -161,7 +163,7 @@ export function historyChart(
       {
         x: [from, to],
         y: [latest, latest],
-        text: ["", `<b>${formatPrice(latest)}</b><br>latest`],
+        text: ["", isSmall ? "" : `<b>${formatPrice(latest)}</b><br>latest`],
         textposition: "middle right",
         // the text is next to the chart
         cliponaxis: false,
@@ -178,8 +180,11 @@ export function historyChart(
     layout: {
       hovermode: "x unified",
       hoverdistance: -1,
+      showlegend: !isSmall,
       legend: { orientation: "h", y: 1, yanchor: "bottom" },
-      margin: { l: 42, r: 52, t: 30, b: 30 },
+      margin: isSmall
+        ? { l: 42, r: 8, t: 8, b: 20 }
+        : { l: 42, r: 52, t: 30, b: 30 },
       xaxis: {
         type: "date",
         range: [from, to],
@@ -187,7 +192,11 @@ export function historyChart(
         showgrid: false,
         showspikes: false,
       },
-      yaxis: { range: [0, 1.05 * end], fixedrange: true },
+      yaxis: {
+        range: [0, 1.05 * end],
+        fixedrange: true,
+        nticks: isSmall ? 3 : 0,
+      },
     },
   };
 }
@@ -274,6 +283,62 @@ export function histogramChart(prices: number[]) {
       xaxis: { fixedrange: true, showgrid: false },
       yaxis: { fixedrange: true, domain: [0, 0.75] },
       yaxis2: { fixedrange: true, domain: [0.8, 1], visible: false },
+    },
+  };
+}
+
+export const isItem = (column: string) => /^(search_)?item$/.test(column);
+
+/** The results of a query in Explore, as people chose, or null if that does not work. */
+export function resultsChart(
+  results: { columns: string[]; rows: unknown[][] },
+  config: ChartConfig,
+) {
+  const column = (name: unknown) => results.columns.indexOf(name as string);
+  const values = (name: unknown, rows = results.rows) =>
+    rows.map((row) => row[column(name)]);
+  const { x, y, color, type } = config;
+  const layout = {
+    xaxis: { title: { text: x }, automargin: true },
+    yaxis: { title: { text: type === "histogram" ? "count" : y } },
+  };
+
+  // the quartiles are already in the results
+  if (type === "whisker") {
+    const keys = ["lowerfence", "q1", "median", "q3", "upperfence"];
+    const names = keys.map((key) => config[key] || key);
+    if ([x, ...names].some((name) => column(name) === -1)) return null;
+    const box = keys.map((key, i) => [key, values(names[i])]);
+    const trace = { type: "box", x: values(x), ...Object.fromEntries(box) };
+    return { traces: [trace], layout };
+  }
+
+  if (column(x) === -1 || (column(y) === -1 && type !== "histogram"))
+    return null;
+  const groups = groupBy(results.rows, (row) => row[column(color)] ?? "");
+  // the names of items are long, so each has a line
+  const isRows = type === "bar" && isItem(x) && results.rows.length <= 50;
+  const traces = Object.entries(groups).map(([name, rows]) => ({
+    name,
+    x: values(isRows ? y : x, rows),
+    ...(type !== "histogram" && { y: values(isRows ? x : y, rows) }),
+    orientation: isRows ? "h" : undefined,
+    type: type === "line" ? "scatter" : type,
+    mode: { line: "lines", scatter: "markers" }[type],
+  }));
+  if (!isRows) return { traces, layout };
+  return {
+    traces,
+    height: 60 + 22 * results.rows.length,
+    layout: {
+      margin: { l: 0, r: 10, t: 0, b: 40 },
+      xaxis: { title: { text: y } },
+      yaxis: {
+        autorange: "reversed",
+        automargin: true,
+        dtick: 1,
+        showgrid: false,
+      },
     },
   };
 }

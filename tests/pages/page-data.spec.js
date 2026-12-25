@@ -60,7 +60,7 @@ test.describe("Page data", () => {
 
   for (const [path, unused] of [
     ["/", "query/search_item_index"],
-    ["/charts", "query/search_item_listing"],
+    ["/explore", "query/search_item_listing"],
   ]) {
     test(`${path} downloads its data once`, async ({ page }) => {
       const urls = [];
@@ -72,27 +72,6 @@ test.describe("Page data", () => {
       expect(urls.some((url) => url.endsWith(unused))).toBe(false);
     });
   }
-
-  test("choosing an item on Charts loads its history", async ({ page }) => {
-    await page.goto("/charts");
-    const { items } = await (
-      await page.request.get("/api/v2/pages/charts")
-    ).json();
-    const rows = page.locator(".tabulator-row");
-    await expect(rows.first()).toBeVisible();
-    const count = Math.min(await rows.count(), items.length);
-    for (let i = 0; i < count; i++) {
-      const name = await rows
-        .nth(i)
-        .locator('[tabulator-field="search_item"]')
-        .innerText();
-      await rows.nth(i).click();
-      await expect(
-        page.getByRole("img", { name: `Prices of ${name} over time` }).last(),
-      ).toBeVisible();
-    }
-    await expect(page.locator(".alert-danger")).toHaveCount(0);
-  });
 
   test("Home remembers the settings", async ({ page }) => {
     await page.goto("/", { waitUntil: "networkidle" });

@@ -53,7 +53,7 @@ test.describe("Price calculations", () => {
 
 for (const [path, url, text] of [
   ["/", "**/api/v2/pages/home", "The prices could not be loaded"],
-  ["/charts", "**/api/v2/pages/charts", "The prices could not be loaded"],
+  ["/explore", "**/api/v2/pages/charts", "The prices could not be loaded"],
   ["/about", "**/api/v2/query/random_listing", "could not be loaded"],
   ["/upload", "**/api/v2/query/top_uploaders", "could not be loaded"],
   [

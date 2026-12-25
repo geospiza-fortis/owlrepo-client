@@ -1,7 +1,7 @@
 <script>
   import Button from "#lib/components/ui/Button.svelte";
   import CopyButton from "#lib/components/ui/CopyButton.svelte";
-  import { templates } from "./templates.js";
+  import { questions } from "./questions.js";
 
   /**
    * @typedef {Object} Props
@@ -37,7 +37,7 @@
 
   function buildTemplatesMarkdown() {
     let out = "## Example Queries\n\n";
-    for (const t of templates) {
+    for (const t of questions) {
       out += `### ${t.name}\n\`\`\`sql\n${t.sql}\n\`\`\`\n\n`;
     }
     return out;

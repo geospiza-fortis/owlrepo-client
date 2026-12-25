@@ -163,7 +163,7 @@ test.describe("sitemap.xml", () => {
     for (const path of [
       "/",
       "/items",
-      "/charts",
+      "/explore",
       "/recommendation",
       "/about",
     ]) {

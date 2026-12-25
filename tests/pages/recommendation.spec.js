@@ -127,15 +127,13 @@ test.describe("Recommendation page", () => {
     await expect(values).toBeHidden();
   });
 
-  test("other pages open from a page with tables", async ({ page }) => {
+  test("Items opens from a page with tables", async ({ page }) => {
     const errors = [];
     page.on("pageerror", (err) => errors.push(err.message));
-    for (const path of ["/recommendation", "/charts"]) {
-      await page.goto(path);
-      await expect(page.locator(".tabulator-row").first()).toBeVisible();
-      await page.getByRole("link", { name: "Items", exact: true }).click();
-      await expect(page.locator("h1")).toHaveText("Items");
-    }
+    await page.goto("/recommendation");
+    await expect(page.locator(".tabulator-row").first()).toBeVisible();
+    await page.getByRole("link", { name: "Items", exact: true }).click();
+    await expect(page.locator("h1")).toHaveText("Items");
     expect(errors).toEqual([]);
   });
 });

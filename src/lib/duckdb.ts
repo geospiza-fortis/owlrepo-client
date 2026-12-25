@@ -9,45 +9,69 @@ export interface QueryResult {
 /** The columns of each table. */
 export type Schema = Record<string, { name: string; type: string }[]>;
 
-let initPromise: Promise<AsyncDuckDB> | null = null;
+async function download(url: string): Promise<string> {
+  const resp = await fetch(url);
+  if (!resp.ok) throw new Error(`Could not load ${url} (${resp.status})`);
+  return URL.createObjectURL(await resp.blob());
+}
+
+/** The dynamic import keeps the 150 KB of DuckDB out of the page itself. */
+async function startDB(): Promise<AsyncDuckDB> {
+  const duckdb = await import("@duckdb/duckdb-wasm");
+  const JSDELIVR_BUNDLES = duckdb.getJsDelivrBundles();
+  const bundle = await duckdb.selectBundle(JSDELIVR_BUNDLES);
+
+  // Workers must be same-origin, and DuckDB would wait forever for a file that
+  // cannot be downloaded
+  const [script, wasm] = await Promise.all(
+    [bundle.mainWorker!, bundle.mainModule].map(download),
+  );
+  const db = new duckdb.AsyncDuckDB(
+    new duckdb.ConsoleLogger(),
+    new Worker(script),
+  );
+  await db.instantiate(wasm);
+  URL.revokeObjectURL(script);
+  URL.revokeObjectURL(wasm);
+  // Decimals would otherwise arrive as integers, without the decimal point
+  await db.open({ query: { castDecimalToDouble: true } });
+  return db;
+}
+
+async function start() {
+  const [db, data] = await Promise.all([startDB(), fetchData()]);
+  try {
+    const conn = await db.connect();
+    await loadData(db, conn, data);
+    return { conn, schema: await getSchema(conn) };
+  } catch (err) {
+    await db.terminate();
+    throw err;
+  }
+}
+
+let database: ReturnType<typeof start> | null = null;
 
 /**
- * Lazy singleton — only initializes DuckDB-Wasm when first called.
- * Uses dynamic import so the ~150KB DuckDB JS bundle isn't in the initial chunk,
- * allowing the page spinner to render while DuckDB downloads.
+ * Everything that a query needs. This is large, so only load it for a query.
+ * DuckDB sometimes fails while it loads its JSON extension, so this tries twice.
  */
-export async function getDB(): Promise<AsyncDuckDB> {
-  if (initPromise) return initPromise;
-
-  initPromise = (async () => {
-    const duckdb = await import("@duckdb/duckdb-wasm");
-    const JSDELIVR_BUNDLES = duckdb.getJsDelivrBundles();
-    const bundle = await duckdb.selectBundle(JSDELIVR_BUNDLES);
-
-    // Workers must be same-origin. Create a blob worker that imports the CDN script.
-    const workerUrl = URL.createObjectURL(
-      new Blob([`importScripts("${bundle.mainWorker}");`], {
-        type: "text/javascript",
-      }),
-    );
-    const worker = new Worker(workerUrl);
-    const logger = new duckdb.ConsoleLogger();
-    const db = new duckdb.AsyncDuckDB(logger, worker);
-    await db.instantiate(bundle.mainModule, bundle.pthreadWorker);
-    URL.revokeObjectURL(workerUrl);
-    // Decimals would otherwise arrive as integers, without the decimal point
-    await db.open({ query: { castDecimalToDouble: true } });
-    return db;
-  })();
-
-  return initPromise;
+export function openDatabase() {
+  database ??= start()
+    .catch(start)
+    .catch((err) => {
+      // the next call starts again
+      database = null;
+      throw err;
+    });
+  return database;
 }
 
 /**
  * Fetch the exports as they are, for loadData. This does not need the database,
  * so both can be downloaded at the same time.
  */
-export async function fetchData(): Promise<Uint8Array[]> {
+async function fetchData(): Promise<Uint8Array[]> {
   const names = ["search_item_index", "search_item_listing"];
   return Promise.all(
     names.map(async (name) => {
@@ -61,11 +85,11 @@ export async function fetchData(): Promise<Uint8Array[]> {
 /**
  * Register the exports as tables in DuckDB.
  */
-export async function loadData(
+async function loadData(
+  db: AsyncDuckDB,
   conn: AsyncDuckDBConnection,
   [index, listing]: Uint8Array[],
 ): Promise<void> {
-  const db = await getDB();
   await db.registerFileBuffer("item_index.json", index);
   await db.registerFileBuffer("item_listing.json", listing);
 
@@ -87,7 +111,7 @@ export async function loadData(
 /**
  * Returns schema info: { tableName: [{name, type}] }
  */
-export async function getSchema(conn: AsyncDuckDBConnection): Promise<Schema> {
+async function getSchema(conn: AsyncDuckDBConnection): Promise<Schema> {
   const schema: Schema = {};
   const tables = await conn.query(
     `SELECT table_name FROM information_schema.tables WHERE table_schema = 'main'`,

@@ -1,4 +1,7 @@
 <script>
+  import { isItem } from "#lib/charts.js";
+  import { toSlug } from "#lib/slug.js";
+  import { formatPrice } from "#lib/utils.js";
   import Table from "../ui/Table.svelte";
 
   /**
@@ -12,6 +15,7 @@
   let { columns = null, rows = null, error = null } = $props();
 
   const MAX_DISPLAY_ROWS = 500;
+  const PRICE = /price|mean|median|average|std|spread|fence|^[pq]\d+$/;
 
   let displayRows = $derived(
     rows && rows.length > MAX_DISPLAY_ROWS
@@ -44,8 +48,16 @@
     <tbody>
       {#each displayRows as row}
         <tr>
-          {#each row as cell}
-            <td>{cell ?? ""}</td>
+          {#each row as cell, i}
+            {#if cell && isItem(columns[i])}
+              <td class="text-wrap">
+                <a href="/items/{toSlug(String(cell))}">{cell}</a>
+              </td>
+            {:else if typeof cell === "number" && PRICE.test(columns[i])}
+              <td title={cell.toLocaleString("en")}>{formatPrice(cell)}</td>
+            {:else}
+              <td>{cell ?? ""}</td>
+            {/if}
           {/each}
         </tr>
       {/each}

@@ -124,7 +124,6 @@ test('"More" has all other pages, and works with the keyboard', async ({
   await page.keyboard.press("Enter");
   await expect(links).toHaveText([
     "Upload",
-    "Charts",
     "Explore",
     "Recommendations",
     "Personal",
@@ -596,27 +595,6 @@ test("the search of Items follows the address, back and a reload", async ({
   await expect(page.locator("tbody tr").first()).toContainText(/glove/i);
 });
 
-test("typing on Charts before the prices are there is no error", async ({
-  page,
-}) => {
-  const errors = [];
-  page.on("pageerror", (error) => errors.push(error.message));
-  const release = await hold(page, "**/api/v2/pages/charts");
-  await page.goto("/charts");
-  await page.waitForTimeout(500);
-  const field = page.getByRole("searchbox", { name: "Search items" });
-  await field.pressSequentially("glove");
-  // longer than the count of searches waits for more letters
-  await page.waitForTimeout(1500);
-  release();
-  await expect(page.locator(".tabulator-row").first()).toBeVisible();
-  // leaving the page ends it
-  await field.pressSequentially("s");
-  await tabs(page).getByRole("link", { name: "Home" }).click();
-  await page.waitForTimeout(1500);
-  expect(errors).toEqual([]);
-});
-
 /** Only the visible part of the page gets smaller with a keyboard. */
 const simulateKeyboard = (page) =>
   page.addInitScript(() => {
@@ -787,7 +765,7 @@ test.describe("without scripts", () => {
   test("all pages can be reached", async ({ page }) => {
     await page.goto("/about");
     const links = tabs(page).locator("a");
-    await expect(links).toHaveCount(12);
+    await expect(links).toHaveCount(11);
     await tabs(page).locator("summary").click();
     await tabs(page).getByRole("link", { name: "Recommendations" }).click();
     await expect(page).toHaveURL("/recommendation");

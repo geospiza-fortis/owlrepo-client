@@ -15,7 +15,6 @@ export const mapleLegends = {
 /** The menu bar of a computer, and the menu "Other" in it. */
 export const bar: Link[] = [items, upload, about];
 export const other: Link[] = [
-  { text: "Charts", href: "/charts" },
   { text: "Explore", href: "/explore" },
   { text: "Recommendations", href: "/recommendation" },
   { text: "Personal", href: "/personal" },
