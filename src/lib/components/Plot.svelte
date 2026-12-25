@@ -36,6 +36,13 @@
     };
   }
 
+  // Plotly shows the values on this event. The mouse that browsers imitate after a
+  // tap can leave the chart again, which hides them. The legend needs that mouse.
+  function keepValues(event) {
+    if (event.cancelable && event.target.closest(".nsewdrag"))
+      event.preventDefault();
+  }
+
   $effect(() => {
     const drawing = element;
     const { traces, layout } = chart();
@@ -72,6 +79,7 @@
   aria-label={label}
   bind:this={element}
   style:--height="{height}px"
+  ontouchend={keepValues}
 ></div>
 
 <style>

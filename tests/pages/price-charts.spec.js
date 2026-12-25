@@ -124,12 +124,31 @@ test.describe("The price history", () => {
 test.describe("On a phone", () => {
   test.use({ viewport: { width: 390, height: 844 }, hasTouch: true });
 
-  test("a tap shows values, and does not zoom", async ({ page }) => {
+  test("a tap shows values, and they stay", async ({ page }) => {
+    // not every browser says so in this test
+    await page.addInitScript(() => {
+      const ask = window.matchMedia.bind(window);
+      window.matchMedia = (query) =>
+        query === "(pointer: coarse)" ? ask("all") : ask(query);
+    });
     const chart = await openHistory(page);
     await drawn(chart);
     await chart.scrollIntoViewIfNeeded();
-    await chart.tap({ position: { x: 170, y: 150 } });
-    await expect(chart.locator(".hoverlayer")).toContainText("median 1.");
+    const values = chart.locator(".hoverlayer");
+    let before = "";
+    for (const x of [170, 90]) {
+      await chart.tap({ position: { x, y: 150 } });
+      // the mouse that the browser imitates comes later
+      await page.waitForTimeout(500);
+      const text = await values.textContent();
+      expect(text).toContain("median 1.");
+      expect(text).not.toBe(before);
+      before = text;
+    }
+
+    const line = chart.locator(".legend .traces").first();
+    await chart.locator(".legendtoggle").first().tap();
+    await expect(line).toHaveCSS("opacity", "0.5");
   });
 });
 
