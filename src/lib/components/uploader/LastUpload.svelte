@@ -27,10 +27,22 @@
 <div id="last-upload">
   {#if $lastUpload.task_id}
     {#if $lastUpload.img}
-      <img src={$lastUpload.img} alt="first page of latest upload" />
+      <!-- the size keeps the page below it in place -->
+      <img
+        src={$lastUpload.img}
+        alt="first page of latest upload"
+        width="413"
+        height="50"
+      />
     {/if}
     <a href={`/listing/${$lastUpload.task_id}`}>
       <i>Link to your most recent upload.</i>
     </a>
   {/if}
 </div>
+
+<style>
+  img {
+    height: auto;
+  }
+</style>
