@@ -70,7 +70,7 @@ function getTop(
       row.search_item,
       row.p50,
       row.search_results,
-      row.search_item_timestamp.slice(0, 10),
+      row.search_item_timestamp?.slice(0, 10) ?? null,
     ]),
   };
 }

@@ -26,12 +26,21 @@ const withoutPrices = {
   mean: null,
   std: null,
 };
+const withoutDate = { ...complete, search_item_timestamp: null };
 const EXPORTS = {
   search_item_index: [
     complete,
     { ...withoutPrices, search_item: "Onyx Apple", n_owled: 4 },
     { ...complete, search_item: null },
     { ...complete, search_item: "Sunburst", p50: 9e6, n_owled: 1 },
+    { ...withoutDate, search_item: "Scroll without a date", n_owled: 1 },
+    { ...withoutDate, search_item: "Another scroll", n_owled: 1 },
+    {
+      ...complete,
+      search_item: "Scroll without results",
+      search_results: null,
+      n_owled: 1,
+    },
   ],
   search_item_listing: [
     complete,
@@ -46,6 +55,8 @@ const EXPORTS = {
       search_results: 30,
     },
     { ...withoutPrices, search_item: "Onyx Apple" },
+    withoutDate,
+    { ...withoutDate, search_item: "Scroll without a date" },
     // a rough estimate, with one shop that asks far more than the others
     {
       ...complete,

@@ -170,7 +170,7 @@ test.describe("Pages made from exports with missing values", () => {
 
   test("Items", async ({ page }) => {
     await open(page, "/items");
-    await expect(page.locator("tbody tr")).toHaveCount(3);
+    await expect(page.locator("tbody tr")).toHaveCount(6);
     const apple = page.locator("tbody tr", { hasText: "Onyx Apple" });
     await expect(apple.locator("td").nth(6)).toHaveText("");
     // without a price, an item is last in both directions
@@ -188,6 +188,12 @@ test.describe("Pages made from exports with missing values", () => {
       page.getByText("30 results, 2026-12-03, see all"),
     ).toBeVisible();
     await expect(page.locator(".js-plotly-plot .trace").first()).toBeAttached();
+  });
+
+  test("item page without any date", async ({ page }) => {
+    await open(page, "/items/scroll_without_a_date");
+    await expect(page.locator("h1")).toHaveText("Scroll without a date");
+    await expect(page.locator("tbody tr")).toHaveCount(1);
   });
 
   test("item page without any price", async ({ page }) => {
@@ -237,7 +243,7 @@ test.describe("Pages made from exports with missing values", () => {
     await open(page, "/recommendation");
     const sitemap = await (await page.request.get(`${url}/sitemap.xml`)).text();
     expect(sitemap).toContain("/items/onyx_apple");
-    expect(sitemap.match(/\/items\//g)).toHaveLength(3);
+    expect(sitemap.match(/\/items\//g)).toHaveLength(6);
   });
 
   test("Explore", async ({ page }) => {
