@@ -15,6 +15,7 @@
     decode,
     buildShareUrl,
   } from "#lib/components/explore/share.js";
+  import { exploreFigure } from "#lib/chart/explore.js";
   import Plot from "#lib/components/Plot.svelte";
   import SqlEditor from "#lib/components/explore/SqlEditor.svelte";
   import ResultsTable from "#lib/components/explore/ResultsTable.svelte";
@@ -43,82 +44,6 @@ LIMIT 25`);
     color: null,
   });
   let editor = $state();
-
-  function colVals(results, colName) {
-    const i = results.columns.indexOf(colName);
-    return i === -1 ? null : results.rows.map((r) => r[i]);
-  }
-
-  function buildPlotData(results, config) {
-    if (!results || !config.x) return null;
-
-    // Whisker plot: pre-computed quartiles from named columns
-    if (config.type === "whisker") {
-      const x = colVals(results, config.x);
-      const lowerfence = colVals(results, config.lowerfence || "lowerfence");
-      const q1 = colVals(results, config.q1 || "q1");
-      const median = colVals(results, config.median || "median");
-      const q3 = colVals(results, config.q3 || "q3");
-      const upperfence = colVals(results, config.upperfence || "upperfence");
-      if (!x || !lowerfence || !q1 || !median || !q3 || !upperfence)
-        return null;
-      return [{ type: "box", x, lowerfence, q1, median, q3, upperfence }];
-    }
-
-    if (!config.y) return null;
-    const xi = results.columns.indexOf(config.x);
-    const yi = results.columns.indexOf(config.y);
-    if (xi === -1 || yi === -1) return null;
-
-    const xVals = results.rows.map((r) => r[xi]);
-    const yVals = results.rows.map((r) => r[yi]);
-
-    if (config.color) {
-      const ci = results.columns.indexOf(config.color);
-      if (ci !== -1) {
-        const groups = {};
-        results.rows.forEach((r) => {
-          const key = String(r[ci] ?? "");
-          if (!groups[key]) groups[key] = { x: [], y: [] };
-          groups[key].x.push(r[xi]);
-          groups[key].y.push(r[yi]);
-        });
-        return Object.entries(groups).map(([name, vals]) => ({
-          x: vals.x,
-          y: vals.y,
-          name,
-          type: config.type === "line" ? "scatter" : config.type,
-          mode:
-            config.type === "line"
-              ? "lines"
-              : config.type === "scatter"
-                ? "markers"
-                : undefined,
-        }));
-      }
-    }
-
-    return [
-      {
-        x: xVals,
-        y: yVals,
-        type: config.type === "line" ? "scatter" : config.type,
-        mode:
-          config.type === "line"
-            ? "lines"
-            : config.type === "scatter"
-              ? "markers"
-              : undefined,
-      },
-    ];
-  }
-
-  function buildPlotLayout(config) {
-    return {
-      xaxis: { title: { text: config.x || "" } },
-      yaxis: { title: { text: config.y || "" } },
-    };
-  }
 
   onMount(async () => {
     try {
@@ -190,11 +115,8 @@ LIMIT 25`);
     }
     await runQuery("template");
   }
-  // Chart data derived from results + config
-  let plotData = $derived(
-    chartVisible && results ? buildPlotData(results, chartConfig) : null,
-  );
-  let plotLayout = $derived(chartVisible ? buildPlotLayout(chartConfig) : {});
+
+  let figure = $derived(results && exploreFigure(results, chartConfig));
 </script>
 
 <svelte:head>
@@ -266,8 +188,12 @@ LIMIT 25`);
             bind:chartConfig
             bind:visible={chartVisible}
           />
-          {#if plotData}
-            <Plot data={plotData} layout={plotLayout} />
+          {#if figure}
+            <Plot
+              label="A {chartConfig.type} chart of the results, which are also in the table"
+              height={450}
+              figure={() => figure}
+            />
           {/if}
         {/if}
       </div>

@@ -119,6 +119,14 @@ test("only the tokens and the theme have colors", () => {
   assert.deepEqual(found(css, "src/routes/_assets/new.css"), ["color: #333"]);
 });
 
+test("only Plot.svelte uses Plotly", () => {
+  const code = "// Plotly\nwindow.Plotly.react(a);";
+  assert.deepEqual(found(code, "src/lib/chart/a.ts"), ["plotly: Plotly"]);
+  const script = '<script>load("https://cdn.plot.ly/a.js");</script>';
+  assert.deepEqual(found(script, "src/routes/a.svelte"), ["plotly: plot.ly"]);
+  assert.deepEqual(found(script, "src/lib/components/Plot.svelte"), []);
+});
+
 test("Markdown pages and TypeScript", () => {
   assert.deepEqual(
     found(

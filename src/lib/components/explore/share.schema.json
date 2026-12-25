@@ -30,8 +30,8 @@
       "properties": {
         "type": {
           "type": "string",
-          "enum": ["scatter", "line", "bar", "box", "whisker"],
-          "description": "Plotly trace type. 'line' is rendered as scatter with mode='lines'. 'whisker' renders a box plot from pre-computed quartile columns (q1, median, q3, lowerfence, upperfence)."
+          "enum": ["scatter", "line", "bar", "box", "whisker", "histogram"],
+          "description": "Plotly trace type. 'line' is rendered as scatter with mode='lines'. 'whisker' renders a box plot from pre-computed quartile columns (q1, median, q3, lowerfence, upperfence). 'histogram' counts the values of the X column, and does not use Y."
         },
         "x": {
           "type": "string",

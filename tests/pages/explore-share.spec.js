@@ -112,8 +112,8 @@ test.describe("Explore share format", () => {
       "bar",
       "box",
       "whisker",
-      "pie",
       "histogram",
+      "pie",
     ];
     const runtimeTypes = {};
     for (const t of types) {
@@ -134,7 +134,6 @@ test.describe("Explore share format", () => {
 
     // Runtime must reject types not in the schema enum
     expect(runtimeTypes["pie"]).toBe(false);
-    expect(runtimeTypes["histogram"]).toBe(false);
   });
 
   test("schema: allows additionalProperties for forward compat", () => {

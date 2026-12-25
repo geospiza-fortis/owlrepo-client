@@ -3,7 +3,6 @@ import {
   dropOutliers,
   dropOutliersBy,
   generateSummary,
-  typicalLimit,
   validSearches,
 } from "../../src/lib/prices.ts";
 
@@ -26,12 +25,6 @@ test.describe("Price calculations", () => {
     const summary = generateSummary([1, 2, 3, 4, 5]);
     const values = Object.fromEntries(summary.map((x) => [x.key, x.value]));
     expect(values).toMatchObject({ count: 5, min: 1, p50: 3, max: 5, mean: 3 });
-  });
-
-  test("limits a chart only if a price is far above the others", () => {
-    expect(typicalLimit([{ p75: 100, p100: 120 }])).toBeNull();
-    expect(typicalLimit([{ p75: 100, p100: 9000 }])).toBe(150);
-    expect(typicalLimit([])).toBeNull();
   });
 
   test("uses searches of which enough results were read", () => {

@@ -59,6 +59,11 @@ These are the columns. A phone shows only some of them.
   </tbody>
 </Table>
 
+### How do I read the box plots?
+
+The box is the typical range, from `p25` to `p75`, with a line at the `median`.
+The dashed diamond shows the `average`, and how far prices spread around it (the standard deviation).
+
 ### Can I trust this data?
 
 For the most part, yes. There is validation and cleaning to ensure the quality
@@ -68,10 +73,10 @@ You may notice typos and unusual values when looking at the listing page. You
 can get a good sense of market prices by sticking to reliable fields like the
 search result count (`Results`), the 1st quartile (`p25`), or the `median`.
 
-The sum of bundles (`sum_bundle` on the charting page) is generally unreliable due to an issue with text
+The sum of bundles (`Bundle` on the page of an item) is generally unreliable due to an issue with text
 overflow from the price column into the bundle column in the owl interface. For
-example, if you look at the count history of `Brown Work Gloves` in the charting
-page, you'll notice that `sum_bundle` is greater than the `search_results`! This
+example, if you look at the page of `Brown Work Gloves`, you'll notice that `Bundle` is
+greater than `Results`! This
 is because gloves are often sold at prices greater than 10 billion mesos. The
 minimum suffers similar problems due to occasional errors reading the
 screenshot.

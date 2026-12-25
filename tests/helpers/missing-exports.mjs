@@ -46,6 +46,28 @@ const EXPORTS = {
       search_results: 30,
     },
     { ...withoutPrices, search_item: "Onyx Apple" },
+    // a rough estimate, with one shop that asks far more than the others
+    {
+      ...complete,
+      search_item: "Maple Shield",
+      search_results: 6,
+      num_outlier: 1,
+      p0: 450000,
+      p25: 500000,
+      p50: 556000,
+      p75: 600000,
+      p100: 90e6,
+      mean: 15e6,
+      std: 30e6,
+    },
+    // all prices are the same
+    {
+      ...complete,
+      search_item: "Maple Sword",
+      ...Object.fromEntries(Object.keys(prices).map((key) => [key, 5e5])),
+      mean: 5e5,
+      std: 0,
+    },
     { ...complete, search_item: null },
   ],
   mllib_scrolls_category: [],

@@ -1,9 +1,9 @@
 <script>
-  import { summaryBox } from "#lib/missing.js";
+  import { isNumber } from "#lib/missing.js";
   import { formatPrice } from "#lib/utils.js";
   import { goto } from "$app/navigation";
   import { toSlug } from "#lib/slug.js";
-  import Plot from "#lib/components/Plot.svelte";
+  import SummaryBox from "#lib/components/SummaryBox.svelte";
   /**
    * @typedef {Object} Props
    * @property {any} row
@@ -33,19 +33,7 @@
       <div class="tooltip-overlay">
         <div class="tooltip-content">
           <b>{row.search_item}</b>
-          <Plot
-            data={row}
-            transform={summaryBox}
-            layout={{
-              height: 100,
-              margin: {
-                l: 0,
-                r: 0,
-                b: 25,
-                t: 25,
-              },
-            }}
-          />
+          {#if isNumber(row.p50)}<SummaryBox summary={row} />{/if}
           <div>
             Updated {row.days_since_update} days ago ({row.search_item_timestamp.slice(
               0,
@@ -86,7 +74,7 @@
     top: 100%;
     left: 0;
     z-index: 1000;
-    background-color: var(--owl-hover-box);
+    background-color: var(--owl-hover-box-solid);
     border-radius: 4px;
     width: 350px;
   }

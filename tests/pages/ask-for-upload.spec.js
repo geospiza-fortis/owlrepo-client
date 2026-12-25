@@ -44,7 +44,7 @@ async function openItem(page, age) {
     async open() {
       await link.click();
       await expect(page.locator("h1")).toHaveText(name);
-      await expect(page.locator(".js-plotly-plot")).toBeVisible();
+      await expect(page.locator(".js-plotly-plot").first()).toBeVisible();
     },
   };
 }

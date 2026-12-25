@@ -1,7 +1,7 @@
 // Large libraries that only some pages need, so load them on first use
 const scripts = new Map<string, Promise<unknown>>();
 
-function loadScript(src: string): Promise<unknown> {
+export function loadScript(src: string): Promise<unknown> {
   let loaded = scripts.get(src);
   if (!loaded) {
     loaded = new Promise((resolve, reject) => {
@@ -19,11 +19,6 @@ function loadScript(src: string): Promise<unknown> {
     scripts.set(src, loaded);
   }
   return loaded;
-}
-
-export async function loadPlotly() {
-  await loadScript("https://cdn.plot.ly/plotly-cartesian-3.4.0.min.js");
-  return window.Plotly;
 }
 
 const HEATMAP = "https://cdn.jsdelivr.net/cal-heatmap/3.3.10/cal-heatmap";

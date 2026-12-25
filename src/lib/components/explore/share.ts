@@ -63,7 +63,15 @@ function fromBase64(base64: string): string {
   }
 }
 
-const VALID_CHART_TYPES = ["scatter", "line", "bar", "box", "whisker"];
+/** The kinds of charts. Add new ones, but keep all for old links. */
+export const CHART_TYPES = [
+  "scatter",
+  "line",
+  "bar",
+  "box",
+  "whisker",
+  "histogram",
+];
 
 /**
  * Validate and normalize a chart config object.
@@ -73,8 +81,7 @@ const VALID_CHART_TYPES = ["scatter", "line", "bar", "box", "whisker"];
 function validateChart(chart: unknown): ChartConfig | null {
   if (!isObject(chart)) return null;
   const { type, x, y } = chart;
-  if (typeof type !== "string" || !VALID_CHART_TYPES.includes(type))
-    return null;
+  if (typeof type !== "string" || !CHART_TYPES.includes(type)) return null;
   if (typeof x !== "string" || !x) return null;
   if (typeof y !== "string" || !y) return null;
   // color is optional — string or null

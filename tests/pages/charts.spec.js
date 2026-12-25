@@ -38,9 +38,8 @@ test.describe("Charts page", () => {
 
   test("renders plotly line charts", async ({ page }) => {
     await page.goto("/charts");
+    // six scrolls, and the chosen item
     const plots = page.locator(".js-plotly-plot");
-    await expect(plots.first()).toBeVisible({ timeout: 30_000 });
-    const count = await plots.count();
-    expect(count).toBeGreaterThanOrEqual(1);
+    await expect(plots).toHaveCount(7, { timeout: 30_000 });
   });
 });

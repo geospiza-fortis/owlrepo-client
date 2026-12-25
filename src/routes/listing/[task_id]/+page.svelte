@@ -79,7 +79,7 @@
 <h2>Summary</h2>
 
 <p>
-  The data is prepared for visualization by removing outliers. Outliers are the
+  The box plots and the clean numbers leave out outliers. Outliers are the
   extreme points that fall outside {cutoff}
   <a href="https://en.wikipedia.org/wiki/Median_absolute_deviation">
     median absolute deviations (MAD).

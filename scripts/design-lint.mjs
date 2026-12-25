@@ -19,12 +19,16 @@ export const rules = {
   "raw-control": "Use the component from src/lib/components/ui instead",
   "inline-style": "Use a class, or style:--name for a value that is calculated",
   color: "Use a variable from src/styles/tokens.css",
+  plotly: "Only src/lib/components/Plot.svelte draws. Give it a figure",
   "button-class":
     "Use the looks of the Button component, and write whole names of classes",
   label: "Give the field a label, or aria-label",
   unreadable:
     "Write the element and its attributes out, so that they can be checked",
 };
+
+// the only place that loads and calls Plotly, and its type
+const PLOTLY = ["src/lib/components/Plot.svelte", "src/app.d.ts"];
 
 const CONTROLS = ["input", "select", "button", "table"];
 const RAW_INPUTS = ["file", "checkbox", "hidden"]; // no shared look is needed
@@ -84,12 +88,12 @@ const written = (attribute, source) =>
 const find = (node, name) =>
   node.attributes.find((a) => a.type === "Attribute" && a.name === name);
 
+// without comments, and with the same positions
+const withoutComments = (source) =>
+  source.replace(/\/\*[\s\S]*?\*\/|<!--[\s\S]*?-->|(?<=^|\s)\/\/.*/gm, blank);
+
 function findColors(source, file, add) {
-  // without comments, and with the same positions
-  let code = source.replace(
-    /\/\*[\s\S]*?\*\/|<!--[\s\S]*?-->|(?<=^|\s)\/\/.*/gm,
-    blank,
-  );
+  let code = withoutComments(source);
   const styles = file.endsWith(".css")
     ? [{ 0: code, index: 0 }]
     : [...code.matchAll(/<style[\s\S]*?<\/style>/g)];
@@ -214,6 +218,11 @@ export function check(source, file) {
       line: source.slice(0, index).split("\n").length,
     });
   if (!COLORS.includes(file)) findColors(source, file, add);
+  if (!PLOTLY.includes(file))
+    for (const { 0: name, index } of withoutComments(source).matchAll(
+      /\w*Plotly\w*|plotly[-.]|plot\.ly/g,
+    ))
+      add("plotly", name, index);
   if (file.endsWith(".svx")) checkMarkdown(source, add);
   if (file.endsWith(".svelte")) checkMarkup(source, file, add);
   return problems;

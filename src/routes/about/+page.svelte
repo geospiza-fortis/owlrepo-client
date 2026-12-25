@@ -1,7 +1,7 @@
 <script>
   import Changelog from "#lib/components/guide/Changelog.svelte";
   import FrontMatter from "#lib/docs/FrontMatter.svx";
-  import PriceQuantityCharts from "#lib/components/PriceQuantityCharts.svelte";
+  import PriceHistory from "#lib/components/PriceHistory.svelte";
   import IndexDescription from "#lib/docs/IndexDescription.svx";
   import References from "#lib/docs/References.svx";
   import LoadError from "#lib/components/LoadError.svelte";
@@ -33,15 +33,15 @@
 <FrontMatter />
 
 <p>
-  The repository history allows us to inspect the price and volume of items sold
-  by merchants in the Free Market. Click on one of the items in the items table
-  or visit the
+  The repository history allows us to inspect the prices of items sold by
+  merchants in the Free Market. Click on one of the items in the items table or
+  visit the
   <a href="/charts">charting page</a>
   to see more plots like this.
 </p>
 
 {#if random_listing}
-  <PriceQuantityCharts
+  <PriceHistory
     data={random_listing}
     search_item_name={random_listing[0].search_item}
   />
