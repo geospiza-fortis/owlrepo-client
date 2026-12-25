@@ -73,6 +73,12 @@ test.describe("The search of items", () => {
     expect(find("zzzzqqq")).toEqual([]);
   });
 
+  test("ignores what comes after 100 letters", () => {
+    const cape = ["Scroll for Cape for DEX 60%"];
+    expect(find("cape dex".padEnd(101) + "zzzzqqq")).toEqual(cape);
+    expect(find("cape dex".padEnd(92) + "zzzzqqq")).toEqual([]);
+  });
+
   test("finds names that are written as one word or two", () => {
     for (const text of ["polearm", "pole arm", "Pole-Arm"])
       expect(find(text), text).toEqual([

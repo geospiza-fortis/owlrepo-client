@@ -22,6 +22,9 @@ const split = (text: string): string[] =>
     .split(/[^\p{L}\p{N}]+/u)
     .filter(Boolean);
 
+/** No name is this long, and very long texts would keep the server busy. */
+const MAX_LENGTH = 100;
+
 /** "earrings" also means "Earring". */
 const toSingular = (word: string) =>
   /[^s]s$/.test(word) && word.length > 3 ? word.slice(0, -1) : word;
@@ -133,7 +136,8 @@ export function createSearch<T extends Item>(
     return fuse.search(text).map((result) => result.item);
   };
 
-  return (text: string, limit = Infinity): T[] => {
+  return (typedText: string, limit = Infinity): T[] => {
+    const text = typedText.slice(0, MAX_LENGTH);
     const query = readQuery(text);
     const queries = joinQuery(query);
     const find = (fits: typeof begins) =>
