@@ -40,7 +40,10 @@
 
 <svelte:window onclick={handleWindowClick} />
 
-<nav class="navbar navbar-expand-md navbar-dark bg-primary px-2">
+<nav
+  class="navbar navbar-expand-md navbar-dark bg-primary px-2"
+  data-area="menu"
+>
   <div class="collapse navbar-collapse">
     <ul class="nav mx-auto">
       <li class="nav-item">
@@ -71,6 +74,7 @@
           class="nav-link dropdown-toggle"
           class:active={other.some(({ href }) => isActive(href, segment))}
           href="#other"
+          data-click="other"
           role="button"
           onclick={stopPropagation(
             preventDefault(() => (dropdownOpen = !dropdownOpen)),
@@ -81,6 +85,7 @@
           class="dropdown-menu dropdown-menu-end"
           class:show={dropdownOpen}
           bind:this={menu}
+          data-area="other"
           style:--shift="{shift}px"
         >
           {#each other as { text, href }}

@@ -1,6 +1,7 @@
 <script>
   import { run } from "svelte/legacy";
 
+  import { noteSearch } from "#lib/analytics.js";
   import PageSearch from "#lib/components/PageSearch.svelte";
   import Fuse from "fuse.js";
 
@@ -24,6 +25,9 @@
   );
   run(() => {
     result = value ? fuse.search(value).map((row) => row.item) : data;
+  });
+  $effect(() => {
+    if (loaded) noteSearch(value, result.length);
   });
 </script>
 

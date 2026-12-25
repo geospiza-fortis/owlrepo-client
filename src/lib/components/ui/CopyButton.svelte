@@ -3,9 +3,9 @@
 
   /**
    * "copy" fails if it throws or returns false.
-   * @type {{ label?: string, title?: string, disabled?: boolean, copy: () => unknown }}
+   * @type {{ label?: string, title?: string, disabled?: boolean, click?: string, copy: () => unknown }}
    */
-  let { label = "Copy to Clipboard", title, disabled, copy } = $props();
+  let { label = "Copy to Clipboard", title, disabled, click, copy } = $props();
 
   let result = $state("");
 
@@ -20,4 +20,4 @@
   }
 </script>
 
-<Button {title} {disabled} {onclick}>{result || label}</Button>
+<Button {title} {disabled} {click} {onclick}>{result || label}</Button>

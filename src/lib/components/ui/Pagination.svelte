@@ -28,7 +28,7 @@
   </li>
 {/snippet}
 
-<nav aria-label={label}>
+<nav aria-label={label} data-click="page_number">
   <ul class="pagination justify-content-center">
     {@render step("Previous", page - 1, page > 1)}
     {#each numbers(page, total) as p}

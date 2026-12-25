@@ -1,9 +1,9 @@
 <script>
-  import { run } from "svelte/legacy";
-
   import { page } from "$app/state";
   import { browser, dev } from "$app/env";
+  import { afterNavigate, beforeNavigate } from "$app/navigation";
   import { onMount } from "svelte";
+  import { closePage, openPage, startAnalytics } from "#lib/analytics.js";
   import Navbar from "#lib/components/Navbar.svelte";
   import PhoneBar from "#lib/components/PhoneBar.svelte";
   import PhoneTabs from "#lib/components/PhoneTabs.svelte";
@@ -36,9 +36,14 @@
     else addEventListener("load", register, { once: true });
   });
 
-  // pageview for analytics
-  run(() => {
-    browser && page && gtag("config", "G-NBGZYVSFSH");
+  // a search, an order or a page number is not another page
+  if (browser) startAnalytics();
+  const isOther = ({ from, to }) => from?.url.pathname !== to?.url.pathname;
+  beforeNavigate((navigation) => {
+    if (isOther(navigation)) closePage();
+  });
+  afterNavigate((navigation) => {
+    if (navigation.type === "enter" || isOther(navigation)) openPage();
   });
 </script>
 
@@ -46,7 +51,7 @@
 <PhoneBar ownSearch={!!page.data.ownSearch} />
 <main>{@render children?.()}</main>
 <hr />
-<footer>
+<footer data-area="footer">
   <a href="/version">OwlRepo __VERSION__</a> (
   <a
     href="https://github.com/geospiza-fortis/owlrepo-client/commit/__GIT_COMMIT__"

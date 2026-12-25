@@ -7,7 +7,7 @@
 </script>
 
 <div>
-  <Button expanded={open} onclick={() => (open = !open)}>
+  <Button click="info" expanded={open} onclick={() => (open = !open)}>
     {text}
   </Button>
 </div>

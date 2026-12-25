@@ -5,9 +5,10 @@
 
 <script>
   import BarSearch from "./BarSearch.svelte";
+  import { noteSearch, track } from "#lib/analytics.js";
   import { download } from "#lib/download.js";
   import { toSlug } from "#lib/slug.js";
-  import { afterNavigate, goto } from "$app/navigation";
+  import { afterNavigate } from "$app/navigation";
   import { onDestroy, tick } from "svelte";
 
   let form;
@@ -50,9 +51,15 @@
     } catch (err) {
       console.error(err);
       failed = true;
+      track("load_error", { what: "The items of the search" });
     }
     loading = false;
   }
+
+  // the results are only the first ones
+  $effect(() => {
+    if (search) noteSearch(text, results.length);
+  });
 
   async function showChosen() {
     await tick();
@@ -95,7 +102,7 @@
     } else if (event.key === "Enter" && shown && results[chosen]) {
       // otherwise the form opens the search of Items
       event.preventDefault();
-      goto(href(results[chosen]));
+      form.querySelector("[aria-selected=true]").click();
     }
   }
 
@@ -152,7 +159,12 @@
           {/if}
         </p>
       {/if}
-      <div id="jump-items" role="listbox" aria-label="Items">
+      <div
+        id="jump-items"
+        role="listbox"
+        aria-label="Items"
+        data-area="suggestions"
+      >
         {#each results as item, i}
           <!-- the field keeps the focus, and the keyboard of the phone stays -->
           <a

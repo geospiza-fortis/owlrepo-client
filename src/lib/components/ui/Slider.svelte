@@ -1,7 +1,8 @@
 <script>
   /**
    * "exact" adds a field for the number. Without it, the label says the value.
-   * @type {{ label: string, value: number, min: number, max: number, step?: number, exact?: boolean, unit?: string }}
+   * "setting" is the name in the analytics.
+   * @type {{ label: string, value: number, min: number, max: number, step?: number, exact?: boolean, unit?: string, setting?: string }}
    */
   let {
     label,
@@ -11,6 +12,7 @@
     step = 1,
     exact = false,
     unit = "",
+    setting,
   } = $props();
   const id = $props.id();
   let slider;
@@ -32,6 +34,7 @@
     {max}
     {step}
     bind:this={slider}
+    data-setting={setting}
     bind:value
   />
   {#if exact}

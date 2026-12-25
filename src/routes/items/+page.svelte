@@ -2,6 +2,7 @@
   import { afterNavigate, goto } from "$app/navigation";
   import { navigating } from "$app/state";
   import { onDestroy } from "svelte";
+  import { noteSearch } from "#lib/analytics.js";
   import { formatPrice } from "#lib/utils.js";
   import Seo from "#lib/components/Seo.svelte";
   import LoadError from "#lib/components/LoadError.svelte";
@@ -32,6 +33,10 @@
   });
   const cancel = () => clearTimeout(debounceTimer);
   onDestroy(cancel);
+
+  $effect(() => {
+    if (!data.failed) noteSearch(data.q, data.totalItems);
+  });
 
   // columns that do not fit on a phone
   const WIDE = "d-none d-md-table-cell";
@@ -99,8 +104,12 @@
 
   let orders = $derived(
     [
-      { label: "Most uploads", value: "n_owled" },
-      { label: "Newest first", value: "search_item_timestamp" },
+      { label: "Most uploads", value: "n_owled", click: "order_uploads" },
+      {
+        label: "Newest first",
+        value: "search_item_timestamp",
+        click: "order_newest",
+      },
     ].map((order) => ({
       ...order,
       href: buildHref({ q: data.q, sort: order.value, dir: "desc" }),
@@ -161,6 +170,7 @@
         {#each columns as { label, field, align = "" }}
           <th
             class={align}
+            data-click="sort_{field}"
             aria-sort={data.sort !== field
               ? undefined
               : data.dir === "asc"
@@ -179,7 +189,7 @@
         {/each}
       </tr>
     </thead>
-    <tbody>
+    <tbody data-first-row={(data.page - 1) * 20 + 1}>
       {#each data.items as item}
         <tr>
           {#each columns as { field, align = "", format = formatPrice }}

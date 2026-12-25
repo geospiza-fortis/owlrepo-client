@@ -50,7 +50,12 @@
   {onkeydown}
 />
 {#if bar && value}
-  <button type="button" aria-label="Clear the search" onclick={clear}>
+  <button
+    type="button"
+    aria-label="Clear the search"
+    data-click="clear_search"
+    onclick={clear}
+  >
     <Icon name="clear" />
   </button>
 {/if}

@@ -1,14 +1,15 @@
 <script>
   /**
    * The options are values, or { value, label } if the text is different.
-   * @type {{ label: string, value: any, options: any[] }}
+   * "setting" is the name in the analytics.
+   * @type {{ label: string, value: any, options: any[], setting?: string }}
    */
-  let { label, value = $bindable(), options } = $props();
+  let { label, value = $bindable(), options, setting } = $props();
 </script>
 
 <label>
   {label}
-  <select class="form-select" bind:value>
+  <select class="form-select" bind:value data-setting={setting}>
     {#each options as option}
       <option value={option?.label ? option.value : option}>
         {option?.label ?? option}

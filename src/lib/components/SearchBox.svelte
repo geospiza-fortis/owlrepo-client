@@ -1,6 +1,7 @@
 <script>
   import Fuse from "fuse.js";
-  import { onDestroy, onMount } from "svelte";
+  import { onMount } from "svelte";
+  import { noteSearch } from "#lib/analytics.js";
   import SearchField from "./ui/SearchField.svelte";
 
   /**
@@ -29,9 +30,6 @@
   );
   let results = $derived(itemData.length);
 
-  // for our debounce callback
-  let timeout = null;
-
   async function updateTable(value) {
     if (!table) {
       return;
@@ -49,38 +47,15 @@
       results = data.length;
     }
     term = value.trim();
+    noteSearch(value, results);
   }
 
   onMount(async () => {
     updateTable("");
   });
 
-  onDestroy(() => clearTimeout(timeout));
-
-  // https://schier.co/blog/wait-for-user-to-stop-typing-using-javascript
-  function countSearch(value) {
-    clearTimeout(timeout);
-    if (!value) return;
-    timeout = setTimeout(() => {
-      if (!table) return;
-      // Add an event to determine how often the search is being used. The
-      // actual term is not useful, but the first item in the table should
-      // be enough to be a signal of what should be updated.
-      let term = "__unknown__";
-      let row = table.getData("visible")[0];
-      if (row) {
-        term = row[keys[0]];
-      }
-      // https://developers.google.com/gtagjs/reference/event#search
-      gtag("event", "search", {
-        search_term: term,
-      });
-    }, 1000);
-  }
-
   function oninput(event) {
     updateTable(event.currentTarget.value);
-    countSearch(event.currentTarget.value);
   }
 </script>
 

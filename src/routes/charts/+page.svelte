@@ -1,4 +1,5 @@
 <script>
+  import { trackItem } from "#lib/analytics.js";
   import DataTable from "#lib/components/ui/DataTable.svelte";
   import Slider from "#lib/components/ui/Slider.svelte";
   import SearchBox from "#lib/components/SearchBox.svelte";
@@ -63,7 +64,11 @@
   const options = {
     pagination: "local",
     paginationSize: 5,
-    rowClick: (e, row) => select(row.getData().search_item),
+    rowClick: (e, row) => {
+      const name = row.getData().search_item;
+      trackItem("chart_table", name);
+      return select(name);
+    },
     initialSort: initialSort,
     columns: [
       {
@@ -112,6 +117,7 @@
 
 <Slider
   label="Showing {months} months of history"
+  setting="chart_months"
   min={1}
   max={max_months}
   bind:value={months}
@@ -121,7 +127,10 @@
   <LoadError what="The prices" />
 {/if}
 
-<div class="chart-container">
+<div
+  class="chart-container"
+  data-loading={history.length || failed ? undefined : true}
+>
   {#each chunked_scrolls as row}
     <div class="row">
       {#each row as col}
