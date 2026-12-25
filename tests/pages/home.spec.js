@@ -19,7 +19,7 @@ test.describe("Home / Guide page", () => {
     await page.goto("/");
     const nav = page.locator("nav");
     await expect(nav).toBeVisible();
-    for (const text of ["Summary", "Items", "Upload", "Charts", "About"]) {
+    for (const text of ["Summary", "Items", "Upload", "About", "Other"]) {
       await expect(nav.getByText(text, { exact: false })).toBeVisible();
     }
   });

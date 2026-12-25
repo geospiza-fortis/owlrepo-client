@@ -3,9 +3,9 @@
     { text: "Summary", href: "/summary" },
     { text: "Items", href: "/items" },
     { text: "Upload", href: "/upload" },
+    { text: "About", href: "/about" },
     { text: "Charts", href: "/charts" },
     { text: "Explore", href: "/explore" },
-    { text: "About", href: "/about" },
     { text: "Recommendations", href: "/recommendation" },
     { text: "Personal", href: "/personal" },
     { text: "Sign and Verify", href: "/sign" },
@@ -18,6 +18,8 @@
       href: "https://github.com/geospiza-fortis/owlrepo-client/releases",
     },
   ];
+  // the others are in the menu "Other"
+  const breakpoint = 4;
 </script>
 
 <script>
@@ -28,9 +30,18 @@
   import { afterNavigate } from "$app/navigation";
 
   const isTauri = browser && window.__TAURI__;
-  const breakpoint = 6 - (isTauri ? 2 : 0);
   let isOpen = $state(false);
   let dropdownOpen = $state(false);
+  let dropdown = $state();
+  let menu = $state();
+  let shift = $state(0);
+
+  // move the menu to the left if it would stick out of the screen
+  $effect(() => {
+    if (!dropdownOpen) return;
+    const right = dropdown.getBoundingClientRect().left + menu.offsetWidth + 8;
+    shift = Math.max(0, right - document.documentElement.clientWidth);
+  });
 
   function handleWindowClick() {
     if (dropdownOpen) dropdownOpen = false;
@@ -87,9 +98,12 @@
           </li>
         {/if}
       {/each}
-      <li class="nav-item dropdown">
+      <li class="nav-item dropdown" bind:this={dropdown}>
         <a
           class="nav-link dropdown-toggle"
+          class:active={items
+            .slice(breakpoint)
+            .some(({ href }) => isActive(href))}
           href="#other"
           role="button"
           onclick={stopPropagation(
@@ -97,13 +111,19 @@
           )}>Other</a
         >
 
-        <ul class="dropdown-menu dropdown-menu-end" class:show={dropdownOpen}>
+        <ul
+          class="dropdown-menu dropdown-menu-end"
+          class:show={dropdownOpen}
+          bind:this={menu}
+          style:--shift="{shift}px"
+        >
           {#each items as item, index}
             {#if index >= breakpoint}
               <li>
                 <a
                   class="dropdown-item"
                   class:active={isActive(item.href)}
+                  aria-current={isActive(item.href) ? "page" : undefined}
                   href={item.href}
                   target={item.href.startsWith("https://") ? "_blank" : ""}
                 >
@@ -130,5 +150,8 @@
   .nav-link.active {
     font-weight: bold;
     box-shadow: inset 0 -2px var(--bs-white);
+  }
+  .dropdown-menu {
+    margin-left: calc(-1 * var(--shift));
   }
 </style>
