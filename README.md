@@ -32,7 +32,7 @@ npm run test:e2e
 The site has four levels. Each one uses only the levels after it, or its own:
 
 1. pages, in `src/routes`
-2. parts, in `src/lib/components`, for example `PriceSummary`
+2. parts, in `src/lib/components`, for example `guide`
 3. basic parts, in `src/lib/components/ui`, which know nothing about prices
 4. `src/styles/tokens.css` and the Bootstrap theme
 

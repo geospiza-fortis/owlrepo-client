@@ -162,7 +162,7 @@
           Only scrolls worth more than {formatPrice(threshold)} mesos ({metric_names[
             metric
           ]}). Prices more than {age} days old are greyed out. See the
-          <a href="/summary">summary page</a> for all items in the repository.
+          <a href="/items">items page</a> for all items in the repository.
         </p>
       </div>
     </div>

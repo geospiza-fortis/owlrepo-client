@@ -3,7 +3,6 @@ export interface Link {
   href: string;
 }
 
-const summary = { text: "Summary", href: "/summary" };
 const items = { text: "Items", href: "/items" };
 const upload = { text: "Upload", href: "/upload" };
 const about = { text: "About", href: "/about" };
@@ -14,7 +13,7 @@ export const mapleLegends = {
 };
 
 /** The menu bar of a computer, and the menu "Other" in it. */
-export const bar: Link[] = [summary, items, upload, about];
+export const bar: Link[] = [items, upload, about];
 export const other: Link[] = [
   { text: "Charts", href: "/charts" },
   { text: "Explore", href: "/explore" },
@@ -32,10 +31,9 @@ export const other: Link[] = [
 ];
 
 /** The tabs of a phone, and everything else behind "More". */
-export const tabs: (Link & { icon: "home" | "search" | "table" })[] = [
+export const tabs: (Link & { icon: "home" | "search" })[] = [
   { text: "Home", href: "/", icon: "home" },
   { ...items, icon: "search" },
-  { ...summary, icon: "table" },
 ];
 export const more: Link[] = [upload, ...other, about, mapleLegends];
 

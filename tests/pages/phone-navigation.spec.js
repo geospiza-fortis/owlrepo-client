@@ -35,13 +35,12 @@ for (const width of [360, 390, 767]) {
       ["/", "Home", "Search items"],
       ["/items", "Items", "Search items"],
       ["/items?q=scroll", "Items", "Search items"],
-      ["/summary", "Summary", "Filter this table"],
       ["/about", "More", "Go to an item"],
       ["/upload", "More", "Go to an item"],
     ]) {
       await page.goto(path, { waitUntil: "networkidle" });
       const all = tabs(page).locator(".tab");
-      await expect(all).toHaveText(["Home", "Items", "Summary", "More"]);
+      await expect(all).toHaveText(["Home", "Items", "More"]);
       for (const box of await all.all()) {
         const size = await box.boundingBox();
         expect(Math.min(size.width, size.height)).toBeGreaterThanOrEqual(44);
@@ -75,7 +74,7 @@ test("a larger screen has the menu, and the search in the page", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 768, height: 844 });
-  for (const path of ["/", "/items", "/summary", "/about"]) {
+  for (const path of ["/", "/items", "/about"]) {
     await page.goto(path, { waitUntil: "networkidle" });
     await expect(page.locator("nav.navbar")).toBeVisible();
     await expect(tabs(page)).toBeHidden();
@@ -406,7 +405,6 @@ test("the bar stays while the search for an item has a text", async ({
 for (const [path, found] of [
   ["/", ".guide [data-item]"],
   ["/items", "tbody tr"],
-  ["/summary", ".tabulator-row"],
   ["/about", "#jump-items [role=option]"],
 ]) {
   test(`${path} keeps a text from before the scripts`, async ({ page }) => {
@@ -424,7 +422,6 @@ for (const [path, found] of [
 for (const [path, list] of [
   ["/", ".guide [data-item]"],
   ["/items", "tbody tr"],
-  ["/summary", ".tabulator-row"],
 ]) {
   test(`the search in the bar is the one of ${path}`, async ({ page }) => {
     await page.goto(path, { waitUntil: "networkidle" });
@@ -466,16 +463,15 @@ for (const [path, list] of [
     // another page starts empty
     await field.fill("glove");
     await tabs(page)
-      .getByRole("link", { name: path === "/" ? "Summary" : "Home" })
+      .getByRole("link", { name: path === "/" ? "Items" : "Home" })
       .click();
-    await expect(field).toHaveAttribute(
-      "aria-label",
-      path === "/" ? "Filter this table" : "Search items",
+    await expect(page.locator("h1")).toHaveText(
+      path === "/" ? "Items" : "OwlRepo",
     );
     await expect(field).toHaveValue("");
     // longer than Items waits for more letters
     await page.waitForTimeout(600);
-    await expect(page).toHaveURL(path === "/" ? "/summary" : "/");
+    await expect(page).toHaveURL(path === "/" ? "/items" : "/");
     await expect(field).toHaveValue("");
   });
 }
@@ -484,7 +480,7 @@ test("a search of Items ends when people go on", async ({ page }) => {
   await page.goto("/items", { waitUntil: "networkidle" });
   const field = page.getByRole("searchbox");
   await field.fill("glove");
-  await page.getByRole("link", { name: "Uploads" }).click();
+  await page.getByRole("link", { name: "Uploads", exact: true }).click();
   await expect(page).toHaveURL(/sort=n_owled/);
   await page.waitForTimeout(600);
   await expect(page).toHaveURL(/\/items\?sort=n_owled/);
@@ -518,7 +514,7 @@ for (const slow of [true, false]) {
     await request;
     // this waits while the first search is still loading
     await field.pressSequentially("love");
-    await page.getByRole("link", { name: "Uploads" }).click();
+    await page.getByRole("link", { name: "Uploads", exact: true }).click();
     await page.waitForTimeout(600);
     sort();
     await expect(page).toHaveURL(/\/items\?sort=n_owled/);
@@ -534,7 +530,7 @@ test("letters after a slow link of Items are searched", async ({ page }) => {
   const field = page.getByRole("searchbox");
   const release = await hold(page, /__data\.json.*sort=/);
   const request = page.waitForRequest(/__data\.json.*sort=/);
-  const link = page.getByRole("link", { name: "Uploads" });
+  const link = page.getByRole("link", { name: "Uploads", exact: true });
   await link.click();
   await request;
   // the link was only loaded early until now
@@ -542,16 +538,17 @@ test("letters after a slow link of Items are searched", async ({ page }) => {
   await field.pressSequentially("glove");
   await page.waitForTimeout(600);
   release();
-  await expect(page).toHaveURL("/items?q=glove");
+  // with the order of the link
+  await expect(page).toHaveURL("/items?q=glove&sort=n_owled&dir=asc");
   await expect(field).toHaveValue("glove");
   await expect(page.locator("tbody tr").first()).toContainText(/glove/i);
   // only once
   await link.click();
-  await expect(page).toHaveURL(/q=glove&sort=n_owled/);
+  await expect(page).toHaveURL(/dir=desc/);
   await field.fill("scroll");
   await link.click();
   await page.waitForTimeout(600);
-  await expect(page).toHaveURL(/q=glove&sort=n_owled/);
+  await expect(page).toHaveURL("/items?q=glove&sort=n_owled&dir=asc");
   await expect(field).toHaveValue("glove");
 });
 
@@ -592,47 +589,25 @@ test("the search of Items follows the address, back and a reload", async ({
   await expect(page.locator("tbody tr").first()).toContainText(/glove/i);
 });
 
-test("Summary can be filtered before the prices are there", async ({
+test("typing on Charts before the prices are there is no error", async ({
   page,
 }) => {
   const errors = [];
   page.on("pageerror", (error) => errors.push(error.message));
-  const release = await hold(page, PRICES);
-  await page.goto("/summary");
-  const field = page.getByRole("searchbox", { name: "Filter this table" });
-  await expect(page.getByLabel("Rows")).toBeHidden();
+  const release = await hold(page, "**/api/v2/pages/charts");
+  await page.goto("/charts");
+  await page.waitForTimeout(500);
+  const field = page.getByRole("searchbox", { name: "Search items" });
   await field.pressSequentially("glove");
   // longer than the count of searches waits for more letters
   await page.waitForTimeout(1500);
   release();
-  await expect(page.locator(".tabulator-row").first()).toContainText(/glove/i);
-  await expect(field).toHaveValue("glove");
+  await expect(page.locator(".tabulator-row").first()).toBeVisible();
   // leaving the page ends it
   await field.pressSequentially("s");
   await tabs(page).getByRole("link", { name: "Home" }).click();
   await page.waitForTimeout(1500);
   expect(errors).toEqual([]);
-});
-
-test("Summary keeps its search if the prices cannot be loaded", async ({
-  page,
-}) => {
-  let fail;
-  const waiting = new Promise((resolve) => (fail = resolve));
-  await page.route(PRICES, async (route) => {
-    await waiting;
-    await route.fulfill({ status: 502, json: {} });
-  });
-  await page.goto("/summary");
-  const field = page.getByRole("searchbox", { name: "Filter this table" });
-  await field.pressSequentially("glove");
-  fail();
-  await expect(page.getByText("The prices could not be loaded")).toBeVisible();
-  await expect(field).toBeVisible();
-  await expect(field).toHaveValue("glove");
-  await expect(field).toBeFocused();
-  await expect(page.getByText("Loading the prices")).toHaveCount(0);
-  await expect(page.getByLabel("Rows")).toBeHidden();
 });
 
 /** Only the visible part of the page gets smaller with a keyboard. */
@@ -752,7 +727,7 @@ test("the bars keep clear of the edges of the screen", async ({ page }) => {
   }
 });
 
-for (const path of ["/", "/items", "/summary", "/about"]) {
+for (const path of ["/", "/items", "/about"]) {
   test(`${path} does not jump while it loads`, async ({ page }) => {
     await page.addInitScript(() => {
       window.moved = [];
@@ -781,7 +756,7 @@ for (const path of ["/", "/items", "/summary", "/about"]) {
     await expect(tabs(page)).toHaveCSS("position", "fixed");
     await page.evaluate(() => document.fonts.ready);
     const before = await getBoxes();
-    expect(before).toHaveLength(7);
+    expect(before).toHaveLength(6);
     release();
     await page.waitForLoadState("networkidle");
     await page.waitForTimeout(500);
@@ -795,7 +770,7 @@ test.describe("without scripts", () => {
   test("all pages can be reached", async ({ page }) => {
     await page.goto("/about");
     const links = tabs(page).locator("a");
-    await expect(links).toHaveCount(13);
+    await expect(links).toHaveCount(12);
     await tabs(page).locator("summary").click();
     await tabs(page).getByRole("link", { name: "Recommendations" }).click();
     await expect(page).toHaveURL("/recommendation");

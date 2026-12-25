@@ -105,34 +105,32 @@ test.describe("Recommendation page", () => {
 
   test("opens the other values of a row on a phone", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 800 });
-    for (const path of ["/recommendation", "/summary"]) {
-      await page.goto(path);
-      const row = page.locator(".tabulator-row").first();
-      const more = row.getByRole("button", { name: "More values" });
-      const values = row.locator(".tabulator-responsive-collapse");
-      await expect(more).toBeVisible();
-      await expect(values).toBeHidden();
-      await more.press("Enter");
-      await expect(more).toHaveAttribute("aria-expanded", "true");
-      await expect(more).toBeFocused();
-      // the cell hides what is outside of it
-      await expect(more).toHaveCSS("outline-offset", "-2px");
-      await expect(values).toBeVisible();
-      // the page scrolls, not the table
-      const hidden = await page
-        .locator(".tabulator-tableHolder")
-        .first()
-        .evaluate((holder) => holder.scrollHeight - holder.clientHeight);
-      expect(hidden).toBe(0);
-      await page.keyboard.press("Enter");
-      await expect(values).toBeHidden();
-    }
+    await page.goto("/recommendation");
+    const row = page.locator(".tabulator-row").first();
+    const more = row.getByRole("button", { name: "More values" });
+    const values = row.locator(".tabulator-responsive-collapse");
+    await expect(more).toBeVisible();
+    await expect(values).toBeHidden();
+    await more.press("Enter");
+    await expect(more).toHaveAttribute("aria-expanded", "true");
+    await expect(more).toBeFocused();
+    // the cell hides what is outside of it
+    await expect(more).toHaveCSS("outline-offset", "-2px");
+    await expect(values).toBeVisible();
+    // the page scrolls, not the table
+    const hidden = await page
+      .locator(".tabulator-tableHolder")
+      .first()
+      .evaluate((holder) => holder.scrollHeight - holder.clientHeight);
+    expect(hidden).toBe(0);
+    await page.keyboard.press("Enter");
+    await expect(values).toBeHidden();
   });
 
   test("other pages open from a page with tables", async ({ page }) => {
     const errors = [];
     page.on("pageerror", (err) => errors.push(err.message));
-    for (const path of ["/summary", "/recommendation", "/charts"]) {
+    for (const path of ["/recommendation", "/charts"]) {
       await page.goto(path);
       await expect(page.locator(".tabulator-row").first()).toBeVisible();
       await page.getByRole("link", { name: "Items", exact: true }).click();

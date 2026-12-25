@@ -5,6 +5,7 @@
   import { formatPrice } from "#lib/utils.js";
   import Seo from "#lib/components/Seo.svelte";
   import LoadError from "#lib/components/LoadError.svelte";
+  import Choice from "#lib/components/ui/Choice.svelte";
   import Pagination from "#lib/components/ui/Pagination.svelte";
   import PageSearch from "#lib/components/PageSearch.svelte";
   import Table from "#lib/components/ui/Table.svelte";
@@ -78,7 +79,8 @@
       // do not take people back who already go somewhere else
       if (isLeaving()) return;
       // keep typing in the search box
-      goto(buildHref({ q: searchInput }), { reset: false });
+      const order = data.isChosen ? { sort: data.sort, dir: data.dir } : {};
+      goto(buildHref({ q: searchInput, ...order }), { reset: false });
     }, 300);
   }
 
@@ -93,6 +95,16 @@
         ];
       }),
     ),
+  );
+
+  let orders = $derived(
+    [
+      { label: "Most uploads", value: "n_owled" },
+      { label: "Newest first", value: "search_item_timestamp" },
+    ].map((order) => ({
+      ...order,
+      href: buildHref({ q: data.q, sort: order.value, dir: "desc" }),
+    })),
   );
 
   function formatDate(ts) {
@@ -125,6 +137,17 @@
     <span role="status">
       {data.totalItems} items
       {#if data.q}&mdash; filtered by "{data.q}"{/if}
+    </span>
+    <Choice
+      label="Order"
+      value={data.dir === "desc" ? data.sort : undefined}
+      options={orders}
+    />
+    <span class="legend">
+      Older than
+      <span class="age-2">2 weeks</span>,
+      <span class="age-4">4 weeks</span>,
+      <span class="age-6">6 weeks</span>
     </span>
   {/if}
 </div>
@@ -163,6 +186,11 @@
             <td class={align}>
               {#if field === "search_item"}
                 <a href="/items/{item.slug}">{item.search_item}</a>
+              {:else if field === "search_item_timestamp" && item.olderThan}
+                <span class="age-{item.olderThan}">{format(item[field])}</span>
+                <span class="visually-hidden">
+                  (older than {item.olderThan} weeks)
+                </span>
               {:else}
                 {format(item[field])}
               {/if}
@@ -193,6 +221,12 @@
   </p>
 {/if}
 
+<p>
+  The best way to help is to <a href="/upload">upload owl searches</a>, above
+  all for items with old prices. The
+  <a href="/recommendation">recommendations</a> rank them by value.
+</p>
+
 <style>
   .controls {
     display: flex;
@@ -200,6 +234,12 @@
     align-items: center;
     gap: 0.5rem 0.75rem;
     margin-bottom: 0.75rem;
+  }
+  /* at the end of the line on a computer */
+  @media (min-width: 992px) {
+    .legend {
+      margin-left: auto;
+    }
   }
   th a {
     color: inherit;

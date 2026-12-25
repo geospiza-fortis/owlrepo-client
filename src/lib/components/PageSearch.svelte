@@ -8,28 +8,12 @@
   import BarSearch from "./BarSearch.svelte";
   import { topBar } from "#lib/top-bar.svelte.js";
 
-  /** @type {{ label: string, phoneLabel?: string, id?: string, value?: string, oninput?: (event: any) => void }} */
-  let {
-    label,
-    phoneLabel = label,
-    id,
-    value = $bindable(""),
-    oninput,
-  } = $props();
-
-  let phone = $state(true);
-
-  $effect(() => {
-    const query = matchMedia("(max-width: 767.98px)");
-    const update = () => (phone = query.matches);
-    update();
-    query.addEventListener("change", update);
-    return () => query.removeEventListener("change", update);
-  });
+  /** @type {{ label: string, id?: string, value?: string, oninput?: (event: any) => void }} */
+  let { label, id, value = $bindable(""), oninput } = $props();
 </script>
 
 <div class="page-search" class:stays={topBar.stays}>
-  <BarSearch label={phone ? phoneLabel : label} {id} bind:value {oninput} />
+  <BarSearch {label} {id} bind:value {oninput} />
 </div>
 
 <style>

@@ -62,22 +62,16 @@ code {
   outline: 2px solid var(--owl-link);
   outline-offset: 2px;
 }
-.age-2,
-.age-4,
-.age-6 {
-  padding: 0 0.25rem;
-  color: var(--owl-age-text);
-}
 .age-2 {
-  background-color: var(--owl-age-2);
+  color: var(--owl-age-2);
 }
 .age-4 {
-  background-color: var(--owl-age-4);
+  color: var(--owl-age-4);
 }
 .age-6 {
-  background-color: var(--owl-age-6);
+  color: var(--owl-age-6);
 }
 .own-row {
   background-color: var(--owl-own-row);
-  color: var(--owl-age-text);
+  color: var(--owl-own-row-text);
 }
