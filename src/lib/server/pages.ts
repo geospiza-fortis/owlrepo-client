@@ -7,7 +7,7 @@ import {
   type CategorizedScroll,
 } from "#lib/guide.js";
 import { getListings, loadListings } from "./listings.js";
-import { orderBy } from "lodash-es";
+import { max, orderBy } from "lodash-es";
 import { isNamed, isNumber } from "#lib/missing.js";
 import type { IndexedItem, PriceSummary } from "#lib/prices.js";
 import { getQuery, isExport, type Export } from "./queries.js";
@@ -56,11 +56,11 @@ async function parse<T>(entry: Export): Promise<T> {
 /** The items with the highest values, like the SQL in questions.ts. */
 function getTop(
   index: IndexedItem[],
-  key: "search_results" | "search_item_timestamp",
-  name = /^/,
+  key: "search_results" | "search_item_timestamp" | "p50",
+  isIncluded: (row: IndexedItem) => boolean = () => true,
 ) {
   const top = orderBy(
-    index.filter((row) => isNumber(row.p50) && name.test(row.search_item)),
+    index.filter((row) => isNumber(row.p50) && isIncluded(row)),
     [(row) => row[key] ?? "", "search_item"],
     ["desc", "asc"],
   ).slice(0, 20);
@@ -73,6 +73,26 @@ function getTop(
       row.search_item_timestamp?.slice(0, 10) ?? null,
     ]),
   };
+}
+
+const isScroll = (row: IndexedItem) => /scroll/i.test(row.search_item);
+
+/** Scrolls last searched 28 to 365 days before the newest search of all items. */
+function getWorthUploading(index: IndexedItem[]) {
+  // the times are in UTC, and without one this is not a number
+  const getDay = (row: IndexedItem) =>
+    Date.parse(row.search_item_timestamp?.slice(0, 10)) / (24 * 3600_000);
+  const newest = max(index.map(getDay)) ?? NaN;
+  return getTop(index, "p50", (row) => {
+    const age = newest - getDay(row);
+    return (
+      isScroll(row) &&
+      age >= 28 &&
+      age <= 365 &&
+      (row.search_results ?? 0) > 8 &&
+      (row.p25 ?? 0) > 350_000
+    );
+  });
 }
 
 /** What a page shows. `source` decides until when it can be cached. */
@@ -150,8 +170,9 @@ const PAGES: Record<string, () => Promise<Entry>> = {
   ),
   // the answers to questions of Explore, by their ID in questions.ts
   "scroll-prices": fromIndex((index) =>
-    getTop(index, "search_item_timestamp", /scroll/i),
+    getTop(index, "search_item_timestamp", isScroll),
   ),
+  "worth-uploading": fromIndex(getWorthUploading),
   "most-results": fromIndex((index) => getTop(index, "search_results")),
   uploads: oncePerExport(
     async () => [(await loadListings()).source],

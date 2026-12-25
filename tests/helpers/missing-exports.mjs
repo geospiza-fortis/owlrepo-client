@@ -27,11 +27,34 @@ const withoutPrices = {
   std: null,
 };
 const withoutDate = { ...complete, search_item_timestamp: null };
+// at the limits of "Worth uploading", which counts from the newest search
+const old = { ...complete, search_item_timestamp: "2026-10-01T00:00:00" };
+const limits = [
+  { ...old, search_item: "Sword" },
+  { ...old, search_item: "Scroll with 8 results", search_results: 8 },
+  { ...old, search_item: "Scroll with 9 results", search_results: 9 },
+  { ...old, search_item: "Scroll with a low price", p25: 350000 },
+  ...[
+    ["27", "2026-11-05T00:00:00"],
+    ["28", "2026-11-04T23:59:59"],
+    ["365", "2025-12-02T00:00:00"],
+    ["366", "2025-12-01T23:59:59"],
+  ].map(([days, search_item_timestamp]) => ({
+    ...complete,
+    search_item: `Scroll after ${days} days`,
+    search_item_timestamp,
+  })),
+];
 const EXPORTS = {
   search_item_index: [
     complete,
     { ...withoutPrices, search_item: "Onyx Apple", n_owled: 4 },
-    { ...complete, search_item: null },
+    {
+      ...complete,
+      search_item: null,
+      search_item_timestamp: "2026-12-02T12:00:00",
+    },
+    ...limits,
     { ...complete, search_item: "Sunburst", p50: 9e6, n_owled: 1 },
     { ...withoutDate, search_item: "Scroll without a date", n_owled: 1 },
     { ...withoutDate, search_item: "Another scroll", n_owled: 1 },

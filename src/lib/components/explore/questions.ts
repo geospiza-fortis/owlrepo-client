@@ -56,11 +56,10 @@ LIMIT 20`,
     name: "Worth uploading",
     id: "worth-uploading",
     description:
-      "Valuable scrolls that nobody searched for four weeks to a year. A new search of these helps the most.",
+      "Valuable scrolls whose last uploaded search is four weeks to a year old. New uploads of these help the most.",
     sql: `-- Worth uploading
--- Scrolls without a search in the 28 days
--- before the newest one, but with one in
--- the year before it
+-- Scrolls last searched 28 to 365 days
+-- before the newest search of all items
 SELECT search_item AS item,
   p50 AS median,
   search_results AS results,
@@ -74,8 +73,10 @@ WHERE search_item ILIKE '%scroll%'
     BETWEEN newest - 365 AND newest - 28
   AND search_results > 8
   AND p25 > 350000
-ORDER BY p50 DESC, search_item
+  AND p50 IS NOT NULL
+ORDER BY p50 DESC, item
 LIMIT 20`,
+    isFast: true,
     chart: { type: "bar", x: "item", y: "median", color: null },
   },
   {

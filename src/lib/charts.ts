@@ -332,6 +332,8 @@ export function resultsChart(
     height: 60 + 22 * results.rows.length,
     layout: {
       margin: { l: 0, r: 10, t: 0, b: 40 },
+      // on a phone, the longest names need more space than Plotly leaves them
+      minreducedwidth: 40,
       xaxis: { title: { text: y } },
       yaxis: {
         autorange: "reversed",
