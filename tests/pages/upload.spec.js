@@ -522,3 +522,128 @@ test("the page of the desktop app has a title", async ({ page }) => {
   await page.goto("/screenshots");
   await expect(page).toHaveTitle("OwlRepo | Screenshots");
 });
+
+test.describe("Upload on a phone", () => {
+  test.use({
+    viewport: { width: 390, height: 844 },
+    isMobile: true,
+    hasTouch: true,
+  });
+
+  test("points to the computer, and still has the form", async ({ page }) => {
+    await answerUploads(page, { json: { task_id: "phone-task" } });
+    await page.goto("/upload", { waitUntil: "networkidle" });
+    const browse = page.getByRole("button", { name: "Browse..." });
+    await expect(page.getByText("upload them there")).toBeVisible();
+    await expect(browse).toBeHidden();
+    await expect(
+      page.getByRole("heading", { name: "Top Uploaders" }),
+    ).toBeVisible();
+    // the hidden form takes no files
+    const isUsed = () =>
+      page.evaluate(() => {
+        const event = new DragEvent("dragover", {
+          bubbles: true,
+          cancelable: true,
+        });
+        return !document.body.dispatchEvent(event);
+      });
+    expect(await isUsed()).toBe(false);
+
+    await page.getByRole("button", { name: /anyway/ }).tap();
+    expect(await isUsed()).toBe(true);
+    await expect(page.getByText("upload them there")).toBeHidden();
+    await expect(browse).toBeFocused();
+    const screenshot = await makeScreenshot(page);
+    const chooser = page.waitForEvent("filechooser");
+    await browse.tap();
+    await (await chooser).setFiles(file(NAMES[0], screenshot));
+    await page.locator("#upload-button").tap();
+    await expect(page.locator("#last-upload a")).toHaveAttribute(
+      "href",
+      "/listing/phone-task",
+    );
+  });
+
+  test("the desktop app has the form", async ({ page }) => {
+    await page.addInitScript(() => (window.__TAURI__ = {}));
+    await page.goto("/upload", { waitUntil: "networkidle" });
+    await expect(page.getByRole("button", { name: "Browse..." })).toBeVisible();
+    await page.locator("nav summary").tap();
+    const links = page.locator("nav[aria-label='Main pages'] li a");
+    await expect(links.nth(0)).toHaveText("Upload");
+    await expect(links.nth(1)).toHaveText("Screenshots");
+  });
+});
+
+test("a narrow window on a computer has the form", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/upload", { waitUntil: "networkidle" });
+  await expect(page.getByRole("button", { name: "Browse..." })).toBeVisible();
+  await expect(page.getByText("upload them there")).toBeHidden();
+});
+
+test("Delete in the search keeps the chosen screenshots", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/upload", { waitUntil: "networkidle" });
+  await page.setInputFiles(
+    "#fileInput",
+    file(NAMES[0], await makeScreenshot(page)),
+  );
+  const image = page.locator(`img[alt="${NAMES[0]}"]`);
+  await image.click();
+  await expect(image).toHaveClass(/selected/);
+  const field = page.getByRole("combobox", { name: "Go to an item" });
+  await field.fill("glove");
+  await field.press("Home");
+  await field.press("Delete");
+  await expect(field).toHaveValue("love");
+  await expect(image).toBeVisible();
+  await field.blur();
+  await page.keyboard.press("Delete");
+  await expect(image).toHaveCount(0);
+});
+
+test("Delete keeps the screenshots of a hidden form", async ({
+  browser,
+  baseURL,
+}) => {
+  const context = await browser.newContext({
+    baseURL,
+    viewport: { width: 844, height: 390 },
+    isMobile: true,
+    hasTouch: true,
+    serviceWorkers: "block",
+  });
+  const page = await context.newPage();
+  await page.goto("/upload", { waitUntil: "networkidle" });
+  await page.setInputFiles(
+    "#fileInput",
+    file(NAMES[0], await makeScreenshot(page)),
+  );
+  const image = page.locator(`img[alt="${NAMES[0]}"]`);
+  await image.click();
+  await expect(image).toHaveClass(/selected/);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(image).toBeHidden();
+  await page.keyboard.press("Delete");
+  await page.getByRole("button", { name: /anyway/ }).tap();
+  await expect(image).toBeVisible();
+  await context.close();
+});
+
+test("other pages do not react to files", async ({ page }) => {
+  const isUsed = () =>
+    page.evaluate(() => {
+      const event = new DragEvent("dragover", {
+        bubbles: true,
+        cancelable: true,
+      });
+      return !document.body.dispatchEvent(event);
+    });
+  await page.goto("/upload", { waitUntil: "networkidle" });
+  expect(await isUsed()).toBe(true);
+  await page.locator("nav.navbar").getByRole("link", { name: "About" }).click();
+  await expect(page).toHaveURL("/about");
+  expect(await isUsed()).toBe(false);
+});

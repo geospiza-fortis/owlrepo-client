@@ -19,6 +19,18 @@ main h3 {
     font-size: 1.875rem;
   }
 }
+/* the page also has the space next to the camera of a phone */
+body {
+  padding-right: env(safe-area-inset-right);
+  padding-left: env(safe-area-inset-left);
+}
+/* what gets the focus is not below the bars of a phone */
+@media (max-width: 767.98px) {
+  html {
+    scroll-padding: calc(var(--owl-top) + 64px) 0
+      calc(var(--owl-tabs) + env(safe-area-inset-bottom));
+  }
+}
 a {
   color: var(--owl-link);
   text-decoration: none;

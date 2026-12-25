@@ -20,15 +20,6 @@ test("prices fit on a phone", async ({ page }) => {
   expect(extra).toBeLessThanOrEqual(0);
 });
 
-test("the menu closes after choosing a page", async ({ page }) => {
-  await page.goto("/", { waitUntil: "networkidle" });
-  await page.getByRole("button", { name: "Toggle navigation" }).click();
-  const link = page.locator("nav a.nav-link", { hasText: "Items" });
-  await link.click();
-  await expect(page).toHaveURL("/items");
-  await expect(link).toBeHidden();
-});
-
 test("the buttons of Plotly do not cover the title on Summary", async ({
   page,
 }) => {

@@ -1,20 +1,36 @@
 <script>
   import { afterNavigate, goto } from "$app/navigation";
+  import { navigating } from "$app/state";
+  import { onDestroy } from "svelte";
   import { formatPrice } from "#lib/utils.js";
   import Seo from "#lib/components/Seo.svelte";
   import LoadError from "#lib/components/LoadError.svelte";
   import Pagination from "#lib/components/ui/Pagination.svelte";
-  import SearchField from "#lib/components/ui/SearchField.svelte";
+  import PageSearch from "#lib/components/PageSearch.svelte";
   import Table from "#lib/components/ui/Table.svelte";
 
   let { data } = $props();
 
   let searchInput = $state(data.q);
   let debounceTimer;
+  let isLate = false;
+  const isLeaving = () => navigating.to && navigating.type !== "goto";
   // links and the back button change the search too, but do not disturb typing
   afterNavigate(({ type }) => {
-    if (type !== "goto") searchInput = data.q;
+    if (type === "goto") {
+      // show the first results
+      scrollTo(0, 0);
+    } else if (type === "enter" ? searchInput !== data.q : isLate) {
+      // typed before the scripts or this page were there
+      handleSearch();
+    } else {
+      cancel();
+      searchInput = data.q;
+    }
+    isLate = false;
   });
+  const cancel = () => clearTimeout(debounceTimer);
+  onDestroy(cancel);
 
   // columns that do not fit on a phone
   const WIDE = "d-none d-md-table-cell";
@@ -57,11 +73,12 @@
   }
 
   function handleSearch() {
-    clearTimeout(debounceTimer);
-    debounceTimer = setTimeout(async () => {
-      // keep typing in the search box, but show the first results
-      await goto(buildHref({ q: searchInput }), { reset: false });
-      scrollTo(0, 0);
+    cancel();
+    debounceTimer = setTimeout(() => {
+      // do not take people back who already go somewhere else
+      if (isLeaving()) return;
+      // keep typing in the search box
+      goto(buildHref({ q: searchInput }), { reset: false });
     }, 300);
   }
 
@@ -96,10 +113,13 @@
 <h1>Items</h1>
 
 <div class="controls">
-  <SearchField
+  <PageSearch
     label="Search items"
     bind:value={searchInput}
-    oninput={handleSearch}
+    oninput={() => {
+      isLate = isLeaving();
+      handleSearch();
+    }}
   />
   {#if !data.failed}
     <span role="status">

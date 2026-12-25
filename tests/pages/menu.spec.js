@@ -1,7 +1,7 @@
 import { test, expect } from "@playwright/test";
 
-// the menu is behind a button below 768 pixels
-for (const width of [360, 390, 430, 767, 768, 992, 1280]) {
+// smaller screens have tabs, see phone-navigation.spec.js
+for (const width of [768, 992, 1280]) {
   test(`Charts and Explore are first in "Other" at ${width} pixels`, async ({
     page,
   }) => {
@@ -9,12 +9,7 @@ for (const width of [360, 390, 430, 767, 768, 992, 1280]) {
     await page.goto("/", { waitUntil: "networkidle" });
     const other = page.getByRole("button", { name: "Other", exact: true });
     const options = page.locator(".dropdown-menu.show .dropdown-item");
-    const open = async () => {
-      if (width < 768)
-        await page.getByRole("button", { name: "Toggle navigation" }).click();
-      await other.click();
-    };
-    await open();
+    await other.click();
     await expect(options.nth(0)).toHaveText("Charts");
     await expect(options.nth(1)).toHaveText("Explore");
     for (const option of await options.all()) {
@@ -27,8 +22,8 @@ for (const width of [360, 390, 430, 767, 768, 992, 1280]) {
     await options.nth(0).click();
     await expect(page).toHaveURL("/charts");
     await expect(options).toHaveCount(0);
-    await open();
     await expect(other).toHaveClass(/active/);
+    await other.click();
     await expect(options.nth(0)).toHaveAttribute("aria-current", "page");
   });
 }

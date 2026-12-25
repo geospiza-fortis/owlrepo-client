@@ -100,4 +100,43 @@ test.describe("Service worker lifecycle", () => {
       server.kill();
     }
   });
+
+  test("finds items on a phone without a connection", async ({ page }) => {
+    test.skip(isDevServer, "needs the build");
+    await page.setViewportSize({ width: 390, height: 844 });
+    const { server, url } = await startServer();
+    const search = async () => {
+      await page
+        .getByRole("combobox", { name: "Go to an item" })
+        .pressSequentially("glove");
+      const options = page.locator("#jump-items").getByRole("option");
+      await expect(options.first()).toContainText(/glove/i);
+      return options.allInnerTexts();
+    };
+    try {
+      await page.goto(`${url}/about`);
+      await page.evaluate(async () => {
+        await navigator.serviceWorker.ready;
+        if (navigator.serviceWorker.controller) return;
+        await new Promise((resolve) =>
+          navigator.serviceWorker.addEventListener("controllerchange", resolve),
+        );
+      });
+      // this one is saved
+      await page.reload();
+      const found = await search();
+      await expect
+        .poll(() =>
+          page.evaluate(
+            async () => !!(await caches.match("/api/v2/pages/summary")),
+          ),
+        )
+        .toBe(true);
+      server.kill();
+      await page.reload();
+      expect(await search()).toEqual(found);
+    } finally {
+      server.kill();
+    }
+  });
 });

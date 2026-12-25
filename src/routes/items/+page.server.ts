@@ -1,4 +1,4 @@
-import Fuse from "fuse.js";
+import { createSearch, sortLatest } from "#lib/item-search.js";
 import { isNamed } from "#lib/missing.js";
 import type { IndexedItem } from "#lib/prices.js";
 import { toSlug } from "#lib/slug.js";
@@ -24,14 +24,9 @@ async function fetchIndex(fetch: typeof globalThis.fetch): Promise<Item[]> {
   if (!resp.ok) throw new Error(`the index returned ${resp.status}`);
 
   const items = ((await resp.json()) as IndexedItem[]).filter(isNamed);
-  const augmented = items
-    .map((item) => ({
-      ...item,
-      slug: toSlug(item.search_item),
-    }))
-    .sort(
-      (a, b) => time(b.search_item_timestamp) - time(a.search_item_timestamp),
-    );
+  const augmented = sortLatest(
+    items.map((item) => ({ ...item, slug: toSlug(item.search_item) })),
+  );
 
   cacheExpires = resp.headers.get("expires");
   cache = augmented;
@@ -75,11 +70,7 @@ export const load: PageServerLoad = async ({ fetch, url }) => {
   let filtered = items;
 
   if (q) {
-    const fuse = new Fuse(items, {
-      keys: ["search_item"],
-      threshold: 0.3,
-    });
-    filtered = fuse.search(q).map((result) => result.item);
+    filtered = createSearch(items)(q);
   }
 
   // Apply sort (override Fuse relevance order when explicit sort requested)
@@ -115,6 +106,7 @@ export const load: PageServerLoad = async ({ fetch, url }) => {
   const lastModified = items.length > 0 ? items[0].search_item_timestamp : null;
 
   return {
+    ownSearch: true,
     items: paged,
     q,
     page: safePage,

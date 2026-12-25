@@ -1,11 +1,14 @@
 import { spawn } from "node:child_process";
 
-/** Start the built site with the uploads of upload-files.mjs. */
+/** Start the built site, for a state with the uploads of upload-files.mjs. */
 export async function startServer(state) {
   const server = spawn(
     process.execPath,
-    ["--import", "./tests/helpers/upload-files.mjs", "build"],
-    { env: { ...process.env, PORT: "0", STATE: state } },
+    [
+      ...(state ? ["--import", "./tests/helpers/upload-files.mjs"] : []),
+      "build",
+    ],
+    { env: { ...process.env, PORT: "0", STATE: state ?? "" } },
   );
   const url = await new Promise((resolve, reject) => {
     let output = "";
