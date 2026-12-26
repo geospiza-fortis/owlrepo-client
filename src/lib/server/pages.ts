@@ -168,6 +168,12 @@ const PAGES: Record<string, () => Promise<Entry>> = {
       return { source, data: { history: history.flat(), items } };
     },
   ),
+  // always the same item, as an example
+  about: fromIndex((index) => {
+    const example = index.find((row) => row.search_item === CORE_SCROLLS[0]);
+    if (!example) throw new Error("there is no example");
+    return pick([example], PRICES)[0];
+  }),
   // the answers to questions of Explore, by their ID in questions.ts
   "scroll-prices": fromIndex((index) =>
     getTop(index, "search_item_timestamp", isScroll),

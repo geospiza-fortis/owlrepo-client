@@ -332,7 +332,7 @@ test.describe("Reading", () => {
     // a page after a click counts from the start
     await tabs(page).locator("summary").click();
     await tabs(page).getByRole("link", { name: "About" }).click();
-    await expect(page.locator("h1")).toHaveText("About");
+    await expect(page.locator("h1")).toHaveText("About OwlRepo");
     await page.waitForTimeout(1200);
     expect(await depths()).toHaveLength(4);
     await scrollPage(page, 1e6);

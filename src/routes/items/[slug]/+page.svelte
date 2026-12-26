@@ -70,11 +70,7 @@
   </div>
 {/if}
 
-<PriceHistory
-  data={data.listings}
-  search_item_name={data.searchItemName}
-  showTitle={false}
-/>
+<PriceHistory data={data.listings} search_item_name={data.searchItemName} />
 
 <div class="mt-3">
   <Table>

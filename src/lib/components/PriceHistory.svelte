@@ -12,9 +12,9 @@
   /**
    * The prices of an item over time. "years" makes it a small chart without
    * settings, which ends at the newest search in the data, like the ones next to it.
-   * @type {{ data?: any[], search_item_name?: string, years?: number, showTitle?: boolean }}
+   * @type {{ data?: any[], search_item_name?: string, years?: number }}
    */
-  let { data = [], search_item_name, years, showTitle = true } = $props();
+  let { data = [], search_item_name, years } = $props();
 
   const PERIODS = [
     { value: 1, label: "1 year", click: "period_1" },
@@ -85,14 +85,8 @@
   </h2>
 {:else}
   <div class="d-flex flex-wrap align-items-center gap-2 mt-3 mb-2">
-    {#if showTitle}
-      <h3 class="col-sm-12 me-auto my-0">
-        {search_item_name || "Unknown item"}
-      </h3>
-    {:else}
-      <h2 class="col-sm-12 me-auto my-0">Price history</h2>
-    {/if}
-    <label class={showTitle ? "order-1" : "order-sm-1"}>
+    <h2 class="col-sm-12 me-auto my-0">Price history</h2>
+    <label class="order-sm-1">
       <input
         class="form-check-input"
         type="checkbox"
