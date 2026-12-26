@@ -1,5 +1,5 @@
 <script>
-  import { end, isActive, screenshots, start, target } from "#lib/menu.js";
+  import { end, isActive, screenshots, start } from "#lib/menu.js";
   import { browser } from "$app/env";
 
   const isTauri = browser && window.__TAURI__;
@@ -13,13 +13,12 @@
     class:upload={href === "/upload"}
     aria-current={isActive(href, segment) ? "page" : undefined}
     {href}
-    target={target(href)}
   >
-    {text}{#if target(href)}<span aria-hidden="true">&nbsp;↗</span>{/if}
+    {text}
   </a>
 {/snippet}
 
-<nav class="navbar" class:isTauri data-area="menu">
+<nav class="navbar" data-area="menu">
   <a class="navbar-brand" href="/">
     <img src="/favicon.png" alt="owl of minerva" />
     owlrepo
@@ -78,10 +77,6 @@
     nav {
       gap: 0;
       padding: 0 0.5rem;
-    }
-    /* one more link */
-    .isTauri .nav-link {
-      padding-inline: 0.375rem;
     }
   }
   /* a phone has PhoneBar and PhoneTabs instead */

@@ -1,6 +1,7 @@
 <script>
   import { onMount } from "svelte";
   import { downloadJSON } from "#lib/download.js";
+  import { forum } from "#lib/menu.js";
   import LoadError from "#lib/components/LoadError.svelte";
   import Preload from "#lib/components/Preload.svelte";
   import Seo from "#lib/components/Seo.svelte";
@@ -8,9 +9,6 @@
   import Table from "#lib/components/ui/Table.svelte";
 
   const PAGE_URL = "/api/v2/pages/about";
-  const FORUM =
-    "https://forum.legends.ml/index.php?threads/owlrepo-a-repository-of-transcribed-owl-searches.32316/";
-  const GITHUB = "https://github.com/geospiza-fortis/owlrepo-client";
   const COLUMNS = [
     ["Item", "The name of the item that was searched with the Owl of Minerva."],
     ["Updated", "The date of the latest owl search (YYYY-MM-DD)."],
@@ -150,7 +148,7 @@
       >five-number summary</a
     >
     and the average. This runs once an hour. See the
-    <a href={FORUM}>forum post</a> for technical details.
+    <a href={forum.href}>forum post</a> for technical details.
   </p>
 </details>
 <details>
@@ -169,14 +167,10 @@
   </p>
 </details>
 
-<h2>Links</h2>
-<ul class="d-flex flex-wrap column-gap-4 row-gap-2 list-unstyled">
-  <li><a href={FORUM}>Forum thread</a></li>
-  <li><a href="https://geospiza.me/">Contact geospiza</a></li>
-  <li><a href="{GITHUB}/releases">Desktop client for Windows</a></li>
-  <li><a href={GITHUB}>Source code on GitHub</a></li>
-  <li><a href="{GITHUB}/commits/main">Version history</a></li>
-</ul>
+<p class="mt-4">
+  Questions? Ask in the <a href={forum.href}>forum thread</a> or contact
+  <a href="https://geospiza.me/">geospiza</a>.
+</p>
 
 <style>
   p {

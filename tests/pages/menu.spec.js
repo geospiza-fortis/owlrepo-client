@@ -11,7 +11,6 @@ const PAGES = [
 // smaller screens have tabs, see phone-navigation.spec.js
 for (const isDesktopApp of [false, true]) {
   const names = PAGES.map(([name]) => name);
-  names.splice(-1, 0, /^MapleLegends/);
   if (isDesktopApp) names.unshift("Screenshots");
 
   test(`the menu${isDesktopApp ? " of the desktop app" : ""} fits in one line`, async ({

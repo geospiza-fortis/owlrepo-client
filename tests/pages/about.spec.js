@@ -21,14 +21,10 @@ test.describe("About page", () => {
     await expect(link).toBeVisible();
   });
 
-  test("ends with the links", async ({ page }) => {
+  test("ends with where to ask", async ({ page }) => {
     await page.goto("/about");
-    await expect(page.locator("main ul").last().locator("li")).toHaveText([
-      "Forum thread",
-      "Contact geospiza",
-      "Desktop client for Windows",
-      "Source code on GitHub",
-      "Version history",
-    ]);
+    await expect(page.locator("main > p").last()).toHaveText(
+      "Questions? Ask in the forum thread or contact geospiza.",
+    );
   });
 });

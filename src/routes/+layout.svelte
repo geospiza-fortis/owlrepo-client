@@ -4,6 +4,7 @@
   import { afterNavigate, beforeNavigate } from "$app/navigation";
   import { onMount } from "svelte";
   import { closePage, openPage, startAnalytics } from "#lib/analytics.js";
+  import { outside } from "#lib/menu.js";
   import Navbar from "#lib/components/Navbar.svelte";
   import PhoneBar from "#lib/components/PhoneBar.svelte";
   import PhoneTabs from "#lib/components/PhoneTabs.svelte";
@@ -50,46 +51,53 @@
 <Navbar {segment} />
 <PhoneBar ownSearch={!!page.data.ownSearch} />
 <main>{@render children?.()}</main>
-<footer data-area="footer">
-  <a href="/version">OwlRepo __VERSION__</a>
-  <a
-    href="https://github.com/geospiza-fortis/owlrepo-client/commit/__GIT_COMMIT__"
-    >__GIT_COMMIT__</a
-  >
+<footer class:wide={segment === "/"} data-area="footer">
+  {#each outside as { text, href, target }}
+    <a {href} {target}>{text}<span aria-hidden="true">&nbsp;↗</span></a>
+  {/each}
+  <a class="version" href="/version">OwlRepo __VERSION__</a>
 </footer>
 <PhoneTabs path={segment} />
 
 <style>
-  /*
-    https://jrl.ninja/etc/1/
-    https://jgthms.com/web-design-in-4-minutes/#centering
-  */
-  main {
-    margin-top: 1rem;
-    margin: 0 auto;
-    max-width: 992px;
-    box-sizing: border-box;
+  /* the same edges for the page and the footer, with 992 pixels between them */
+  main,
+  footer {
+    padding-inline: max(0.5rem, 50% - 496px);
     font-family: var(--owl-font);
   }
-
-  @media (max-width: 1008px) {
-    main {
-      padding: 0 0.5rem;
-    }
-  }
   footer {
-    margin: 2rem 0;
+    display: flex;
+    flex-wrap: wrap;
+    column-gap: 1.5rem;
+    margin: 2rem 0 1rem;
+    padding-top: 0.5rem;
+    border-top: 1px solid var(--owl-table-hover);
     font-size: 0.875rem;
-    text-align: center;
   }
   footer a {
-    margin: 0 0.25rem;
     color: var(--owl-quiet-text);
+    line-height: var(--owl-control);
   }
-  /* the tabs must not cover the end of the page */
+  .version {
+    margin-left: auto;
+  }
+  /* the cards of Home use the whole screen */
+  @media (min-width: 901px) {
+    .wide {
+      padding-inline: 2rem;
+    }
+  }
   @media (max-width: 767.98px) {
+    /* the tabs must not cover the end of the page */
     footer {
       margin-bottom: calc(var(--owl-tabs) + env(safe-area-inset-bottom) + 1rem);
+    }
+    footer a {
+      line-height: 44px;
+    }
+    .version {
+      width: 100%;
     }
   }
 </style>

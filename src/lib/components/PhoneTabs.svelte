@@ -1,7 +1,7 @@
 <script>
   import Icon from "#lib/components/ui/Icon.svelte";
   import { isTextField } from "#lib/fields.js";
-  import { isActive, more, screenshots, tabs, target } from "#lib/menu.js";
+  import { isActive, more, screenshots, tabs } from "#lib/menu.js";
   import { browser } from "$app/env";
   import { afterNavigate } from "$app/navigation";
 
@@ -94,7 +94,6 @@
             class:active={isActive(href, path)}
             aria-current={isActive(href, path) ? "page" : undefined}
             {href}
-            target={target(href)}
           >
             {text}
           </a>

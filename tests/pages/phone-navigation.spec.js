@@ -67,6 +67,8 @@ for (const width of [360, 390, 767]) {
       // nothing is covered at the end
       await scrollPage(page, 1e6);
       const footer = await page.locator("footer").boundingBox();
+      for (const link of await page.locator("footer a").all())
+        expect((await link.boundingBox()).height).toBeGreaterThanOrEqual(44);
       expect(footer.y + footer.height).toBeLessThanOrEqual(
         await top(tabs(page)),
       );
@@ -123,12 +125,7 @@ test('"More" has all other pages, and works with the keyboard', async ({
   await expect(links.first()).toBeHidden();
   await more.focus();
   await page.keyboard.press("Enter");
-  await expect(links).toHaveText([
-    "Upload",
-    "Your uploads",
-    "About",
-    "MapleLegends",
-  ]);
+  await expect(links).toHaveText(["Upload", "Your uploads", "About"]);
   for (const link of await links.all()) {
     const { y, height } = await link.boundingBox();
     expect(y).toBeGreaterThanOrEqual(0);
@@ -761,7 +758,7 @@ test.describe("without scripts", () => {
   test("all pages can be reached", async ({ page }) => {
     await page.goto("/about");
     const links = tabs(page).locator("a");
-    await expect(links).toHaveCount(7);
+    await expect(links).toHaveCount(6);
     await tabs(page).locator("summary").click();
     await tabs(page).getByRole("link", { name: "Your uploads" }).click();
     await expect(page).toHaveURL("/personal");
