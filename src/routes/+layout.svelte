@@ -50,15 +50,12 @@
 <Navbar {segment} />
 <PhoneBar ownSearch={!!page.data.ownSearch} />
 <main>{@render children?.()}</main>
-<hr />
 <footer data-area="footer">
-  <a href="/version">OwlRepo __VERSION__</a> (
+  <a href="/version">OwlRepo __VERSION__</a>
   <a
     href="https://github.com/geospiza-fortis/owlrepo-client/commit/__GIT_COMMIT__"
+    >__GIT_COMMIT__</a
   >
-    __GIT_COMMIT__
-  </a>
-  )
 </footer>
 <PhoneTabs path={segment} />
 
@@ -72,9 +69,7 @@
     margin: 0 auto;
     max-width: 992px;
     box-sizing: border-box;
-    font-family:
-      -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen-Sans,
-      Ubuntu, Cantarell, "Helvetica Neue", sans-serif;
+    font-family: var(--owl-font);
   }
 
   @media (max-width: 1008px) {
@@ -82,16 +77,14 @@
       padding: 0 0.5rem;
     }
   }
-  hr {
-    max-width: 30em;
-    margin-left: auto;
-    margin-right: auto;
-    border-top: 1px solid var(--owl-quiet-text);
-  }
-
   footer {
+    margin: 2rem 0;
+    font-size: 0.875rem;
     text-align: center;
-    margin-bottom: 2rem;
+  }
+  footer a {
+    margin: 0 0.25rem;
+    color: var(--owl-quiet-text);
   }
   /* the tabs must not cover the end of the page */
   @media (max-width: 767.98px) {

@@ -10,9 +10,11 @@ test.describe("Your uploads", () => {
 
   test("signs and verifies a message, below a fold", async ({ page }) => {
     await page.goto("/personal", { waitUntil: "networkidle" });
+    await expect(page.getByText("public key thumbprint")).toHaveCount(0);
     const message = page.getByLabel("Message", { exact: true });
     await expect(message).toHaveCount(0);
-    await page.getByRole("button", { name: "Sign and verify" }).click();
+    await page.getByRole("button", { name: "Advanced" }).click();
+    await expect(page.getByText("public key thumbprint")).toBeVisible();
     await message.fill("a test");
     const signed = page.getByLabel("Signed Message");
     await expect(signed.first()).toHaveValue(/signatures/);

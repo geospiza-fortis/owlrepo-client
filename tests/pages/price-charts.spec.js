@@ -108,11 +108,25 @@ test.describe("The price history", () => {
     await expect.poll(() => dates(chart)).not.toEqual(before);
   });
 
+  test("loads the chart after one failure", async ({ page }) => {
+    await page.route("**/cdn.plot.ly/**", (route) => route.abort(), {
+      times: 1,
+    });
+    await drawn(await openHistory(page));
+    await expect(page.getByText("could not be loaded")).toHaveCount(0);
+  });
+
   test("tells if the chart could not be loaded", async ({ page }) => {
-    await page.route("**/cdn.plot.ly/**", (route) => route.abort());
+    let requests = 0;
+    await page.route("**/cdn.plot.ly/**", (route) => {
+      requests++;
+      return route.abort();
+    });
     const chart = await openHistory(page);
     const message = page.getByText("The chart could not be loaded.");
     await expect(message).toBeVisible();
+    await page.waitForTimeout(2000);
+    expect(requests).toBe(2);
     // it tries again
     await page.unroute("**/cdn.plot.ly/**");
     await choose(page, "Box");

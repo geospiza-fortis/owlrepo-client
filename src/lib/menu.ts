@@ -5,16 +5,15 @@ export interface Link {
 
 const items = { text: "Items", href: "/items" };
 const explore = { text: "Explore", href: "/explore" };
-const others: Link[] = [
-  { text: "Upload", href: "/upload" },
-  { text: "Your uploads", href: "/personal" },
-  { text: "About", href: "/about" },
-  { text: "MapleLegends", href: "https://legends.ml/" },
-];
+const upload = { text: "Upload", href: "/upload" };
+const uploads = { text: "Your uploads", href: "/personal" };
+const about = { text: "About", href: "/about" };
+const game = { text: "MapleLegends", href: "https://legends.ml/" };
 export const screenshots = { text: "Screenshots", href: "/screenshots" };
 
-/** The menu bar of a computer. */
-export const bar: Link[] = [items, explore, ...others];
+/** The menu bar of a computer, on the left and on the right. */
+export const start: Link[] = [items, explore, uploads];
+export const end: Link[] = [about, game, upload];
 
 /** The tabs of a phone, and everything else behind "More". */
 export const tabs: (Link & { icon: "home" | "search" | "chart" })[] = [
@@ -22,7 +21,7 @@ export const tabs: (Link & { icon: "home" | "search" | "chart" })[] = [
   { ...items, icon: "search" },
   { ...explore, icon: "chart" },
 ];
-export const more = others;
+export const more: Link[] = [upload, uploads, about, game];
 
 /** If a link belongs to the open page. The page of an item belongs to Items. */
 export const isActive = (href: string, path: string): boolean =>

@@ -140,7 +140,6 @@
   .title h1 {
     min-width: 0;
     margin: 0 0 0.25rem;
-    font-size: 1.5rem;
   }
 
   .latest p {
