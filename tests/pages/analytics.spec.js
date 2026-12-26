@@ -120,7 +120,7 @@ test.describe("Clicks", () => {
     await tabs(page).getByRole("link", { name: "Items" }).click();
     await expect(page).toHaveURL("/items");
     await tabs(page).locator("summary").click();
-    await tabs(page).getByRole("link", { name: "Upload" }).click();
+    await tabs(page).getByRole("link", { name: "Upload", exact: true }).click();
     await expect(page).toHaveURL("/upload");
     await page.getByRole("banner").getByRole("link").first().click();
     await expect(page).toHaveURL("/");
@@ -132,7 +132,7 @@ test.describe("Clicks", () => {
     ]);
   });
 
-  test("on the menu bar and Other", async ({ page }) => {
+  test("on the menu bar", async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
     await ready(page, "/items");
     await page.evaluate(() =>
@@ -140,13 +140,11 @@ test.describe("Clicks", () => {
     );
     const menu = page.locator(".navbar");
     await menu.getByRole("link", { name: "MapleLegends" }).click();
-    await menu.getByRole("button", { name: "Other" }).click();
     await menu.getByRole("link", { name: "Explore" }).click();
     await expect(page).toHaveURL("/explore");
     expect(await events(page, "ui_click")).toEqual([
       { page_route: "/items", area: "menu", target: "legends.ml" },
-      { page_route: "/items", area: "menu", target: "other" },
-      { page_route: "/items", area: "other", target: "explore" },
+      { page_route: "/items", area: "menu", target: "explore" },
     ]);
   });
 

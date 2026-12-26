@@ -1,7 +1,6 @@
 <script>
   import CopyButton from "#lib/components/ui/CopyButton.svelte";
   import { signMessage, verifyMessage } from "#lib/token.js";
-  import Seo from "#lib/components/Seo.svelte";
 
   let plaintext = $state();
   let ciphertext = $state();
@@ -13,16 +12,7 @@
   );
 </script>
 
-<Seo
-  title="Sign and Verify"
-  description="Sign and verify messages using your OwlRepo cryptographic key."
-  noindex={true}
-  includeOg={false}
-/>
-
-<h1>Sign and Verify</h1>
-
-<h2>Sign</h2>
+<h3>Sign</h3>
 
 <p>Sign messages using your private key.</p>
 
@@ -53,7 +43,7 @@
   {/if}
 </form>
 
-<h2>Verify</h2>
+<h3>Verify</h3>
 
 <p>Verify and display the contents of a message.</p>
 

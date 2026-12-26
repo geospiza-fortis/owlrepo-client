@@ -13,6 +13,7 @@ test.describe("Page data", () => {
     "summary",
     "charts",
     "scroll-prices",
+    "worth-uploading",
     "uploads",
     "most-results",
   ]) {

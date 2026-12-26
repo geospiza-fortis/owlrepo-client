@@ -4,37 +4,25 @@ export interface Link {
 }
 
 const items = { text: "Items", href: "/items" };
-const upload = { text: "Upload", href: "/upload" };
-const about = { text: "About", href: "/about" };
-export const screenshots = { text: "Screenshots", href: "/screenshots" };
-export const mapleLegends = {
-  text: "MapleLegends",
-  href: "https://legends.ml/",
-};
-
-/** The menu bar of a computer, and the menu "Other" in it. */
-export const bar: Link[] = [items, upload, about];
-export const other: Link[] = [
-  { text: "Explore", href: "/explore" },
-  { text: "Recommendations", href: "/recommendation" },
-  { text: "Personal", href: "/personal" },
-  { text: "Sign and Verify", href: "/sign" },
-  {
-    text: "Forum",
-    href: "https://forum.legends.ml/index.php?threads/owlrepo-a-repository-of-transcribed-owl-searches.32316/",
-  },
-  {
-    text: "Desktop Client (Github)",
-    href: "https://github.com/geospiza-fortis/owlrepo-client/releases",
-  },
+const explore = { text: "Explore", href: "/explore" };
+const others: Link[] = [
+  { text: "Upload", href: "/upload" },
+  { text: "Your uploads", href: "/personal" },
+  { text: "About", href: "/about" },
+  { text: "MapleLegends", href: "https://legends.ml/" },
 ];
+export const screenshots = { text: "Screenshots", href: "/screenshots" };
+
+/** The menu bar of a computer. */
+export const bar: Link[] = [items, explore, ...others];
 
 /** The tabs of a phone, and everything else behind "More". */
-export const tabs: (Link & { icon: "home" | "search" })[] = [
+export const tabs: (Link & { icon: "home" | "search" | "chart" })[] = [
   { text: "Home", href: "/", icon: "home" },
   { ...items, icon: "search" },
+  { ...explore, icon: "chart" },
 ];
-export const more: Link[] = [upload, ...other, about, mapleLegends];
+export const more = others;
 
 /** If a link belongs to the open page. The page of an item belongs to Items. */
 export const isActive = (href: string, path: string): boolean =>

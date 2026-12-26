@@ -90,6 +90,22 @@ test.describe("Questions", () => {
       await expect(alert).toHaveCount(0);
     });
 
+  test("say which scrolls are worth uploading, instead of the old page", async ({
+    page,
+    request,
+  }) => {
+    const answer = await request.get("/recommendation", { maxRedirects: 0 });
+    expect(answer.status()).toBe(302);
+    await page.goto("/recommendation");
+    await expect(page).toHaveURL("/explore?show=worth-uploading");
+    await expect(question(page, "Worth uploading")).toHaveAttribute(
+      "aria-current",
+      "true",
+    );
+    await expect(rows(page)).toHaveCount(20);
+    await expect(rows(page).first()).toContainText(/scroll/i);
+  });
+
   test("replace the page with charts", async ({ page, request }) => {
     const answer = await request.get("/charts", { maxRedirects: 0 });
     expect(answer.status()).toBe(302);
@@ -179,6 +195,7 @@ test.describe("Explore page", () => {
 
   const names = [
     "Latest scroll prices",
+    "Worth uploading",
     "Price history of one item",
     "Biggest price differences",
     "Uploads per month",

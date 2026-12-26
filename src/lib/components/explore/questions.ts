@@ -53,6 +53,33 @@ LIMIT 20`,
     chart: { type: "bar", x: "item", y: "median", color: null },
   },
   {
+    name: "Worth uploading",
+    id: "worth-uploading",
+    description:
+      "Valuable scrolls whose last uploaded search is four weeks to a year old. New uploads of these help the most.",
+    sql: `-- Worth uploading
+-- Scrolls last searched 28 to 365 days
+-- before the newest search of all items
+SELECT search_item AS item,
+  p50 AS median,
+  search_results AS results,
+  search_item_timestamp::DATE AS updated
+FROM items, (
+  SELECT MAX(search_item_timestamp::DATE)
+    AS newest
+  FROM items)
+WHERE search_item ILIKE '%scroll%'
+  AND search_item_timestamp::DATE
+    BETWEEN newest - 365 AND newest - 28
+  AND search_results > 8
+  AND p25 > 350000
+  AND p50 IS NOT NULL
+ORDER BY p50 DESC, item
+LIMIT 20`,
+    isFast: true,
+    chart: { type: "bar", x: "item", y: "median", color: null },
+  },
+  {
     name: "Price history of one item",
     sql: `-- Price history of one item
 -- All uploaded observations over time

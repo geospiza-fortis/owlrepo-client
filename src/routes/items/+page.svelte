@@ -233,8 +233,8 @@
 
 <p>
   The best way to help is to <a href="/upload">upload owl searches</a>, above
-  all for items with old prices. The
-  <a href="/recommendation">recommendations</a> rank them by value.
+  all for items with old prices. Explore shows which scrolls are
+  <a href="/explore?show=worth-uploading">worth uploading</a>.
 </p>
 
 <style>

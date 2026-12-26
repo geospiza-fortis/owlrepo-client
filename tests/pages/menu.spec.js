@@ -1,40 +1,46 @@
 import { test, expect } from "@playwright/test";
 
-// smaller screens have tabs, see phone-navigation.spec.js
-for (const width of [768, 992, 1280]) {
-  test(`Explore is first in "Other" at ${width} pixels`, async ({ page }) => {
-    await page.setViewportSize({ width, height: 844 });
-    await page.goto("/", { waitUntil: "networkidle" });
-    const other = page.getByRole("button", { name: "Other", exact: true });
-    const options = page.locator(".dropdown-menu.show .dropdown-item");
-    await other.click();
-    await expect(options.nth(0)).toHaveText("Explore");
-    for (const option of await options.all()) {
-      const { x, width: size } = await option.boundingBox();
-      expect(x).toBeGreaterThanOrEqual(0);
-      expect(x + size).toBeLessThanOrEqual(width);
-    }
-    await expect(other).not.toHaveClass(/active/);
+const PAGES = [
+  ["Items", "/items"],
+  ["Explore", "/explore"],
+  ["Upload", "/upload"],
+  ["Your uploads", "/personal"],
+  ["About", "/about"],
+];
 
-    await options.nth(0).click();
-    await expect(page).toHaveURL("/explore");
-    await expect(options).toHaveCount(0);
-    await expect(other).toHaveClass(/active/);
-    await other.click();
-    await expect(options.nth(0)).toHaveAttribute("aria-current", "page");
+// smaller screens have tabs, see phone-navigation.spec.js
+for (const isDesktopApp of [false, true]) {
+  const names = PAGES.map(([name]) => name).concat("MapleLegends");
+  if (isDesktopApp) names.unshift("Screenshots");
+
+  test(`the menu${isDesktopApp ? " of the desktop app" : ""} fits in one line`, async ({
+    page,
+  }) => {
+    if (isDesktopApp)
+      await page.addInitScript(() => (window.__TAURI__ = { tauri: {} }));
+    for (const width of [768, 992, 1200, 1280]) {
+      await page.setViewportSize({ width, height: 844 });
+      // the bold name of the open page is wide
+      await page.goto("/personal", { waitUntil: "networkidle" });
+      const links = page.locator("nav.navbar .nav-link");
+      await expect(links).toHaveText(names);
+      const boxes = await Promise.all(
+        (await links.all()).map((link) => link.boundingBox()),
+      );
+      expect(new Set(boxes.map(({ y }) => Math.round(y))).size).toBe(1);
+      expect(boxes[0].x).toBeGreaterThanOrEqual(0);
+      const last = boxes.at(-1);
+      expect(last.x + last.width).toBeLessThanOrEqual(width);
+    }
   });
 }
 
-test('"Other" works with the keyboard', async ({ page }) => {
+test("the menu opens all pages, and marks the open one", async ({ page }) => {
   await page.goto("/", { waitUntil: "networkidle" });
-  await page.getByRole("link", { name: "About", exact: true }).first().focus();
-  await page.keyboard.press("Tab");
-  await expect(page.getByRole("button", { name: "Other" })).toBeFocused();
-  await page.keyboard.press("Enter");
-  await page.keyboard.press("Tab");
-  await expect(
-    page.locator(".dropdown-item", { hasText: "Explore" }),
-  ).toBeFocused();
-  await page.keyboard.press("Enter");
-  await expect(page).toHaveURL("/explore");
+  const menu = page.locator("nav.navbar");
+  for (const [name, path] of PAGES) {
+    await menu.getByRole("link", { name, exact: true }).click();
+    await expect(page).toHaveURL(path);
+    await expect(menu.locator("[aria-current=page]")).toHaveText(name);
+  }
 });

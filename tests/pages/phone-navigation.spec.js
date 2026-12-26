@@ -38,12 +38,13 @@ for (const width of [360, 390, 767]) {
       ["/", "Home", "Search items"],
       ["/items", "Items", "Search items"],
       ["/items?q=scroll", "Items", "Search items"],
+      ["/explore", "Explore", "Go to an item"],
       ["/about", "More", "Go to an item"],
       ["/upload", "More", "Go to an item"],
     ]) {
       await page.goto(path, { waitUntil: "networkidle" });
       const all = tabs(page).locator(".tab");
-      await expect(all).toHaveText(["Home", "Items", "More"]);
+      await expect(all).toHaveText(["Home", "Items", "Explore", "More"]);
       for (const box of await all.all()) {
         const size = await box.boundingBox();
         expect(Math.min(size.width, size.height)).toBeGreaterThanOrEqual(44);
@@ -124,12 +125,7 @@ test('"More" has all other pages, and works with the keyboard', async ({
   await page.keyboard.press("Enter");
   await expect(links).toHaveText([
     "Upload",
-    "Explore",
-    "Recommendations",
-    "Personal",
-    "Sign and Verify",
-    "Forum",
-    "Desktop Client (Github)",
+    "Your uploads",
     "About",
     "MapleLegends",
   ]);
@@ -612,7 +608,7 @@ test("the tabs hide while the keyboard is open", async ({ page }) => {
   await simulateKeyboard(page);
   const setKeyboard = (height) =>
     page.evaluate((height) => window.setKeyboard(height), height);
-  await page.goto("/sign", { waitUntil: "networkidle" });
+  await page.goto("/personal#sign", { waitUntil: "networkidle" });
   const fields = page.locator("textarea:visible");
   await fields.nth(0).focus();
   await expect(tabs(page)).toBeVisible();
@@ -635,7 +631,7 @@ test("the tabs follow the keyboard when the phone turns", async ({ page }) => {
   await simulateKeyboard(page);
   const setKeyboard = (height, isTold) =>
     page.evaluate((args) => window.setKeyboard(...args), [height, isTold]);
-  await page.goto("/sign", { waitUntil: "networkidle" });
+  await page.goto("/personal#sign", { waitUntil: "networkidle" });
   await page.locator("textarea:visible").first().focus();
   await setKeyboard(340);
   await expect(tabs(page)).toBeHidden();
@@ -670,7 +666,7 @@ test("a keyboard from before the scripts hides the tabs", async ({ page }) => {
 
 test("a turned phone never loses the tabs", async ({ page }) => {
   // some browsers make the whole page smaller for the keyboard
-  await page.goto("/sign", { waitUntil: "networkidle" });
+  await page.goto("/personal#sign", { waitUntil: "networkidle" });
   await page.locator("textarea:visible").first().focus();
   await page.setViewportSize({ width: 390, height: 500 });
   await page.waitForTimeout(200);
@@ -751,7 +747,7 @@ for (const path of ["/", "/items", "/about"]) {
       ),
     );
     const before = await getBoxes();
-    expect(before).toHaveLength(6);
+    expect(before).toHaveLength(7);
     release();
     await page.waitForLoadState("networkidle");
     await page.waitForTimeout(500);
@@ -765,10 +761,10 @@ test.describe("without scripts", () => {
   test("all pages can be reached", async ({ page }) => {
     await page.goto("/about");
     const links = tabs(page).locator("a");
-    await expect(links).toHaveCount(11);
+    await expect(links).toHaveCount(7);
     await tabs(page).locator("summary").click();
-    await tabs(page).getByRole("link", { name: "Recommendations" }).click();
-    await expect(page).toHaveURL("/recommendation");
+    await tabs(page).getByRole("link", { name: "Your uploads" }).click();
+    await expect(page).toHaveURL("/personal");
     await jump(page).fill("glove");
     await jump(page).press("Enter");
     await expect(page).toHaveURL("/items?q=glove");

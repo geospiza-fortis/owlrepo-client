@@ -50,7 +50,7 @@ test("a button tells if copying failed", async ({ page }) => {
   await page.addInitScript(() => {
     navigator.clipboard.writeText = () => Promise.reject(new Error("denied"));
   });
-  await page.goto("/sign", { waitUntil: "networkidle" });
+  await page.goto("/personal#sign", { waitUntil: "networkidle" });
   await page.locator("textarea").first().fill("hello");
   await page.getByRole("button", { name: /copy/i }).first().click();
   await expect(

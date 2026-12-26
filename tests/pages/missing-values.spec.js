@@ -170,7 +170,7 @@ test.describe("Pages made from exports with missing values", () => {
 
   test("Items", async ({ page }) => {
     await open(page, "/items");
-    await expect(page.locator("tbody tr")).toHaveCount(6);
+    await expect(page.locator("tbody tr")).toHaveCount(14);
     const apple = page.locator("tbody tr", { hasText: "Onyx Apple" });
     await expect(apple.locator("td").nth(6)).toHaveText("");
     // without a price, an item is last in both directions
@@ -238,12 +238,11 @@ test.describe("Pages made from exports with missing values", () => {
     expect(await page.locator("body").innerText()).not.toMatch(WRONG);
   });
 
-  test("Core scrolls, Recommendation and the sitemap", async ({ page }) => {
+  test("Core scrolls and the sitemap", async ({ page }) => {
     await open(page, "/explore");
-    await open(page, "/recommendation");
     const sitemap = await (await page.request.get(`${url}/sitemap.xml`)).text();
     expect(sitemap).toContain("/items/onyx_apple");
-    expect(sitemap.match(/\/items\//g)).toHaveLength(6);
+    expect(sitemap.match(/\/items\//g)).toHaveLength(14);
   });
 
   test("Explore", async ({ page }) => {
@@ -253,6 +252,15 @@ test.describe("Pages made from exports with missing values", () => {
     const row = page.locator("table.table tbody tr", { hasText: "Onyx Apple" });
     await expect(row).toBeVisible({ timeout: 40_000 });
     await expect(row.locator("td").nth(1)).toHaveText("");
+  });
+
+  test("Worth uploading keeps to its limits", async ({ request }) => {
+    const answer = await request.get(`${url}/api/v2/pages/worth-uploading`);
+    expect((await answer.json()).rows.map(([name]) => name)).toEqual([
+      "Scroll after 28 days",
+      "Scroll after 365 days",
+      "Scroll with 9 results",
+    ]);
   });
 
   test("the server answers the questions of Explore like their SQL", async ({

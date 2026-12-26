@@ -26,10 +26,4 @@ function formatTime(value: string | Missing): string {
     .slice(0, 16);
 }
 
-// when the response was last updated, in the time zone of the visitor
-function lastModified(response: Response): string | null {
-  const value = response.headers.get("last-modified");
-  return value ? new Date(value).toLocaleString() : null;
-}
-
-export { formatPercent, formatPrice, formatTime, lastModified };
+export { formatPercent, formatPrice, formatTime };
