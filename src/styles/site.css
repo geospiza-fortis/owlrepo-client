@@ -1,23 +1,16 @@
 /* What every page looks like without doing anything for it */
 main h1 {
-  margin-top: var(--owl-space);
-  font-size: 2.25rem;
+  margin-top: var(--owl-page-top);
+  font-size: 1.5rem;
   overflow-wrap: anywhere;
 }
 main h2 {
   margin-top: 1.5rem;
-  font-size: 1.5rem;
+  font-size: 1.25rem;
 }
 main h3 {
   margin-top: 1rem;
-  font-size: 1.25rem;
-}
-/* the prices should start early on a small screen */
-@media (max-width: 575.98px) {
-  main h1 {
-    margin-top: 0.5rem;
-    font-size: 1.875rem;
-  }
+  font-size: 1.125rem;
 }
 .page-top {
   padding-top: var(--owl-page-top);

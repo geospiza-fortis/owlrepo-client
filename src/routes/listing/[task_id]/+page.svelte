@@ -20,7 +20,6 @@
   let initialFilterItem = $state(null);
 
   let table = $state(null);
-  let cutoff = 3;
 
   function flatten(data) {
     return data.payload.flatMap((row) => {
@@ -79,11 +78,11 @@
 <h2>Summary</h2>
 
 <p>
-  The charts and the clean numbers leave out outliers. Outliers are the extreme
-  points that fall outside {cutoff}
-  <a href="https://en.wikipedia.org/wiki/Median_absolute_deviation">
-    median absolute deviations (MAD).
-  </a>
+  The charts and the clean numbers leave out outliers. These are prices that are
+  far from the median compared to the others, measured by the
+  <a href="https://en.wikipedia.org/wiki/Median_absolute_deviation"
+    >median absolute deviation</a
+  > (MAD).
 </p>
 
 {#if flattened}

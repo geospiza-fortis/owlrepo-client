@@ -132,18 +132,21 @@ test.describe("Clicks", () => {
     ]);
   });
 
-  test("on the menu bar", async ({ page }) => {
+  test("on the menu bar and the footer", async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
     await ready(page, "/items");
     await page.evaluate(() =>
       addEventListener("click", (event) => event.preventDefault()),
     );
     const menu = page.locator(".navbar");
-    await menu.getByRole("link", { name: "MapleLegends" }).click();
+    await page
+      .locator("footer")
+      .getByRole("link", { name: "MapleLegends" })
+      .click();
     await menu.getByRole("link", { name: "Explore" }).click();
     await expect(page).toHaveURL("/explore");
     expect(await events(page, "ui_click")).toEqual([
-      { page_route: "/items", area: "menu", target: "legends.ml" },
+      { page_route: "/items", area: "footer", target: "legends.ml" },
       { page_route: "/items", area: "menu", target: "explore" },
     ]);
   });
@@ -332,7 +335,7 @@ test.describe("Reading", () => {
     // a page after a click counts from the start
     await tabs(page).locator("summary").click();
     await tabs(page).getByRole("link", { name: "About" }).click();
-    await expect(page.locator("h1")).toHaveText("About");
+    await expect(page.locator("h1")).toHaveText("About OwlRepo");
     await page.waitForTimeout(1200);
     expect(await depths()).toHaveLength(4);
     await scrollPage(page, 1e6);

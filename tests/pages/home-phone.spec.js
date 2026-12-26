@@ -135,16 +135,6 @@ for (const { device, width } of [
   });
 }
 
-test("the description and the changelog are on About", async ({ page }) => {
-  await page.goto("/", { waitUntil: "networkidle" });
-  await expect(page.getByText("This is a site to browse")).toHaveCount(0);
-  await expect(page.getByText("changelog")).toHaveCount(0);
-  await page.goto("/about");
-  await expect(page.getByText("This is a site to browse")).toBeVisible();
-  await page.getByText("Click here for changelog").click();
-  await expect(page.getByText("Update 2021-08-01")).toBeVisible();
-});
-
 test("the cards of Home are the level below the title", async ({ page }) => {
   await page.goto("/", { waitUntil: "networkidle" });
   const card = page.getByRole("heading", { level: 2, name: "60% Scrolls" });

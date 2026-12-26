@@ -1,21 +1,29 @@
 // Large libraries that only some pages need, so load them on first use
 const scripts = new Map<string, Promise<unknown>>();
 
+function addScript(src: string): Promise<unknown> {
+  return new Promise((resolve, reject) => {
+    const script = document.createElement("script");
+    script.src = src;
+    script.onload = resolve;
+    script.onerror = () => {
+      script.remove();
+      reject(new Error(`could not load ${src}`));
+    };
+    document.head.append(script);
+  });
+}
+
 export function loadScript(src: string): Promise<unknown> {
   let loaded = scripts.get(src);
   if (!loaded) {
-    loaded = new Promise((resolve, reject) => {
-      const script = document.createElement("script");
-      script.src = src;
-      script.onload = resolve;
-      script.onerror = () => {
-        // try again the next time
-        scripts.delete(src);
-        script.remove();
-        reject(new Error(`could not load ${src}`));
-      };
-      document.head.append(script);
+    loaded = addScript(src).catch(async () => {
+      // the network can be back a moment later
+      await new Promise((resolve) => setTimeout(resolve, 1000));
+      return addScript(src);
     });
+    // after two failures, try again the next time
+    loaded.catch(() => scripts.delete(src));
     scripts.set(src, loaded);
   }
   return loaded;

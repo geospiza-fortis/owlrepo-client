@@ -760,7 +760,8 @@ for (const { device, ...viewport } of [
       await page.waitForLoadState("networkidle");
       await page.waitForTimeout(500);
       const { y } = await heading.boundingBox();
-      expect(y).toBeGreaterThanOrEqual(0);
+      // browsers scroll by whole pixels
+      expect(y).toBeGreaterThan(-1);
       expect(y).toBeLessThan(viewport.height / 4);
     };
     await page.goto("/items");

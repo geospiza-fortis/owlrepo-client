@@ -13,6 +13,7 @@
     encode,
   } from "#lib/components/explore/share.js";
   import ChartConfigurator from "#lib/components/explore/ChartConfigurator.svelte";
+  import { PERIODS } from "#lib/components/explore/CoreScrolls.svelte";
   import PromptBuilder from "#lib/components/explore/PromptBuilder.svelte";
   import ResultsTable from "#lib/components/explore/ResultsTable.svelte";
   import SchemaPanel from "#lib/components/explore/SchemaPanel.svelte";
@@ -48,6 +49,7 @@
   let sql = $state("");
   let chart = $state();
   let isEditing = $state(false);
+  let years = $state();
 
   /** @type {import("#lib/duckdb.js").Schema} */
   let schema = $state.raw({});
@@ -141,7 +143,10 @@
 <Choice label="Questions" grid options={buttons} value={question?.id} />
 <p class="my-2">{question?.description ?? "The results of a query."}</p>
 
-<div class="mb-3">
+<div class="d-flex flex-wrap gap-2 mb-3">
+  {#if question?.view}
+    <Choice label="Time" options={PERIODS} bind:value={years} />
+  {/if}
   <Button
     controls="query"
     expanded={isEditing}
@@ -202,7 +207,7 @@
   />
 {/if}
 {#if question?.view}
-  <question.view />
+  <question.view bind:years />
 {:else if isRunning}
   <Loading what="the results" />
   {#if !fastUrl && !schema.items}

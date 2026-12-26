@@ -70,11 +70,7 @@
   </div>
 {/if}
 
-<PriceHistory
-  data={data.listings}
-  search_item_name={data.searchItemName}
-  showTitle={false}
-/>
+<PriceHistory data={data.listings} search_item_name={data.searchItemName} />
 
 <div class="mt-3">
   <Table>
@@ -140,7 +136,6 @@
   .title h1 {
     min-width: 0;
     margin: 0 0 0.25rem;
-    font-size: 1.5rem;
   }
 
   .latest p {

@@ -35,6 +35,9 @@
   --owl-chart-median: #6db8ee;
   /* the charts next to each other in Explore */
   --owl-small-chart: 200px;
+  --owl-font:
+    -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen-Sans, Ubuntu,
+    Cantarell, "Helvetica Neue", sans-serif;
   --owl-control: 38px;
   --owl-space: 1rem;
   /* above the first line of a page without a large heading */

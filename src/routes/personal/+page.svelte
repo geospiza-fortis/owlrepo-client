@@ -11,7 +11,7 @@
   let uploads = $state([]);
   let curations = $state([]);
   let contributor_id = $state();
-  let isSigning = $state(false);
+  let isAdvanced = $state(false);
   let sign;
 
   const uploadOptions = {
@@ -30,7 +30,7 @@
     contributor_id = await localforage.getItem("contributor-id");
     // /sign was a page of its own
     if (location.hash !== "#sign") return;
-    isSigning = true;
+    isAdvanced = true;
     await tick();
     sign.scrollIntoView();
   });
@@ -70,16 +70,16 @@
   <DataTable data={curations} options={curationOptions} />
 {/if}
 
-<h2>Your key</h2>
-
-<!-- above the key, which appears later and would move it -->
 <div id="sign" bind:this={sign}>
-  <Fold open={isSigning} onclick={() => (isSigning = !isSigning)}>
-    Sign and verify messages
-  </Fold>
-  {#if isSigning}
+  <h2>
+    <Fold open={isAdvanced} onclick={() => (isAdvanced = !isAdvanced)}>
+      Advanced: signing and your key
+    </Fold>
+  </h2>
+  {#if isAdvanced}
+    <!-- above the key, which appears later and would move it -->
     <Sign />
+    <h3>Your key</h3>
+    <PublicKey />
   {/if}
 </div>
-
-<PublicKey />

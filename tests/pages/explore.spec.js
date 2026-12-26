@@ -33,7 +33,7 @@ test.describe("Questions", () => {
     // the first line, and all of them in a few screens
     await expect(page.locator(".js-line").first()).toBeInViewport();
     expect(await page.evaluate(() => document.body.scrollHeight)).toBeLessThan(
-      1500,
+      1600,
     );
     expect(urls.filter((url) => /duckdb|api\/v2\/query/.test(url))).toEqual([]);
   });

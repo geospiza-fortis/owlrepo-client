@@ -3,14 +3,14 @@ import { test, expect } from "@playwright/test";
 const PAGES = [
   ["Items", "/items"],
   ["Explore", "/explore"],
-  ["Upload", "/upload"],
   ["Your uploads", "/personal"],
   ["About", "/about"],
+  ["Upload", "/upload"],
 ];
 
 // smaller screens have tabs, see phone-navigation.spec.js
 for (const isDesktopApp of [false, true]) {
-  const names = PAGES.map(([name]) => name).concat("MapleLegends");
+  const names = PAGES.map(([name]) => name);
   if (isDesktopApp) names.unshift("Screenshots");
 
   test(`the menu${isDesktopApp ? " of the desktop app" : ""} fits in one line`, async ({
@@ -20,7 +20,6 @@ for (const isDesktopApp of [false, true]) {
       await page.addInitScript(() => (window.__TAURI__ = { tauri: {} }));
     for (const width of [768, 992, 1200, 1280]) {
       await page.setViewportSize({ width, height: 844 });
-      // the bold name of the open page is wide
       await page.goto("/personal", { waitUntil: "networkidle" });
       const links = page.locator("nav.navbar .nav-link");
       await expect(links).toHaveText(names);

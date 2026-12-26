@@ -49,7 +49,7 @@ test.describe("Service worker 302 redirect caching", () => {
 
     // Navigate away and back — should serve from cache
     await page.goto("/about");
-    await expect(page.locator("h1")).toHaveText("About");
+    await expect(page.locator("h1")).toHaveText("About OwlRepo");
     await page.goto("/");
     await expect(cards.first()).toBeVisible({ timeout: 10_000 });
   });

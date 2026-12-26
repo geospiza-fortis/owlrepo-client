@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { stringify } from "devalue";
 import { toMonths } from "../../src/lib/charts.ts";
 
 const search = (date, p50, fields) => ({
@@ -25,7 +26,6 @@ test("a box is typical of a month, with its real lowest and highest price", () =
   expect(months[0]).toMatchObject({ p0: 10, p50: 200, p100: 5000 });
 });
 
-// About shows the same chart as the page of an item, from this request
 const month = (i) => new Date(Date.UTC(2020, i, 10)).toISOString().slice(0, 19);
 const HISTORY = [
   // one a month, without half a year
@@ -41,10 +41,24 @@ const HISTORY = [
 ];
 
 async function openHistory(page, history = HISTORY) {
-  await page.route("**/api/v2/query/random_listing", (route) =>
-    route.fulfill({ json: history }),
-  );
-  await page.goto("/about");
+  // the page gets this instead of the data of the item
+  await page.route("**/items/*/__data.json*", async (route) => {
+    const response = await route.fetch();
+    const json = await response.json();
+    json.nodes.findLast((node) => node?.data).data = JSON.parse(
+      stringify({
+        slug: "heartstopper",
+        searchItemName: "Heartstopper",
+        // newest first
+        listings: history.toSorted((a, b) =>
+          b.search_item_timestamp.localeCompare(a.search_item_timestamp),
+        ),
+      }),
+    );
+    await route.fulfill({ response, json });
+  });
+  await page.goto("/items", { waitUntil: "networkidle" });
+  await page.locator("tbody a[href^='/items/']").first().click();
   return page.getByRole("img", { name: "Prices of Heartstopper over time" });
 }
 const drawn = (chart) =>
@@ -108,16 +122,31 @@ test.describe("The price history", () => {
     await expect.poll(() => dates(chart)).not.toEqual(before);
   });
 
+  test("loads the chart after one failure", async ({ page }) => {
+    await page.route("**/cdn.plot.ly/**", (route) => route.abort(), {
+      times: 1,
+    });
+    await drawn(await openHistory(page));
+    await expect(page.getByText("could not be loaded")).toHaveCount(0);
+  });
+
   test("tells if the chart could not be loaded", async ({ page }) => {
-    await page.route("**/cdn.plot.ly/**", (route) => route.abort());
+    let requests = 0;
+    await page.route("**/cdn.plot.ly/**", (route) => {
+      requests++;
+      return route.abort();
+    });
     const chart = await openHistory(page);
     const message = page.getByText("The chart could not be loaded.");
-    await expect(message).toBeVisible();
+    // also in place of the box plot
+    await expect(message).toHaveCount(2);
+    await page.waitForTimeout(2000);
+    expect(requests).toBe(2);
     // it tries again
     await page.unroute("**/cdn.plot.ly/**");
     await choose(page, "Box");
     await drawn(chart);
-    await expect(message).toHaveCount(0);
+    await expect(message).toHaveCount(1);
   });
 });
 

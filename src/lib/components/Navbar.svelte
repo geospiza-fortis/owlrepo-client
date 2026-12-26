@@ -1,63 +1,88 @@
 <script>
-  import { bar, isActive, screenshots, target } from "#lib/menu.js";
+  import { end, isActive, screenshots, start } from "#lib/menu.js";
   import { browser } from "$app/env";
 
   const isTauri = browser && window.__TAURI__;
   let { segment } = $props();
 </script>
 
-<nav
-  class="navbar navbar-expand-md navbar-dark bg-primary px-2"
-  data-area="menu"
->
-  <div class="collapse navbar-collapse">
-    <ul class="nav mx-auto">
-      <li class="nav-item">
-        <a class="navbar-brand" href="/">
-          <img src="/favicon.png" alt="owl of minerva" />
-          owlrepo
-        </a>
-      </li>
-      {#if isTauri}
-        <li class="nav-item">
-          <a class="nav-link" href={screenshots.href}>{screenshots.text}</a>
-        </li>
-      {/if}
-      {#each bar as { text, href }}
-        <li class="nav-item">
-          <a
-            class="nav-link"
-            class:active={isActive(href, segment)}
-            aria-current={isActive(href, segment) ? "page" : undefined}
-            {href}
-            target={target(href)}
-          >
-            {text}
-          </a>
-        </li>
-      {/each}
-    </ul>
-  </div>
+{#snippet link({ text, href })}
+  <a
+    class="nav-link"
+    class:active={isActive(href, segment)}
+    class:upload={href === "/upload"}
+    aria-current={isActive(href, segment) ? "page" : undefined}
+    {href}
+  >
+    {text}
+  </a>
+{/snippet}
+
+<nav class="navbar" data-area="menu">
+  <a class="navbar-brand" href="/">
+    <img src="/favicon.png" alt="owl of minerva" />
+    owlrepo
+  </a>
+  {#if isTauri}
+    {@render link(screenshots)}
+  {/if}
+  {#each start as item}
+    {@render link(item)}
+  {/each}
+  <span class="ms-auto"></span>
+  {#each end as item}
+    {@render link(item)}
+  {/each}
 </nav>
 
 <style>
+  nav {
+    flex-wrap: nowrap;
+    gap: 0.25rem;
+    height: 56px;
+    padding: 0 2rem;
+    border-bottom: 1px solid var(--owl-table-hover);
+    background: var(--owl-hover-box);
+    font-family: var(--owl-font);
+  }
+  .navbar-brand {
+    margin-right: 0.75rem;
+    color: var(--bs-white);
+    font-size: 1.125rem;
+    font-weight: bold;
+  }
+  .nav-link {
+    padding: 0.375rem 0.75rem;
+    border-radius: var(--bs-border-radius);
+    color: var(--owl-quiet-text);
+    white-space: nowrap;
+  }
+  .nav-link:hover,
+  .active {
+    background: var(--owl-table-hover);
+    color: var(--bs-white);
+    text-decoration: none;
+  }
+  .upload {
+    margin-left: 0.5rem;
+    background: var(--bs-primary);
+    color: var(--bs-white);
+  }
+  .upload:hover,
+  .upload.active {
+    background: var(--owl-info);
+  }
+  /* like the cards of Home, and all links in one line */
+  @media (max-width: 900px) {
+    nav {
+      gap: 0;
+      padding: 0 0.5rem;
+    }
+  }
   /* a phone has PhoneBar and PhoneTabs instead */
   @media (max-width: 767.98px) {
     nav {
       display: none;
     }
-  }
-  :global(.nav-link) {
-    color: var(--bs-white);
-  }
-  /* all links in one line, also with the one of the desktop app */
-  @media (max-width: 1199.98px) {
-    .nav-link {
-      padding-inline: 0.7rem;
-    }
-  }
-  .nav-link.active {
-    font-weight: bold;
-    box-shadow: inset 0 -2px var(--bs-white);
   }
 </style>
