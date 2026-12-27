@@ -50,7 +50,7 @@
 
 <Navbar {segment} />
 <PhoneBar ownSearch={!!page.data.ownSearch} />
-<main>{@render children?.()}</main>
+<main class:wide={segment === "/"}>{@render children?.()}</main>
 <footer class:wide={segment === "/"} data-area="footer">
   {#each outside as { text, href, target }}
     <a {href} {target}>{text}<span aria-hidden="true">&nbsp;↗</span></a>
@@ -82,7 +82,7 @@
   .version {
     margin-left: auto;
   }
-  /* the cards of Home use the whole screen */
+  /* the board of Home uses the whole screen */
   @media (min-width: 901px) {
     .wide {
       padding-inline: 2rem;
