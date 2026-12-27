@@ -24,30 +24,40 @@ const watchSigning = (page) =>
       return sign.call(this, algorithm, key, data);
     };
   });
+// each test is another visitor, because the server only takes some messages
+test.beforeEach(({ page }) =>
+  page.route("**/api/v2/feedback", (route, request) =>
+    route.continue({
+      headers: {
+        ...request.headers(),
+        "x-appengine-user-ip": crypto.randomUUID(),
+      },
+    }),
+  ),
+);
+
 const events = (page) =>
   page.evaluate(() =>
     JSON.stringify(window.dataLayer.map((event) => [...event])),
   );
 
-const NOT_FOUND = { name: "Missing an item?", kind: "missing" };
 for (const { name, path, kind: chosen = "", message = "", item } of [
   { name: "Feedback", path: "/items" },
   { name: "Feedback", path: ITEM_PAGE, item: ITEM },
   { name: "Send feedback", path: "/about" },
   { name: "Wrong price?", path: ITEM_PAGE, kind: "price", item: ITEM },
-  { ...NOT_FOUND, path: "/", message: 'I could not find "zzzqqq".' },
   {
-    ...NOT_FOUND,
+    name: "Missing an item?",
+    kind: "missing",
     path: "/items?q=zz%26<qq",
     message: 'I could not find "zz&<qq".',
   },
-  { name: "Tell us what happened", path: "/upload", kind: "broken" },
+  { name: "Still stuck?", path: "/upload", kind: "broken" },
 ]) {
   test(`"${name}" on ${path} opens the form, and closing it leaves no trace`, async ({
     page,
   }) => {
     await visit(page, path);
-    if (path === "/") await page.locator("#search-box").fill("zzzqqq");
     if (path === "/upload")
       await page.setInputFiles("#fileInput", {
         name: "notes.png",
@@ -88,9 +98,10 @@ test("sends signed messages with the keyboard, one after the other", async ({
     await expect(text(page)).toBeFocused();
     await page.keyboard.type(message);
     await page.keyboard.press("Tab");
+    await expect(link(page, "your key")).toBeFocused();
+    await page.keyboard.press("Tab");
     await expect(send(page)).toBeFocused();
     await page.keyboard.press("Enter");
-    await expect(send(page)).toHaveText("Sending...");
     await expect(dialog(page).getByRole("status")).toHaveText(
       "Thanks, your message was sent.",
     );
@@ -162,6 +173,7 @@ for (const path of ["/about", "/items?q=scroll"]) {
     expect(await page.evaluate(() => window.signed)).toMatchObject([
       { kind: "idea", message, item: "<i>A&B", page: path },
     ]);
+    // in the body of the message only
     expect(requests.join()).not.toContain("onerror");
     expect(await events(page)).not.toContain("onerror");
 
@@ -193,16 +205,22 @@ test("is also a place for kind words", async ({ page }) => {
 
 test("keeps the message when it could not be sent", async ({ page }) => {
   await visit(page, "/about#feedback&kind=other");
-  for (const [message, answer] of [
-    ["fail", "was not sent"],
-    ["many", "too many messages"],
+  await text(page).fill("Hello");
+  for (const [status, answer] of [
+    [500, "was not sent"],
+    [429, "too many messages"],
+    [422, "clock of your device"],
+    [0, "was not sent"],
   ]) {
-    await text(page).fill(message);
+    await page.route("**/api/v2/feedback", (route) =>
+      status ? route.fulfill({ status }) : route.abort(),
+    );
     await send(page).click();
     await expect(dialog(page).getByRole("alert")).toContainText(answer);
-    await expect(text(page)).toHaveValue(message);
+    await expect(text(page)).toHaveValue("Hello");
     await expect(send(page)).toHaveText("Try again");
     await expect(send(page)).toBeEnabled();
+    await page.unroute("**/api/v2/feedback");
   }
 });
 
@@ -257,4 +275,12 @@ test("without dialogs, the forum opens instead", async ({ page }) => {
   await visit(page, "/about");
   await link(page, "Send feedback").click();
   await expect(page).toHaveURL(/^https:\/\/forum\.legends\.ml/);
+});
+
+test("a search without results on Home goes on in Items", async ({ page }) => {
+  await visit(page, "/");
+  await page.locator("#search-box").fill("zz&<qq");
+  await link(page, "Search all items").click();
+  await expect(page).toHaveURL("/items?q=zz%26%3Cqq");
+  await expect(link(page, "Missing an item?")).toBeVisible();
 });

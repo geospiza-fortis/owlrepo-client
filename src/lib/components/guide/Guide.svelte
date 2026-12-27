@@ -12,7 +12,6 @@
   import { createSearch, transform } from "#lib/guide.js";
   import Select from "#lib/components/ui/Select.svelte";
   import Slider from "#lib/components/ui/Slider.svelte";
-  import FeedbackLink from "#lib/components/FeedbackLink.svelte";
   import LoadError from "#lib/components/LoadError.svelte";
   import Preload from "#lib/components/Preload.svelte";
   import PriceGrid from "./PriceGrid.svelte";
@@ -126,10 +125,8 @@
       <Button click="clear_search" onclick={clearSearch}
         >Clear the search</Button
       >
-      <FeedbackLink
-        kind="missing"
-        message={`I could not find "${search.trim()}".`}
-        >Missing an item?</FeedbackLink
+      <a href="/items?{new URLSearchParams({ q: search.trim() })}"
+        >Search all items</a
       >
     {:else}
       {threshold && !searching ? `${formatPrice(threshold)} filter · ` : ""}

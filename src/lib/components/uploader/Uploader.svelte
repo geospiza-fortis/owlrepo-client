@@ -253,7 +253,7 @@
         <li>{message}</li>
       {/each}
     </ul>
-    <FeedbackLink kind="broken">Tell us what happened</FeedbackLink>
+    <FeedbackLink kind="broken">Still stuck?</FeedbackLink>
     <CloseButton onclick={clearErrors} />
   </div>
 {/if}

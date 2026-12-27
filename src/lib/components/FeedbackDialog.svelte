@@ -4,23 +4,15 @@
   import Button from "#lib/components/ui/Button.svelte";
   import CloseButton from "#lib/components/ui/CloseButton.svelte";
   import Select from "#lib/components/ui/Select.svelte";
-  import { sendFeedback } from "#lib/feedback.js";
+  import { KINDS, MAX_LENGTH, sendFeedback } from "#lib/feedback.js";
   import { forum } from "#lib/menu.js";
 
-  const KINDS = [
-    { value: "", label: "Please choose" },
-    { value: "like", label: "Something I like" },
-    { value: "price", label: "Wrong price" },
-    { value: "missing", label: "Something is missing" },
-    { value: "broken", label: "Something is broken" },
-    { value: "idea", label: "Idea" },
-    { value: "other", label: "Other" },
-  ];
   const EMPTY = { kind: "", message: "", item: "" };
-  const MAX_LENGTH = 1000;
   const ERRORS = {
     failed: "Your message was not sent. Please try again.",
     "too many": "There were too many messages. Please try again tomorrow.",
+    clock:
+      "Your message was not sent, because the clock of your device is more than a day off. Please set its date and time, and try again.",
     "no key":
       "This browser could not create or store a key to sign your message. Please allow this site to store data, or use another browser.",
   };
@@ -32,7 +24,7 @@
   let website = $state("");
   /** @type {"" | "sending" | "sent" | keyof typeof ERRORS} */
   let status = $state("");
-  let left = $derived(MAX_LENGTH - form.message.length);
+  let left = $derived(MAX_LENGTH.message - form.message.length);
   // the height of the keyboard of a phone, which covers the end of the page
   let keyboard = $state(0);
 
@@ -44,12 +36,12 @@
       status = "";
       // people keep what they wrote, but not a suggestion
       if (form.message === suggested) {
-        suggested = link.get("message")?.slice(0, MAX_LENGTH) ?? "";
+        suggested = link.get("message")?.slice(0, MAX_LENGTH.message) ?? "";
         form = { ...EMPTY, message: suggested };
       }
       const kind = link.get("kind");
       if (KINDS.some(({ value }) => value === kind)) form.kind = kind;
-      form.item = link.get("item")?.slice(0, 100) || form.item;
+      form.item = link.get("item")?.slice(0, MAX_LENGTH.item) || form.item;
     }
     // browsers from before 2022 do not have dialogs
     if (dialog.showModal) dialog.showModal();
@@ -105,9 +97,7 @@
     <p>
       Ideas, problems and kind words are all welcome. Messages are read, but not
       answered. For a conversation, use the
-      <a href={forum.href}>forum thread</a>. Your message is signed with
-      <a href="/personal#sign">your key</a>, like your uploads. Please leave out
-      personal details.
+      <a href={forum.href}>forum thread</a>.
     </p>
     <div role="status">
       {#if status === "sent"}<b>Thanks, your message was sent.</b>{/if}
@@ -115,7 +105,7 @@
     {#if status !== "sent"}
       <Select
         label="What is it about?"
-        options={KINDS}
+        options={[{ value: "", label: "Please choose" }, ...KINDS]}
         bind:value={form.kind}
       />
       {#if form.item}
@@ -129,7 +119,7 @@
         class="form-control"
         id="feedback-message"
         rows="5"
-        maxlength={MAX_LENGTH}
+        maxlength={MAX_LENGTH.message}
         readonly={status === "sending"}
         bind:value={form.message}
       ></textarea>
@@ -138,8 +128,9 @@
       ></textarea>
       {#if left <= 100}<small>{left} characters left</small>{/if}
       <small>
-        We also get the address of this page, your browser and the size of the
-        window.
+        Please leave out personal details. Your message is signed with
+        <a href="/personal#sign">your key</a>, like your uploads. We also get
+        the address of this page, your browser and the size of the window.
       </small>
       {#if ERRORS[status]}
         <div class="alert alert-danger m-0" role="alert">{ERRORS[status]}</div>
