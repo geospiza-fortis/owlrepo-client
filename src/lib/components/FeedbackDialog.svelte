@@ -50,7 +50,11 @@
   // the address stays the same, so the back button does not know the form
   function onclick(event) {
     const link = event.target.closest?.("a");
-    if (link && open(link.hash)) event.preventDefault();
+    if (!link?.hash.startsWith("#feedback")) return;
+    event.preventDefault();
+    // a menu closes, so later the focus goes back to what opens it
+    link.closest("details")?.querySelector("summary").focus();
+    open(link.hash);
   }
 
   // people can also come from another site, or change the address

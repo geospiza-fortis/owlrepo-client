@@ -234,6 +234,35 @@ test("says that a browser cannot keep a key", async ({ page }) => {
   await expect(text(page)).toHaveValue("Hello");
 });
 
+test("More on a phone opens the form and closes", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 667 });
+  const tabs = page.getByRole("navigation", { name: "Main pages" });
+  const more = tabs.locator("summary");
+  const entry = tabs.getByRole("link", { name: "Feedback" });
+  for (const [path, item] of [
+    ["/", []],
+    [ITEM_PAGE, [`Item: ${ITEM}`]],
+  ]) {
+    await visit(page, path);
+    for (const close of [
+      () => page.keyboard.press("Escape"),
+      () => dialog(page).getByRole("button", { name: "Close" }).click(),
+    ]) {
+      await more.click();
+      await expect(entry).toBeInViewport({ ratio: 1 });
+      await entry.click();
+      await expect(dialog(page)).toBeVisible();
+      await expect(kind(page)).toHaveValue("");
+      await expect(dialog(page).getByText("Item:")).toHaveText(item);
+      await expect(tabs.locator("details")).not.toHaveAttribute("open");
+      await close();
+      await expect(dialog(page)).toHaveCount(0);
+      await expect(more).toBeFocused();
+      await expect(entry).toBeHidden();
+    }
+  }
+});
+
 test("a phone shows the form at the top, above its keyboard", async ({
   page,
 }) => {

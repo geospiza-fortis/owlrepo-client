@@ -125,7 +125,12 @@ test('"More" has all other pages, and works with the keyboard', async ({
   await expect(links.first()).toBeHidden();
   await more.focus();
   await page.keyboard.press("Enter");
-  await expect(links).toHaveText(["Upload", "Your uploads", "About"]);
+  await expect(links).toHaveText([
+    "Upload",
+    "Your uploads",
+    "About",
+    "Feedback",
+  ]);
   for (const link of await links.all()) {
     const { y, height } = await link.boundingBox();
     expect(y).toBeGreaterThanOrEqual(0);
@@ -758,7 +763,7 @@ test.describe("without scripts", () => {
   test("all pages can be reached", async ({ page }) => {
     await page.goto("/about");
     const links = tabs(page).locator("a");
-    await expect(links).toHaveCount(6);
+    await expect(links).toHaveCount(7);
     await tabs(page).locator("summary").click();
     await tabs(page).getByRole("link", { name: "Your uploads" }).click();
     await expect(page).toHaveURL("/personal");
