@@ -70,12 +70,14 @@ function validateFilename(filename: string): boolean {
 
 // TODO: add rigorous testing of some kind...
 function validateFilenameMac(filename: string): boolean {
-  let re = /Screen[ _]Shot[_ ](.*).png/;
+  // "Screen Shot", and "Screenshot" in newer versions
+  let re = /Screen(?:[ _]S|s)hot[_ ](.*).png/;
   let results = re.exec(filename);
   if (!results || results.length != 2) {
     return false;
   }
-  let target = results[1].replace(/_/g, " ");
+  // newer versions have a narrow space before AM and PM
+  let target = results[1].replace(/[_\u202f]/g, " ");
   // local AM/PM mode, ensure that this is being parsed strictly
   let date = moment(target, "YYYY-MM-DD at h.mm.ss A", true);
   if (!date.isValid()) {

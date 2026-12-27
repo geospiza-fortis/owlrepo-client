@@ -77,6 +77,32 @@ test.describe("Upload page", () => {
     });
   });
 
+  test("takes the names of old and new Macs", async ({ page }) => {
+    await page.goto("/upload", { waitUntil: "networkidle" });
+    const png = await makeScreenshot(page);
+    const names = ["Screen Shot", "Screenshot"].flatMap((start) => [
+      `${start} 2026-12-01 at 9.05.00 AM.png`,
+      `${start} 2026-12-01 at 10.05.00\u202fPM.png`,
+      `${start} 2026-12-01 at 22.05.00.png`,
+    ]);
+    names.push(...names.map((name) => name.replace(/[ \u202f]/g, "_")));
+    await page.setInputFiles(
+      "#fileInput",
+      [
+        ...names,
+        "Screenshot 2026-12-01 100500.png",
+        "Screenshot 2026-13-01 at 10.05.00.png",
+      ].map((name) => file(name, png)),
+    );
+    await expect(
+      page.getByText(`${names.length} screenshots are ready`),
+    ).toBeVisible();
+    await expect(page.locator(".alert-danger li")).toHaveText([
+      /^Screenshot 2026-12-01 100500\.png: the name is not one/,
+      /^Screenshot 2026-13-01 at/,
+    ]);
+  });
+
   test("rejects files that are not screenshots", async ({ page }) => {
     await page.goto("/upload", { waitUntil: "networkidle" });
     const png = await page.evaluate(() => {
