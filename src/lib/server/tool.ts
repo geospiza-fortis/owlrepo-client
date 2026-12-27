@@ -1,4 +1,4 @@
-/** What an assistant or a script can put into a tool, as JSON Schema. */
+/** A parameter of a tool, as JSON Schema. */
 export interface Field {
   type: "string" | "integer";
   description: string;
@@ -7,13 +7,6 @@ export interface Field {
   maxLength?: number;
   format?: "date";
   enum?: string[];
-}
-
-export interface InputSchema {
-  type: "object";
-  properties: Record<string, Field>;
-  required?: string[];
-  additionalProperties: false;
 }
 
 /** An error that tells an assistant or a script what to do differently. */
@@ -52,8 +45,11 @@ function getProblem(value: unknown, field: Field): string | undefined {
  * Check an input, and name what is wrong. A number can be a text, because
  * addresses only have texts and assistants mix them up.
  */
-export function checkInput(input: unknown, schema: InputSchema) {
-  const { properties, required = [] } = schema;
+export function checkInput(
+  input: unknown,
+  properties: Record<string, Field>,
+  required: string[] = [],
+) {
   const given = Object.entries(Object(input) as object).filter(
     ([, value]) => value != null && value !== "",
   );

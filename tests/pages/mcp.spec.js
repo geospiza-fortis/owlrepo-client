@@ -1,5 +1,6 @@
 import { test, expect } from "@playwright/test";
 import { decode } from "../../src/lib/components/explore/share.ts";
+import { toSlug } from "../../src/lib/slug.ts";
 import { startSqlService } from "../helpers/sql-service.mjs";
 import { startServer } from "../helpers/upload-server.mjs";
 
@@ -258,9 +259,7 @@ test("tools and endpoints give the same answers as the site", async ({
     await expect(latest).toContainText(`${listings} results`);
     await expect(latest).toContainText(date);
 
-    // the name works too, and others are suggested
-    const named = await site.call("get_price_history", { slug: item.item });
-    expect(named.answer).toEqual(history.answer);
+    // similar ones are suggested
     const typo = await get(`${item.slug.slice(0, -1)}x/history`);
     expect(typo.status).toBe(404);
     expect(typo.answer.similar.length).toBeGreaterThan(0);
@@ -281,7 +280,7 @@ test("a price history has months if it is long, or a period", async () => {
     const [most] = index.sort((a, b) => b.n_owled - a.n_owled);
     const get = async (input) =>
       (await site.call("get_price_history", input)).answer;
-    const slug = most.search_item;
+    const slug = toSlug(most.search_item);
     const months = await get({ slug, interval: "month" });
     const all = await get({ slug });
     expect(all.interval).toBe(all.searches > 200 ? "month" : "search");
@@ -386,6 +385,11 @@ test("SQL goes to the service, and the link opens it on Explore", async () => {
       body: JSON.stringify({ sql: "SELECT 1", limit: 1 }),
     });
     expect(await script.json()).toMatchObject({ columns: ["item"] });
+    // like a call of an assistant
+    expect(site.lines().at(-1)).toMatchObject({
+      client: "api",
+      tool: "run_sql",
+    });
 
     expect(calls.isSigned).toBe(true);
     expect(calls.audience).toBe(site.sql.url);
@@ -469,6 +473,27 @@ test("a feedback link fills in the form, and is not logged", async ({
     const [line] = site.lines();
     expect(line).toMatchObject({ tool: "create_feedback_link" });
     expect(site.output()).not.toContain("Too high");
+  } finally {
+    site.stop();
+  }
+});
+
+test("finds words in any order, and logs the trace of a call", async () => {
+  const site = await start();
+  try {
+    const trace = "4bf92f3577b34da6a3ce929d0e0e4736";
+    const params = { name: "search_items", arguments: { text: "60 int cape" } };
+    const response = await site.request("tools/call", params, {
+      meta: { traceparent: `00-${trace}-00f067aa0ba902b7-01` },
+    });
+    const { result } = await response.json();
+    const [item] = JSON.parse(result.content[0].text).items;
+    expect(item.item).toBe("Scroll for Cape for INT 60%");
+    expect(site.lines()[0].session_id).toBe(trace);
+
+    // the endpoints for prices are not logged
+    await fetch(`${site.url}/api/v2/items/search?text=cape`);
+    expect(site.lines()).toHaveLength(1);
   } finally {
     site.stop();
   }

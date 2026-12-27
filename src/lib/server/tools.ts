@@ -1,26 +1,19 @@
+import { randomUUID } from "node:crypto";
 import { KINDS, MAX_LENGTH } from "#lib/feedback.js";
-import {
-  getPriceHistory,
-  searchItems,
-  type ItemFilter,
-  type Period,
-} from "./prices.js";
+import { getPriceHistory, searchItems } from "./prices.js";
 import { runSql } from "./sql.js";
-import { checkInput, type InputSchema } from "./tool.js";
-
-/** Where a call comes from. */
-export interface Call {
-  /** the address of the site, for links */
-  origin: string;
-  /** random, also in the log of the SQL service */
-  id: string;
-}
+import { checkInput, ToolError, type Field } from "./tool.js";
 
 interface Tool {
   title: string;
   description: string;
-  inputSchema: InputSchema;
-  run: (input: never, call: Call) => object | Promise<object>;
+  properties: Record<string, Field>;
+  required?: string[];
+  /**
+   * @param origin the address of the site, for links
+   * @param id random, also in the log of the SQL service
+   */
+  run: (input: never, origin: string, id: string) => object | Promise<object>;
 }
 
 const UNTRUSTED =
@@ -65,64 +58,51 @@ ORDER BY p50 DESC LIMIT 10`,
 export const TOOLS: Record<string, Tool> = {
   search_items: {
     title: "Search items",
-    description: `Find items of MapleLegends (a MapleStory server) and what they cost in player shops, in mesos. Each item has the median and the typical range (p25 to p75) of its latest search, with the date and the number of listings in it, and its slug for get_price_history. The best matches are first, or without a text the items that people search most. Turn abbreviations of players into the full name, and leave out no word in the middle: scrolls are called "Scroll for Gloves for ATT 60%" (10%, 60%, 100%) or "Dark scroll for Claw for ATT 30%" (30%, 70%), and books "[Mastery Book 20] Genesis". If nothing is found, try fewer words. ${RELIABLE} ${UNTRUSTED}`,
-    inputSchema: {
-      type: "object",
-      properties: {
-        text: {
-          type: "string",
-          maxLength: 100,
-          description: "The name or a part of it, such as gloves for att 60%",
-        },
-        min_price: { type: "integer", description: "Lowest median, in mesos" },
-        max_price: { type: "integer", description: "Highest median, in mesos" },
-        min_age_days: {
-          type: "integer",
-          description: "Only prices that are at least this old",
-        },
-        max_age_days: {
-          type: "integer",
-          description: "Only prices that are at most this old",
-        },
-        min_listings: {
-          type: "integer",
-          description: "Only prices from at least this many listings",
-        },
-        limit: {
-          type: "integer",
-          minimum: 1,
-          maximum: 100,
-          description: "Number of items, 20 if missing",
-        },
+    description: `Find items of MapleLegends (a MapleStory server) and what they cost in player shops, in mesos. Each item has the median and the typical range (p25 to p75) of its latest search, with the date and the number of listings in it, and its slug for get_price_history. The items that people search most are first. Turn abbreviations of players into words of the name, in any order: scrolls are called "Scroll for Gloves for ATT 60%" (10%, 60%, 100%) or "Dark scroll for Claw for ATT 30%" (30%, 70%), and books "[Mastery Book 20] Genesis". If nothing is found, try fewer words. ${RELIABLE} ${UNTRUSTED}`,
+    properties: {
+      text: {
+        type: "string",
+        maxLength: 100,
+        description: "The name or a part of it, such as gloves for att 60%",
       },
-      additionalProperties: false,
+      min_price: { type: "integer", description: "Lowest median, in mesos" },
+      max_price: { type: "integer", description: "Highest median, in mesos" },
+      max_age_days: {
+        type: "integer",
+        description: "Only prices that are at most this old",
+      },
+      min_listings: {
+        type: "integer",
+        description: "Only prices from at least this many listings",
+      },
+      limit: {
+        type: "integer",
+        minimum: 1,
+        maximum: 100,
+        description: "Number of items, 20 if missing",
+      },
     },
-    run: (filter: ItemFilter, { origin }) => searchItems(filter, origin),
+    run: searchItems,
   },
   get_price_history: {
     title: "Get the price history of an item",
     description: `Get the past prices of one item, the newest first, in mesos. "latest" is the current price as on the site. The rows are single searches of players, or months if there are more than 200: then the prices are medians of the searches in the month. At most the newest 200 searches are returned. ${RELIABLE} ${UNTRUSTED}`,
-    inputSchema: {
-      type: "object",
-      properties: {
-        slug: {
-          type: "string",
-          maxLength: 100,
-          description:
-            "From search_items, such as scroll_for_gloves_for_att_60",
-        },
-        from: { type: "string", format: "date", description: "First day" },
-        to: { type: "string", format: "date", description: "Last day" },
-        interval: {
-          type: "string",
-          enum: ["search", "month"],
-          description: "What a row is, chosen by the number of rows if missing",
-        },
+    properties: {
+      slug: {
+        type: "string",
+        maxLength: 100,
+        description: "From search_items, such as scroll_for_gloves_for_att_60",
       },
-      required: ["slug"],
-      additionalProperties: false,
+      from: { type: "string", format: "date", description: "First day" },
+      to: { type: "string", format: "date", description: "Last day" },
+      interval: {
+        type: "string",
+        enum: ["search", "month"],
+        description: "What a row is, chosen by the number of rows if missing",
+      },
     },
-    run: (period: Period, { origin }) => getPriceHistory(period, origin),
+    required: ["slug"],
+    run: getPriceHistory,
   },
   run_sql: {
     title: "Run SQL on all prices",
@@ -146,67 +126,109 @@ Examples:
 ${EXAMPLES.join("\n\n")}
 
 p100 can be thousands of times too high. ${RELIABLE} ${UNTRUSTED}`,
-    inputSchema: {
-      type: "object",
-      properties: {
-        sql: {
-          type: "string",
-          maxLength: 5000,
-          description: "One SELECT for DuckDB",
-        },
-        limit: {
-          type: "integer",
-          maximum: 200,
-          description:
-            "Number of rows, 50 if missing. 0 only counts the rows and names the columns.",
-        },
+    properties: {
+      sql: {
+        type: "string",
+        maxLength: 5000,
+        description: "One SELECT for DuckDB",
       },
-      required: ["sql"],
-      additionalProperties: false,
+      limit: {
+        type: "integer",
+        maximum: 200,
+        description:
+          "Number of rows, 50 if missing. 0 only counts the rows and names the columns.",
+      },
     },
-    run: (input: { sql: string; limit?: number }, { origin, id }) =>
-      runSql(input, origin, id),
+    required: ["sql"],
+    run: runSql,
   },
   create_feedback_link: {
     title: "Create a link for feedback",
     description:
       "Make a link to the feedback form of the site with the text filled in, for example about a wrong price, a missing item or something that a person likes. This sends nothing: give the link to the person, who reads the text and presses Send.",
-    inputSchema: {
-      type: "object",
-      properties: {
-        kind: {
-          type: "string",
-          enum: KINDS.map(({ value }) => value),
-          description: KINDS.map(
-            ({ value, label }) => `${value}: ${label}`,
-          ).join(", "),
-        },
-        message: {
-          type: "string",
-          maxLength: MAX_LENGTH.message,
-          description: "What the person wants to say, in their words",
-        },
-        item: {
-          type: "string",
-          maxLength: MAX_LENGTH.item,
-          description: "The name of the item that it is about",
-        },
+    properties: {
+      kind: {
+        type: "string",
+        enum: KINDS.map(({ value }) => value),
+        description: KINDS.map(({ value, label }) => `${value}: ${label}`).join(
+          ", ",
+        ),
       },
-      required: ["kind", "message"],
-      additionalProperties: false,
+      message: {
+        type: "string",
+        maxLength: MAX_LENGTH.message,
+        description: "What the person wants to say, in their words",
+      },
+      item: {
+        type: "string",
+        maxLength: MAX_LENGTH.item,
+        description: "The name of the item that it is about",
+      },
     },
-    run: (fields: Record<string, string>, { origin }) => ({
+    required: ["kind", "message"],
+    run: (fields: Record<string, string>, origin) => ({
       url: `${origin}/about#feedback&${new URLSearchParams(fields)}`,
     }),
   },
 };
 
-/** Check the input of a tool, and run it. */
+/** Who made a call. Neither of these names a person. */
+export interface Caller {
+  client: string;
+  /** groups the calls of an assistant */
+  session_id?: string;
+}
+
+/** SQL can be longer than other texts. */
+const describeInput = (input: unknown) =>
+  JSON.stringify(input, (key, value) =>
+    typeof value === "string"
+      ? value.slice(0, key === "sql" ? 2000 : 500)
+      : value,
+  ).slice(0, 4000);
+
+/**
+ * Check the input of a tool and run it. The calls of a caller are logged as a
+ * line of JSON, which goes to a private table.
+ */
 export async function runTool(
   name: string,
   input: unknown,
-  call: Call,
-): Promise<object> {
-  const { inputSchema, run } = TOOLS[name];
-  return run(checkInput(input, inputSchema) as never, call);
+  origin: string,
+  caller?: Caller,
+): Promise<{ status: number; answer: object }> {
+  const { properties, required, run } = TOOLS[name];
+  const started = performance.now();
+  const call_id = randomUUID();
+  let status = 200;
+  let error: string | undefined;
+  let answer: { rows?: unknown[]; items?: unknown[]; error?: string };
+  try {
+    const checked = checkInput(input, properties, required);
+    answer = await run(checked as never, origin, call_id);
+  } catch (err) {
+    const isKnown = err instanceof ToolError;
+    if (!isKnown) console.error(`${name} failed`, err);
+    const known = isKnown
+      ? err
+      : new ToolError(502, "The data is unavailable, try again later");
+    ({ status, message: error } = known);
+    answer = { error, ...known.details };
+  }
+  if (caller)
+    console.log(
+      JSON.stringify({
+        event: "mcp_call",
+        call_id,
+        ...caller,
+        tool: name,
+        // feedback is only stored when the person sends it
+        input:
+          name === "create_feedback_link" ? undefined : describeInput(input),
+        rows: (answer.rows ?? answer.items)?.length,
+        ms: Math.round(performance.now() - started),
+        error,
+      }),
+    );
+  return { status, answer };
 }

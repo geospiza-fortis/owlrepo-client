@@ -1,9 +1,9 @@
 import { groupBy, sumBy } from "lodash-es";
 import { median } from "simple-statistics";
 import { daysSinceUpdate } from "#lib/age.js";
+import { hasWords } from "#lib/item-search.js";
 import { isNumber } from "#lib/missing.js";
 import { latestSearch, validSearches, type PriceSummary } from "#lib/prices.js";
-import { toSlug } from "#lib/slug.js";
 import { loadItems, type Item } from "./items.js";
 import { getListings } from "./listings.js";
 import { ToolError } from "./tool.js";
@@ -30,39 +30,30 @@ export interface ItemFilter {
   text?: string;
   min_price?: number;
   max_price?: number;
-  min_age_days?: number;
   max_age_days?: number;
   min_listings?: number;
   limit?: number;
 }
 
-/** Find items like the page Items, with the price of their latest search. */
+/**
+ * Find the items with all words, in any order, and the ones that people search
+ * most are first. If there are none, this finds typos like the page Items.
+ */
 export async function searchItems(filter: ItemFilter, origin: string) {
+  const { text = "", limit = 20 } = filter;
+  const { min_price = -1, max_price = Infinity } = filter;
+  const { max_age_days = Infinity, min_listings = 0 } = filter;
   const { items, search } = await loadItems();
-  const {
-    text,
-    min_price = -Infinity,
-    max_price = Infinity,
-    min_age_days = -Infinity,
-    max_age_days = Infinity,
-    min_listings = 0,
-    limit = 20,
-  } = filter;
-  const hasPrice = min_price > -Infinity || max_price < Infinity;
-  const isIncluded = (item: Item) => {
-    const age = Math.max(0, daysSinceUpdate(item.search_item_timestamp));
-    return (
-      (!hasPrice || isNumber(item.p50)) &&
-      (item.p50 ?? 0) >= min_price &&
-      (item.p50 ?? 0) <= max_price &&
-      age >= min_age_days &&
-      age <= max_age_days &&
-      item.search_results >= min_listings
-    );
-  };
-  const found = (
-    text ? search(text) : [...items].sort((a, b) => b.n_owled - a.n_owled)
-  ).filter(isIncluded);
+  const named = items
+    .filter((item) => hasWords(item.search_item, text))
+    .sort((a, b) => b.n_owled - a.n_owled);
+  // an item without a price only fits if nobody asks for a price
+  const isIncluded = (item: Item) =>
+    (item.p50 ?? -1) >= min_price &&
+    (item.p50 ?? Infinity) <= max_price &&
+    daysSinceUpdate(item.search_item_timestamp) <= max_age_days &&
+    item.search_results >= min_listings;
+  const found = (named.length ? named : search(text)).filter(isIncluded);
   return {
     total: found.length,
     items: found.slice(0, limit).map((item) => ({
@@ -97,22 +88,15 @@ function toMonth([month, searches]: [string, PriceSummary[]]) {
 
 /** The past prices of an item, from the same searches as the chart of its page. */
 export async function getPriceHistory(period: Period, origin: string) {
-  const { from = "", to = "9999", interval } = period;
-  // people and assistants also try the name
-  const slugs = [period.slug, toSlug(period.slug)];
-  const pages = await Promise.all(slugs.map(getListings));
-  const found = pages.findIndex((listings) => listings.length);
-  if (found < 0) {
-    const { search } = await loadItems();
-    throw new ToolError(404, "There is no such item", {
-      similar: search(period.slug.replaceAll("_", " "), 5).map((item) => ({
-        item: toName(item),
-        slug: item.slug,
-      })),
-    });
+  const { slug, from = "", to = "9999", interval } = period;
+  const listings = await getListings(slug);
+  if (!listings.length) {
+    const text = slug.replaceAll("_", " ");
+    const { items } = await searchItems({ text, limit: 5 }, origin);
+    throw new ToolError(404, "There is no such item", { similar: items });
   }
 
-  const newestFirst = pages[found].sort((a, b) =>
+  const newestFirst = listings.sort((a, b) =>
     b.search_item_timestamp.localeCompare(a.search_item_timestamp),
   );
   const name = newestFirst[0].search_item;
@@ -127,8 +111,8 @@ export async function getPriceHistory(period: Period, origin: string) {
   const months = groupBy(searches, (item) => toDate(item)?.slice(0, 7));
   return {
     item: toName(newestFirst[0]),
-    slug: slugs[found],
-    url: `${origin}/items/${slugs[found]}`,
+    slug,
+    url: `${origin}/items/${slug}`,
     latest: toPrice(latestSearch(newestFirst, name)),
     interval: isMonthly ? "month" : "search",
     searches: searches.length,

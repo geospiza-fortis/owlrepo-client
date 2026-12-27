@@ -1,4 +1,5 @@
 import { daysSinceUpdate } from "#lib/age.js";
+import { hasWords } from "#lib/item-search.js";
 import type { IndexedItem } from "#lib/prices.js";
 import Fuse from "fuse.js";
 
@@ -162,8 +163,6 @@ function transform(index: IndexedItem[], category: CategorizedScroll[]) {
   return price_data;
 }
 
-const toWords = (text: string) => text.toLowerCase().split(" ").filter(Boolean);
-
 /**
  * Find items that have all words of a search, or the start of them. This looks
  * at the names on the cards first, then at the full names, and then for typos.
@@ -176,14 +175,7 @@ function createSearch(rows: ReturnType<typeof transform>) {
   const fuse = new Fuse(items, { keys: ["full"], threshold: 0.4 });
   return (query: string) => {
     const find = (key: "short" | "full") =>
-      items.filter((item) => {
-        const words = toWords(item[key]);
-        return toWords(query).every((typed) =>
-          words.some(
-            (word) => word.startsWith(typed) || typed.startsWith(word),
-          ),
-        );
-      });
+      items.filter((item) => hasWords(item[key], query));
     let found = find("short");
     if (!found.length) found = find("full");
     if (!found.length) found = fuse.search(query).map(({ item }) => item);

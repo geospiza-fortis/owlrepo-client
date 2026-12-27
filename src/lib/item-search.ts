@@ -19,3 +19,13 @@ export function createSearch<T extends Item>(items: T[]) {
   return (text: string, limit = -1): T[] =>
     fuse.search(text, { limit }).map((result) => result.item);
 }
+
+const toWords = (text: string) => text.toLowerCase().split(" ").filter(Boolean);
+
+/** Whether a name has all words that people typed, or the start of them. */
+export function hasWords(name: string, typedText: string): boolean {
+  const words = toWords(name);
+  return toWords(typedText).every((typed) =>
+    words.some((word) => word.startsWith(typed) || typed.startsWith(word)),
+  );
+}

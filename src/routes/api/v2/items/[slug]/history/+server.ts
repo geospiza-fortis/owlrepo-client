@@ -1,10 +1,12 @@
-import { answerWith } from "#lib/server/api.js";
+import { runTool } from "#lib/server/tools.js";
 import type { RequestHandler } from "./$types";
 
-export const GET: RequestHandler = (event) =>
-  answerWith(
+export const GET: RequestHandler = async ({ params, url }) => {
+  const input = { ...Object.fromEntries(url.searchParams), slug: params.slug };
+  const { status, answer } = await runTool(
     "get_price_history",
-    { ...Object.fromEntries(event.url.searchParams), slug: event.params.slug },
-    event,
-    "search_item_listing",
+    input,
+    url.origin,
   );
+  return Response.json(answer, { status });
+};
