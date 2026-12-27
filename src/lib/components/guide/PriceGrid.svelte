@@ -121,7 +121,11 @@
 <div class="guide" bind:this={grid} bind:clientWidth={width}>
   <div class="font-size" bind:clientHeight={fontSize}></div>
   {#each cards as { key, part, rows, starts } (`${key}-${part}`)}
-    <div class="slot" class:starts-column={starts}>
+    <div
+      class="slot"
+      class:starts-column={starts}
+      id={part ? undefined : `card-${key}`}
+    >
       <div class="card" style:--card={cardColor(key)}>
         <div class="card-header">
           <h2>
@@ -196,6 +200,25 @@
   @media (max-width: 900px) {
     .guide {
       padding: 0 0.5rem;
+    }
+  }
+
+  /* one column, as on a phone */
+  @media (max-width: 549.98px) {
+    h2 {
+      margin: 0;
+    }
+
+    .card-body {
+      padding-block: 0.25rem;
+    }
+
+    .guide :global(.table) {
+      margin: 0;
+    }
+
+    .guide :global(tr:last-child > td) {
+      border: 0;
     }
   }
 

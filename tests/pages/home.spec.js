@@ -73,4 +73,78 @@ test.describe("Home / Guide page", () => {
     await expect(page.locator(".guide .card").first()).toBeVisible();
     await expect(price).toHaveValue("0");
   });
+
+  test("shows all prices, and hides the cheap ones again", async ({ page }) => {
+    await page.goto("/");
+    const rows = page.locator(".guide [data-item]");
+    await expect(rows.first()).toBeVisible();
+    const before = await rows.count();
+    const line = page.locator("main .controls");
+    const hidden = Number((await line.innerText()).match(/(\d+) under/)[1]);
+    await page.getByRole("button", { name: "Show all" }).click();
+    await expect(rows).toHaveCount(before + hidden);
+    await page.getByRole("button", { name: "Hide under 500k" }).click();
+    await expect(rows).toHaveCount(before);
+  });
+
+  test("searches all prices, by full names and success rates", async ({
+    page,
+  }) => {
+    const names = [
+      "Scroll for Gloves for ATT 60%",
+      "Scroll for Gloves for ATT 100%",
+      "Scroll for Gloves for Magic Att. 60%",
+      "Scroll for Earring for DEX 10%",
+      "Scroll for Earring for DEX 100%",
+      "[Mastery Book 30] Genesis",
+    ];
+    const places = [
+      ["glove", "att", "60"],
+      ["glove", "att", "100"],
+      ["glove", "m.att", "60"],
+      ["earring", "dex", "10"],
+      ["earring", "dex", "100"],
+    ];
+    await page.route("**/api/v2/pages/home", (route) =>
+      route.fulfill({
+        json: {
+          // all are below the filter
+          index: names.map((search_item) => ({
+            search_item,
+            search_item_timestamp: "2026-12-01T00:00:00",
+            p50: 1000,
+          })),
+          category: places.map(([category, stat, percent], i) => ({
+            category,
+            stat,
+            percent,
+            name: names[i],
+          })),
+        },
+      }),
+    );
+    await page.goto("/", { waitUntil: "networkidle" });
+    const rows = page.locator(".guide [data-item]");
+    await expect(rows).toHaveCount(0);
+    for (const [text, found] of [
+      ["glove att", [0, 1]],
+      ["magic att", [2]],
+      ["60 glove", [0, 2]],
+      ["earring dex 10%", [3]],
+      ["Scroll for Gloves for ATT 60%", [0]],
+      ["mastery", [5]],
+      ["genisis", [5]],
+      ["(", []],
+    ]) {
+      await page.locator("#search-box").fill(text);
+      await expect
+        .poll(async () => {
+          const items = await rows.evaluateAll((all) =>
+            all.map((row) => row.dataset.item),
+          );
+          return names.flatMap((name, i) => (items.includes(name) ? [i] : []));
+        })
+        .toEqual(found);
+    }
+  });
 });

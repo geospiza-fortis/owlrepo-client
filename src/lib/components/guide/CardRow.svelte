@@ -1,4 +1,5 @@
 <script>
+  import { formatAge } from "#lib/age.js";
   import { isNumber } from "#lib/missing.js";
   import { formatPrice } from "#lib/utils.js";
   import { goto } from "$app/navigation";
@@ -14,6 +15,7 @@
   /** @type {Props} */
   let { row, metric, age = 28 } = $props();
 
+  let isOld = $derived(row.days_since_update > age);
   let showTooltip = $state(false);
 </script>
 
@@ -45,10 +47,9 @@
     {/if}
   </td>
   <td>{row.stat}</td>
-  <td>
-    <span class:old={row.days_since_update > age}>
-      {formatPrice(row[metric])}
-    </span>
+  <td class="age">{isOld ? formatAge(row.days_since_update) : ""}</td>
+  <td class="price">
+    <span class:old={isOld}>{formatPrice(row[metric])}</span>
   </td>
 </tr>
 
@@ -64,7 +65,23 @@
   }
   .old {
     font-style: italic;
-    opacity: 0.65;
+    opacity: 0.75;
+  }
+  .price {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
+  .age {
+    text-align: right;
+    font-size: 0.875rem;
+    /* on the line of the price */
+    line-height: 1.5rem;
+  }
+  /* only where the cards are in one column */
+  @media (min-width: 550px) {
+    .age {
+      display: none;
+    }
   }
   .category-cell {
     position: relative;

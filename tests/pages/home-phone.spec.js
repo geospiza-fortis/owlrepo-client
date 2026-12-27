@@ -8,21 +8,25 @@ test.describe("Home on a phone", () => {
 
   test("the line about the settings follows them", async ({ page }) => {
     await page.goto("/", { waitUntil: "networkidle" });
-    const summary = page.locator("main .summary");
-    await expect(summary).toContainText("scrolls over 500k, median");
+    const line = page.locator("main .controls");
+    await expect(line).toContainText(/\d+ under 500k hidden\s+median, grey/);
     await settings(page).click();
     await sliders(page).nth(0).fill("7");
     await sliders(page).nth(1).fill("100000");
     await page.locator("select").selectOption("mean");
-    await expect(summary).toContainText("scrolls over 100k, average");
+    await expect(line).toContainText(
+      /\d+ under 100k hidden\s+average, grey: over 7 days/,
+    );
     await page.waitForTimeout(300);
     await page.reload({ waitUntil: "networkidle" });
-    await expect(summary).toContainText("scrolls over 100k, average");
+    await expect(line).toContainText(
+      /\d+ under 100k hidden\s+average, grey: over 7 days/,
+    );
     await expect(sliders(page).first()).toBeHidden();
     await settings(page).click();
     await expect(sliders(page).nth(0)).toHaveValue("7");
     await sliders(page).nth(1).fill("0");
-    await expect(summary).toContainText("all scrolls, average");
+    await expect(line).toContainText(/none hidden\s+average/);
   });
 
   test("starts with the prices and does not jump", async ({ page }) => {
@@ -38,30 +42,45 @@ test.describe("Home on a phone", () => {
     expect((await card.boundingBox()).y).toBeLessThan(200);
     expect(await page.evaluate(() => window.shift)).toBeLessThan(0.1);
   });
+
+  test("the links go to the cards", async ({ page }) => {
+    await page.goto("/", { waitUntil: "networkidle" });
+    const links = page.getByRole("navigation", { name: "Cards" });
+    for (const [link, title] of [
+      ["Ores", "Ores"],
+      ["60%", "60% Scrolls"],
+    ]) {
+      await links.getByRole("link", { name: link }).click();
+      // below the bar, also when it stays
+      await expect
+        .poll(async () => {
+          const heading = page.getByRole("heading", { name: title });
+          return Math.round((await heading.boundingBox()).y / 10);
+        })
+        .toBe(7);
+    }
+  });
 });
 
-for (const [width, showsAge] of [
-  [320, false],
-  [360, false],
-  [576, false],
-  [768, false],
-  [992, true],
-  [1280, true],
-]) {
+for (const width of [320, 360, 576, 768, 992, 1280]) {
   test(`Home shows all of the row above the prices at ${width} pixels`, async ({
     page,
   }) => {
     await page.setViewportSize({ width, height: 844 });
     await page.goto("/", { waitUntil: "networkidle" });
     const summary = page.locator("main .summary");
-    await expect(summary.getByText("grey after 28 days")).toBeVisible({
-      visible: showsAge,
-    });
+    await expect(summary.last()).toContainText("grey: over 28 days old");
     // the longest choice
     await settings(page).click();
     await page.locator("select").selectOption("p75");
     await settings(page).click();
-    const parts = [page.locator("main [role=status]"), summary, settings(page)];
+    const parts = [
+      page.locator("main [role=status]"),
+      summary.first(),
+      summary.last(),
+      page.getByRole("button", { name: "Show all" }),
+      settings(page),
+    ];
     const boxes = [];
     for (const part of parts) {
       await expect(part).toBeVisible();

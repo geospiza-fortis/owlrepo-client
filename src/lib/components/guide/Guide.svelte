@@ -7,7 +7,7 @@
   import { formatPrice } from "#lib/utils.js";
   import { groupBy } from "lodash-es";
   import localforage from "localforage";
-  import { transform } from "#lib/guide.js";
+  import { CATEGORIES, transform } from "#lib/guide.js";
   import Loading from "#lib/components/ui/Loading.svelte";
   import Select from "#lib/components/ui/Select.svelte";
   import Slider from "#lib/components/ui/Slider.svelte";
@@ -27,11 +27,15 @@
     label,
   }));
 
+  // for the links to the cards on a phone
+  const SHORT = { coins: "Coins", etc: "Etc", ores: "Ores", mastery: "Books" };
+
   const DEFAULT_THRESHOLD = 500000;
   const PAGE_URL = "/api/v2/pages/home";
 
   let settingsOpen = $state(false);
   let searchBox = $state();
+  let search = $state("");
   // raw, since rows never change and tracking each of them takes time
   let price_data = $state.raw([]);
   let filtered_price_data = $state.raw([]);
@@ -41,6 +45,8 @@
   let age = $state(28);
   let threshold = $state(DEFAULT_THRESHOLD);
   let metric = $state("p50");
+  // the filter to go back to after "Show all"
+  let lastThreshold = $state(DEFAULT_THRESHOLD);
   // do not overwrite the saved settings before they are loaded
   let settingsLoaded = $state(false);
 
@@ -58,9 +64,15 @@
       (x) => x[metric] > threshold || ["etc", "ores"].includes(x.percent),
     ),
   );
+  let hidden = $derived(price_data.length - user_filtered_price_data.length);
   let grouped_price_data = $derived(
     groupBy(filtered_price_data, (v) => v.percent),
   );
+
+  function toggleAll() {
+    if (threshold) lastThreshold = threshold;
+    threshold = threshold ? 0 : lastThreshold;
+  }
 
   async function loadSettings() {
     age = (await localforage.getItem("guide-age")) || 28;
@@ -91,18 +103,32 @@
 <div class="controls">
   <SearchBox
     bind:this={searchBox}
-    data={user_filtered_price_data}
+    bind:value={search}
+    data={price_data}
+    shown={user_filtered_price_data}
     bind:result={filtered_price_data}
     {loaded}
   />
-  <!-- "Et cetera" and "Ores" always show all prices -->
   <span class="summary">
-    {threshold ? `scrolls over ${formatPrice(threshold)}` : "all scrolls"},
-    {metric_names[metric]}<span class="d-none d-lg-inline"
-      >, grey after {age} days</span
-    >
+    {#if search.trim()}
+      in all prices
+    {:else if threshold}
+      {loaded ? hidden : ""} under {formatPrice(threshold)} hidden
+    {:else}
+      none hidden
+    {/if}
   </span>
-  <div class="button">
+  <span class="summary legend">
+    {metric_names[metric]}, <i>grey</i>: over {age} days old
+  </span>
+  <div class="buttons">
+    <Button
+      click={threshold ? "show_all" : "hide_cheap"}
+      disabled={!!search.trim()}
+      onclick={toggleAll}
+    >
+      {threshold ? "Show all" : `Hide under ${formatPrice(lastThreshold)}`}
+    </Button>
     <!-- the analytics keep the old name -->
     <Button
       click="filters"
@@ -136,6 +162,14 @@
     bind:value={metric}
   />
 </div>
+
+{#if !search.trim()}
+  <nav class="jump" aria-label="Cards" data-area="jump">
+    {#each CATEGORIES.filter((key) => !loaded || key in grouped_price_data) as key (key)}
+      <a href="#card-{key}" data-click={key}>{SHORT[key] ?? `${key}%`}</a>
+    {/each}
+  </nav>
+{/if}
 
 {#if price_data.length && !filtered_price_data.length}
   <p>
@@ -173,8 +207,27 @@
     color: var(--owl-quiet-text);
   }
 
-  .button {
+  .buttons {
+    display: flex;
+    flex: none;
+    gap: 0.5rem;
     margin-left: auto;
+  }
+
+  .jump {
+    display: none;
+  }
+
+  /* below the lg breakpoint of bootstrap, there is no space for it in the row */
+  @media (max-width: 991.98px) {
+    .controls {
+      flex-wrap: wrap;
+    }
+
+    .legend {
+      flex-basis: 100%;
+      order: 1;
+    }
   }
 
   #guide-settings {
@@ -190,10 +243,29 @@
     .controls {
       display: grid;
       grid-template-columns: 1fr auto;
+      column-gap: 0.5rem;
+      margin-bottom: 0.25rem;
     }
 
-    .button {
+    .buttons {
       grid-area: 1 / 2 / span 2;
+      gap: 0.25rem;
+    }
+
+    .legend {
+      grid-column: span 2;
+    }
+
+    .jump {
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 0.25rem;
+      overflow-x: auto;
+    }
+
+    .jump > a {
+      padding: 0.625rem 0.125rem;
+      font-size: 0.875rem;
     }
   }
 
