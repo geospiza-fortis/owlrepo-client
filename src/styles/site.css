@@ -12,6 +12,13 @@ main h3 {
   margin-top: 1rem;
   font-size: 1.125rem;
 }
+/* questions that open */
+main details {
+  border-top: 1px solid var(--owl-table-hover);
+}
+main summary {
+  padding: 0.75rem 0;
+}
 .page-top {
   padding-top: var(--owl-page-top);
 }
@@ -37,9 +44,6 @@ a:hover {
 }
 code {
   color: var(--owl-code);
-}
-.alert-info {
-  background-color: var(--owl-info);
 }
 .alert-danger {
   background-color: var(--owl-danger);

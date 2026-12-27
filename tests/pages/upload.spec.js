@@ -43,6 +43,22 @@ test.describe("Upload page", () => {
     await expect(page.locator("h1")).toHaveText("Upload Owls");
   });
 
+  test("has the instructions right below the drop area", async ({ page }) => {
+    await page.goto("/upload", { waitUntil: "networkidle" });
+    const area = await page.locator(".drop-area").boundingBox();
+    const heading = page.getByRole("heading", { name: "Upload Instructions" });
+    const { y } = await heading.boundingBox();
+    expect(y - area.y - area.height).toBeLessThan(45);
+  });
+
+  test("answers questions when they are opened", async ({ page }) => {
+    await page.goto("/upload");
+    const link = page.getByRole("link", { name: "Github releases page" });
+    await expect(link).toBeHidden();
+    await page.getByText("Is there a desktop client?").click();
+    await expect(link).toBeVisible();
+  });
+
   test("shows top uploaders section", async ({ page }) => {
     await page.goto("/upload");
     await expect(

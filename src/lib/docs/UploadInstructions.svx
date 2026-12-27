@@ -1,36 +1,69 @@
 <h2 id="instructions">Upload Instructions</h2>
 
-<div class="alert alert-info" role="alert">
+Anyone playing MapleLegends can upload owl screenshots to OwlRepo.
+
+1. **Take screenshots** in-game using the `Prt Sc` button. Avoid moving the owl
+   window from its original position and keep the mouse cursor on the page turn
+   buttons.
+2. **Select the images.** Navigate to `C:\MapleLegendsHD\Screenshots` and select
+   all of the uncropped images containing the search results.
+3. **Upload** all of the results together. The site can handle about 100
+   screenshots at a time.
+
+<details>
+<summary>Is there a desktop client?</summary>
 
 Consider downloading the most recent desktop client (Windows only) on the
 [Github releases page][release]. The desktop client will sort through your
 Screenshots folder and upload all the owl screenshots it finds.
 
-</div>
+</details>
+<details>
+<summary>How do I take screenshots on MacOS?</summary>
 
-Anyone playing MapleLegends can upload owl screenshots to OwlRepo. Screenshots
-should be taken in-game using the `Prt Sc` button. Navigate to
-`C:\MapleLegendsHD\Screenshots` and select all of the uncropped images
-containing the search results. On MacOS, press `Cmd + Shift + 4` followed by
-`Space` . Click on the MapleLegends window to save a screenshot to the desktop.
-For best results, avoid moving the owl window from its original position and
-keep the mouse cursor on the page turn buttons.
+Press `Cmd + Shift + 4` followed by `Space`. Click on the MapleLegends window to
+save a screenshot to the desktop.
 
-Click on `Browse...` or drag files onto the page to crop and submit screenshots.
-Include all of the results in a single upload. If you forget any pages, reupload
-all of the pages together in a single batch. Do not crop images beforehand or
-they will fail to validate. If you select images that do not include owl
-searches, the uploader will ignore them while cropping.
+</details>
+<details>
+<summary>What is the easiest way to contribute?</summary>
 
-The site can handle about 100 screenshots at a time. The easiest way to
-contribute is to owl a few items at a time, sort your screenshot folder
-(right-click, `Sort by > Date > Descending`), and upload after you're done. A
-separate folder to organize owl screenshots goes a long way. Feel free to wait
-several days before uploading if you do not want to share current prices — the
-value in this tool is keeping track of history and watching supply and demand in
-action.
+The easiest way to contribute is to owl a few items at a time, sort your
+screenshot folder (right-click, `Sort by > Date > Descending`), and upload after
+you're done. A separate folder to organize owl screenshots goes a long way.
 
-Please report any issues to [`geospiza`](https://geospiza.me/). Thank you for
-contributing and happy mapling!
+</details>
+<details>
+<summary>What if I forget a page or an image is refused?</summary>
+
+If you forget any pages, reupload all of the pages together in a single batch.
+Do not crop images beforehand or they will fail to validate. If you select
+images that do not include owl searches, the uploader will list them and leave
+them out.
+
+</details>
+<details>
+<summary>Do I have to share current prices?</summary>
+
+Feel free to wait several days before uploading if you do not want to share
+current prices — the value in this tool is keeping track of history and watching
+supply and demand in action.
+
+</details>
+
+<p class="mt-4">
+  Please report any issues to <a href="https://geospiza.me/">geospiza</a>. Thank
+  you for contributing and happy mapling!
+</p>
 
 [release]: https://github.com/geospiza-fortis/owlrepo-client/releases
+
+<style>
+  p,
+  ol {
+    max-width: 46rem;
+  }
+  code {
+    color: inherit;
+  }
+</style>

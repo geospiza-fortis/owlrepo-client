@@ -6,6 +6,7 @@
   import { isTextField } from "#lib/fields.js";
   import { cropImage, dataURItoBlob, readDataAsync } from "#lib/image.js";
   import moment from "moment";
+  import { lastUpload } from "#lib/store.js";
   import { requestUploadToken } from "#lib/token.js";
   import {
     describeRejected,
@@ -291,7 +292,7 @@
 
 <div id="container">
   <div id="wrapper">
-    <div id="filenames">
+    <div id="filenames" class:d-none={!files.length && !$lastUpload.task_id}>
       <div id="filelist">
         {#each files as file, i}
           {#if file.selected}
