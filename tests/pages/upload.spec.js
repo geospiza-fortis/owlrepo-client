@@ -1,46 +1,28 @@
-import fs from "node:fs";
 import { test, expect } from "@playwright/test";
 import { calculateJwkThumbprint, generalVerify, importJWK } from "jose";
-
-const NAMES = [1, 2, 3, 4].map(
-  (i) => `MapleLegends_01-12-2026_10-00-0${i}.png`,
-);
-const file = (name, buffer) => ({ name, mimeType: "image/png", buffer });
-
-/** A window of the game that only has the header of the search results. */
-async function makeScreenshot(page) {
-  const source = fs.readFileSync("src/lib/image.ts", "utf8");
-  const header = source.match(/data:image\/png;base64,[^"]+/)[0];
-  const png = await page.evaluate(async (header) => {
-    const image = new Image();
-    image.src = header;
-    await image.decode();
-    const canvas = document.createElement("canvas");
-    canvas.width = 800;
-    canvas.height = 600;
-    const context = canvas.getContext("2d");
-    context.fillRect(0, 0, 800, 600);
-    context.drawImage(image, 182, 131);
-    // continue the last line, since an edge would look different
-    context.drawImage(image, 0, 24, 435, 1, 182, 156, 435, 355);
-    return canvas.toDataURL("image/png").split(",")[1];
-  }, header);
-  return Buffer.from(png, "base64");
-}
-
-/** Answer an upload like the backend would. */
-async function answerUploads(page, response) {
-  await page.route("**/api/v1/token", (route) =>
-    route.fulfill({ json: { access_token: "secret" } }),
-  );
-  await page.route("**/api/v1/upload", (route) => route.fulfill(response));
-}
+import { answerUploads, file, makeScreenshot, NAMES } from "../helpers/upload";
 
 test.describe("Upload page", () => {
   test("renders heading", async ({ page }) => {
     await page.goto("/upload");
     await expect(page).toHaveTitle("Upload | OwlRepo");
     await expect(page.locator("h1")).toHaveText("Upload Owls");
+  });
+
+  test("has the instructions right below the drop area", async ({ page }) => {
+    await page.goto("/upload", { waitUntil: "networkidle" });
+    const area = await page.locator(".drop-area").boundingBox();
+    const heading = page.getByRole("heading", { name: "Upload Instructions" });
+    const { y } = await heading.boundingBox();
+    expect(y - area.y - area.height).toBeLessThan(45);
+  });
+
+  test("answers questions when they are opened", async ({ page }) => {
+    await page.goto("/upload");
+    const link = page.getByRole("link", { name: "Github releases page" });
+    await expect(link).toBeHidden();
+    await page.getByText("Is there a desktop client?").click();
+    await expect(link).toBeVisible();
   });
 
   test("shows top uploaders section", async ({ page }) => {
@@ -59,6 +41,32 @@ test.describe("Upload page", () => {
     ).toBeVisible({
       timeout: 30_000,
     });
+  });
+
+  test("takes the names of old and new Macs", async ({ page }) => {
+    await page.goto("/upload", { waitUntil: "networkidle" });
+    const png = await makeScreenshot(page);
+    const names = ["Screen Shot", "Screenshot"].flatMap((start) => [
+      `${start} 2026-12-01 at 9.05.00 AM.png`,
+      `${start} 2026-12-01 at 10.05.00\u202fPM.png`,
+      `${start} 2026-12-01 at 22.05.00.png`,
+    ]);
+    names.push(...names.map((name) => name.replace(/[ \u202f]/g, "_")));
+    await page.setInputFiles(
+      "#fileInput",
+      [
+        ...names,
+        "Screenshot 2026-12-01 100500.png",
+        "Screenshot 2026-13-01 at 10.05.00.png",
+      ].map((name) => file(name, png)),
+    );
+    await expect(
+      page.getByText(`${names.length} screenshots are ready`),
+    ).toBeVisible();
+    await expect(page.locator(".alert-danger li")).toHaveText([
+      /^Screenshot 2026-12-01 100500\.png: the name is not one/,
+      /^Screenshot 2026-13-01 at/,
+    ]);
   });
 
   test("rejects files that are not screenshots", async ({ page }) => {

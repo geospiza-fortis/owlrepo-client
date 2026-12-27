@@ -6,6 +6,7 @@
 // SQL, or messages of errors.
 import { browser } from "$app/env";
 import { page } from "$app/state";
+import { report } from "./report.js";
 import { toSlug } from "./slug.js";
 
 const ID = "G-NBGZYVSFSH";
@@ -66,13 +67,25 @@ interface Events {
   run_query: { kind: "own" | "template" | "shared"; result: "ok" | "error" };
 }
 
+/** Why a file was refused. Analytics only gets the reason. */
+export interface Refusal {
+  reason: FileReason;
+  name_kind?: "mac" | "game" | "other";
+  width?: number;
+  height?: number;
+}
+
 /** The reason why a screenshot cannot be used, with a message for people. */
 export class FileError extends Error {
-  reason: FileReason;
+  refusal: Refusal;
 
-  constructor(reason: FileReason, message: string) {
+  constructor(
+    reason: FileReason,
+    message: string,
+    detail?: Omit<Refusal, "reason">,
+  ) {
     super(message);
-    this.reason = reason;
+    this.refusal = { reason, ...detail };
   }
 }
 
@@ -127,9 +140,11 @@ export function track<Name extends keyof Events>(
 
 /** Count why files were refused, without their names. */
 export function trackRefused(
-  reasons: FileReason[],
+  refusals: Refusal[],
   by: "browser" | "server",
 ): void {
+  report(by, refusals);
+  const reasons = refusals.map(({ reason }) => reason);
   for (const reason of new Set(reasons)) {
     const files = reasons.filter((other) => other === reason).length;
     track("upload_refused", { reason, files, by });

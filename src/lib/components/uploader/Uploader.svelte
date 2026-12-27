@@ -6,6 +6,8 @@
   import { isTextField } from "#lib/fields.js";
   import { cropImage, dataURItoBlob, readDataAsync } from "#lib/image.js";
   import moment from "moment";
+  import { report } from "#lib/report.js";
+  import { lastUpload } from "#lib/store.js";
   import { requestUploadToken } from "#lib/token.js";
   import {
     describeRejected,
@@ -59,8 +61,8 @@
     clearErrors();
     unread = [];
     total = filelist.length;
-    /** @type {import("#lib/analytics.js").FileReason[]} */
-    const reasons = [];
+    /** @type {import("#lib/analytics.js").Refusal[]} */
+    const refusals = [];
     for (let i = 0; i < filelist.length; i++) {
       progress = i;
       try {
@@ -70,7 +72,7 @@
       } catch (e) {
         console.log(e);
         unread.push(e instanceof FileError ? e.message : e);
-        reasons.push(e instanceof FileError ? e.reason : "other");
+        refusals.push(e instanceof FileError ? e.refusal : { reason: "other" });
       }
     }
     files = [...files];
@@ -81,10 +83,10 @@
     progress = total;
     busy = false;
     track("upload_files", {
-      files: total - reasons.length,
-      refused: reasons.length,
+      files: total - refusals.length,
+      refused: refusals.length,
     });
-    trackRefused(reasons, "browser");
+    trackRefused(refusals, "browser");
   }
 
   // a phone shows a note instead of the form at first
@@ -163,7 +165,10 @@
       // an error does not always have a body
       let data = await resp.json().catch(() => ({}));
       let rejected = (data.rejected ?? []).map(describeRejected);
-      trackRefused((data.rejected ?? []).map(nameReason), "server");
+      trackRefused(
+        (data.rejected ?? []).map((file) => ({ reason: nameReason(file) })),
+        "server",
+      );
       if (resp.status !== 200 || !data.task_id) {
         failure = rejected.length
           ? "refused"
@@ -223,6 +228,9 @@
       busy = false;
       if (failure)
         track("upload_fail", { reason: failure, files: sent.length });
+      // the refused files are reported already
+      if (failure && failure !== "refused")
+        report("upload", Array(sent.length).fill({ reason: failure }));
     }
   }
 </script>
@@ -291,7 +299,7 @@
 
 <div id="container">
   <div id="wrapper">
-    <div id="filenames">
+    <div id="filenames" class:d-none={!files.length && !$lastUpload.task_id}>
       <div id="filelist">
         {#each files as file, i}
           {#if file.selected}

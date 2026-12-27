@@ -188,10 +188,4 @@
     max-width: 46rem;
     margin-bottom: 0.5rem;
   }
-  details {
-    border-top: 1px solid var(--owl-table-hover);
-  }
-  summary {
-    padding: 0.75rem 0;
-  }
 </style>
