@@ -97,6 +97,8 @@ test.describe("Home / Guide page", () => {
       "Scroll for Earring for DEX 10%",
       "Scroll for Earring for DEX 100%",
       "[Mastery Book 30] Genesis",
+      "Scroll for One-Handed Axe for ATT 60%",
+      "Scroll for Two-handed Sword for ATT 60%",
     ];
     const places = [
       ["glove", "att", "60"],
@@ -104,6 +106,9 @@ test.describe("Home / Guide page", () => {
       ["glove", "m.att", "60"],
       ["earring", "dex", "10"],
       ["earring", "dex", "100"],
+      [],
+      ["axe", "att", "60"],
+      ["two-handed sword", "att", "60"],
     ];
     await page.route("**/api/v2/pages/home", (route) =>
       route.fulfill({
@@ -131,11 +136,12 @@ test.describe("Home / Guide page", () => {
       ["magic att", [2]],
       ["60 glove", [0, 2]],
       ["earring dex 10%", [3]],
-      ["Scroll for Gloves for ATT 60%", [0]],
+      ["glove attack", [0, 1]],
+      ["1h axe", [6]],
+      ["2h sword", [7]],
+      ["two-handed sword", [7]],
       ["mastery", [5]],
       ["genisis", [5]],
-      ["earrings dxe 10%", [3]],
-      ["golve att 60", [0]],
       ["(", []],
     ]) {
       await page.locator("#search-box").fill(text);

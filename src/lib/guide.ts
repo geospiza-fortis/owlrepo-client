@@ -1,7 +1,6 @@
 import { daysSinceUpdate } from "#lib/age.js";
 import type { IndexedItem } from "#lib/prices.js";
 import Fuse from "fuse.js";
-import { escapeRegExp } from "lodash-es";
 
 /** Where an item is shown on Home. */
 interface Place {
@@ -102,6 +101,14 @@ function cardColor(percent: string): string {
   return `var(--owl-card-${(CATEGORIES.indexOf(percent) % 7) + 1})`;
 }
 
+/** The category as the card shows it. Only the full name of an axe has the hands. */
+function getLabel(category: string, name: string): string {
+  const item = category.split(" ").at(-1);
+  if (name.toLowerCase().includes("one-handed")) return `1h ${item}`;
+  if (name.toLowerCase().includes("two-handed")) return `2h ${item}`;
+  return category;
+}
+
 function transform(index: IndexedItem[], category: CategorizedScroll[]) {
   let category_data: Record<string, Place> = {
     // normal scrolls
@@ -148,49 +155,38 @@ function transform(index: IndexedItem[], category: CategorizedScroll[]) {
     .map((row) => ({
       ...category_data[row.search_item],
       ...row,
+      label: getLabel(category_data[row.search_item].category, row.search_item),
       days_since_update: daysSinceUpdate(row.search_item_timestamp),
     }));
 
   return price_data;
 }
 
-/** The short and the long names in the same words, without plurals. */
-const simplify = (text: string) =>
-  text
-    .toLowerCase()
-    .replace(/[[\]]/g, "")
-    .replace(/(one|two)[- ]handed/g, (_, n) => (n === "one" ? "1h" : "2h"))
-    .replace(/magic att/g, "m.att")
-    .replace(/s\b/g, "")
-    .trim();
+const toWords = (text: string) => text.toLowerCase().split(" ").filter(Boolean);
 
-/** Find items where each word of the search starts one of their words. */
-function createSearch<T extends Place & { search_item: string }>(rows: T[]) {
-  const items = rows.map((row) => ({
-    row,
-    text: simplify(
-      `${row.category} ${row.stat} ${row.percent} ${row.search_item}`,
-    ),
-  }));
-  const words = [...new Set(items.flatMap(({ text }) => text.split(/\s+/)))];
-  const fuse = new Fuse(words, { threshold: 0.4 });
-  const sort = (word: string) => word.split("").sort().join("");
-  // typos: the word with the same letters, or the most similar one
-  const correct = (typed: string) =>
-    words.find((word) => sort(word) === sort(typed)) ??
-    fuse.search(typed)[0]?.item;
-  const find = (word: string, from = items) => {
-    // 10 is not 100
-    const end = /\d$/.test(word) ? "(?!\\d)" : "";
-    const pattern = new RegExp(`(^|\\s)${escapeRegExp(word)}${end}`);
-    return from.filter(({ text }) => pattern.test(text));
-  };
-  return (query: string): T[] => {
-    let found = items;
-    for (const typed of simplify(query).split(/\s+/)) {
-      const word = find(typed).length ? typed : correct(typed);
-      found = word ? find(word, found) : [];
-    }
+/**
+ * Find items that have all words of a search, or the start of them. This looks
+ * at the names on the cards first, then at the full names, and then for typos.
+ */
+function createSearch(rows: ReturnType<typeof transform>) {
+  const items = rows.map((row) => {
+    const short = `${row.label} ${row.stat} ${row.percent}%`;
+    return { row, short, full: `${short} ${row.search_item}` };
+  });
+  const fuse = new Fuse(items, { keys: ["full"], threshold: 0.4 });
+  return (query: string) => {
+    const find = (key: "short" | "full") =>
+      items.filter((item) => {
+        const words = toWords(item[key]);
+        return toWords(query).every((typed) =>
+          words.some(
+            (word) => word.startsWith(typed) || typed.startsWith(word),
+          ),
+        );
+      });
+    let found = find("short");
+    if (!found.length) found = find("full");
+    if (!found.length) found = fuse.search(query).map(({ item }) => item);
     return found.map(({ row }) => row);
   };
 }

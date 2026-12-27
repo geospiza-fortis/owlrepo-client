@@ -29,7 +29,7 @@
 >
   <td class="category-cell">
     <a href="/items/{toSlug(row.search_item)}" title={row.search_item}>
-      {row.category.replace("one-handed", "1h").replace("two-handed", "2h")}
+      {row.label}
     </a>
     {#if showTooltip}
       <div class="tooltip-overlay">
