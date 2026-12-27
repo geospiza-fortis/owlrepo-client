@@ -2,7 +2,13 @@ import { test, expect } from "@playwright/test";
 
 test.use({ viewport: { width: 390, height: 844 } });
 
-for (const path of ["/", "/items", "/upload", "/explore"]) {
+for (const path of [
+  "/",
+  "/items",
+  "/upload",
+  "/explore",
+  "/about/assistants",
+]) {
   test(`${path} does not scroll sideways on a phone`, async ({ page }) => {
     await page.goto(path, { waitUntil: "networkidle" });
     const extra = await page.evaluate(

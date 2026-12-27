@@ -21,7 +21,7 @@ const CACHE = { ttlMs: 60 * 60 * 1000, cacheScope: "public" };
 
 const LIST = {
   tools: Object.entries(TOOLS).map(
-    ([name, { title, description, properties, required }]) => ({
+    ([name, { title, description, properties, required, isSending }]) => ({
       name,
       title,
       description,
@@ -31,7 +31,11 @@ const LIST = {
         required,
         additionalProperties: false,
       },
-      annotations: { readOnlyHint: true, openWorldHint: false },
+      annotations: {
+        readOnlyHint: !isSending,
+        ...(isSending && { destructiveHint: false, idempotentHint: false }),
+        openWorldHint: false,
+      },
     }),
   ),
 };

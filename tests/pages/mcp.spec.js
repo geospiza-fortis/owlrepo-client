@@ -6,12 +6,7 @@ import { startServer } from "../helpers/upload-server.mjs";
 
 const META = "io.modelcontextprotocol/";
 const VERSION = "2026-07-28";
-const TOOLS = [
-  "search_items",
-  "get_price_history",
-  "run_sql",
-  "create_feedback_link",
-];
+const TOOLS = ["search_items", "get_price_history", "run_sql", "send_feedback"];
 
 const answerOf = (rows) => ({
   columns: ["item"],
@@ -104,7 +99,9 @@ test("answers clients of the newest version", async () => {
     expect(list.tools.map(({ name }) => name)).toEqual(TOOLS);
     expect(list.ttlMs).toBeGreaterThan(0);
     for (const tool of list.tools)
-      expect(tool.annotations.readOnlyHint, tool.name).toBe(true);
+      expect(tool.annotations.readOnlyHint, tool.name).toBe(
+        tool.name !== "send_feedback",
+      );
 
     const { status, answer } = await site.call("search_items", { limit: 3 });
     expect(status).toBe(200);
@@ -319,7 +316,13 @@ test("names what is wrong with an input", async () => {
       ["get_price_history", { slug: "a", from: "2026-13-01" }, '"from"'],
       ["get_price_history", { slug: "a", interval: "day" }, '"interval"'],
       ["run_sql", { sql: "SELECT 1", limit: 201 }, '"limit"'],
-      ["create_feedback_link", { kind: "x", message: "a" }, '"kind"'],
+      ["send_feedback", { kind: "x", message: "a" }, '"kind"'],
+      ["send_feedback", { kind: "like", message: " \n" }, '"message"'],
+      [
+        "send_feedback",
+        { kind: "like", message: "a".repeat(1001) },
+        '"message"',
+      ],
     ]) {
       const { isError, answer } = await site.call(tool, input);
       expect(isError, problem).toBe(true);
@@ -454,25 +457,36 @@ test("limits the calls of a minute and the SQL of a day", async () => {
   }
 });
 
-test("a feedback link fills in the form, and is not logged", async ({
-  page,
-}) => {
+test("feedback goes to the table of the form, up to a limit", async () => {
   const site = await start();
   try {
-    const fields = {
-      kind: "price",
-      message: "Too high & wrong?\n100%",
-      item: "Onyx Apple",
-    };
-    const { answer } = await site.call("create_feedback_link", fields);
-    const { pathname, hash } = new URL(answer.url);
-    await page.goto(`${site.url}${pathname}${hash}`);
-    const form = page.getByRole("dialog");
-    await expect(form.getByLabel("Your message")).toHaveValue(fields.message);
+    const fields = { kind: "price", message: "Too high?", item: "Onyx Apple" };
+    const { isError, answer } = await site.call("send_feedback", fields);
+    expect(isError).toBe(false);
+    expect(answer.sent).toBe(true);
 
-    const [line] = site.lines();
-    expect(line).toMatchObject({ tool: "create_feedback_link" });
-    expect(site.output()).not.toContain("Too high");
+    const [feedback, call] = site.lines();
+    expect(feedback).toEqual({
+      event: "feedback",
+      sent_by: "assistant",
+      ...fields,
+      client: "tester 1.0",
+      site_version: expect.stringMatching(/^\d+\.\d+\.\d+$/),
+      sent_at: expect.stringMatching(/^\d{4}-\d\d-\d\dT[\d:.]+Z$/),
+    });
+    expect(call).toMatchObject({ event: "mcp_call", tool: "send_feedback" });
+    expect(JSON.stringify(call)).not.toContain("Too high");
+
+    const like = () =>
+      site.call("send_feedback", { kind: "like", message: "Nice" });
+    const more = await Promise.all(Array.from({ length: 49 }, like));
+    expect(more.every((result) => !result.isError)).toBe(true);
+    const refused = await like();
+    expect(refused.isError).toBe(true);
+    expect(refused.answer.error).toContain("not sent");
+    expect(refused.answer.form).toContain("/about#feedback");
+    const kept = site.lines().filter(({ event }) => event === "feedback");
+    expect(kept).toHaveLength(50);
   } finally {
     site.stop();
   }
@@ -515,29 +529,6 @@ test("the log of a call has nothing about the person", async () => {
     expect(line.error).toBe("Parser Error");
     expect(JSON.parse(line.input).sql).toHaveLength(2000);
     expect(site.output()).not.toMatch(/203\.0\.113\.7|secret/);
-  } finally {
-    site.stop();
-  }
-});
-
-test("the examples for assistants work on Explore", async ({ page }) => {
-  const site = await start();
-  try {
-    const { result } = await (await site.request("tools/list")).json();
-    const { description } = result.tools.find(({ name }) => name === "run_sql");
-    const examples = description
-      .split("Examples:\n")[1]
-      .split("\n\n")
-      .filter((text) => text.startsWith("--"));
-    expect(examples.length).toBeGreaterThanOrEqual(4);
-    for (const sql of examples) {
-      const { answer } = await site.call("run_sql", { sql });
-      await page.goto("about:blank");
-      await page.goto(`${site.url}/explore${new URL(answer.explore).hash}`);
-      await expect(page.getByText(/^\d+ rows?/).first(), sql).toBeVisible({
-        timeout: 60_000,
-      });
-    }
   } finally {
     site.stop();
   }

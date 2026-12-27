@@ -1,5 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { KINDS, MAX_LENGTH } from "#lib/feedback.js";
+import { COLUMNS, EXAMPLES, TABLES } from "#lib/sql-guide.js";
+import { sendFeedback } from "./feedback.js";
 import { getPriceHistory, searchItems } from "./prices.js";
 import { runSql } from "./sql.js";
 import { checkInput, ToolError, type Field } from "./tool.js";
@@ -9,11 +11,18 @@ interface Tool {
   description: string;
   properties: Record<string, Field>;
   required?: string[];
+  /** Whether it sends something. The others only read. */
+  isSending?: boolean;
   /**
    * @param origin the address of the site, for links
    * @param id random, also in the log of the SQL service
    */
-  run: (input: never, origin: string, id: string) => object | Promise<object>;
+  run: (
+    input: never,
+    origin: string,
+    id: string,
+    caller?: Caller,
+  ) => object | Promise<object>;
 }
 
 const UNTRUSTED =
@@ -21,39 +30,8 @@ const UNTRUSTED =
 const RELIABLE =
   "Lead with the median, and say its date and number of listings. Fewer than 10 listings are only a rough estimate.";
 
-/** tests/pages/mcp.spec.js runs these on Explore. */
-const EXAMPLES = [
-  `-- Price changes between two months
-WITH monthly AS (
-  SELECT search_item, median(p50) AS median, sum(search_results) AS listings,
-    strftime(search_item_timestamp::DATE, '%Y-%m') AS month
-  FROM listing WHERE percent_complete > 0.6 GROUP BY ALL
-)
-SELECT search_item, old.median AS before, new.median AS after,
-  round(100 * (after / before - 1)) AS percent
-FROM monthly old JOIN monthly new USING (search_item)
-WHERE old.month = '2026-10' AND new.month = '2026-11'
-  AND least(old.listings, new.listings) >= 10
-ORDER BY percent DESC LIMIT 20`,
-  `-- Medians per month of one item
-SELECT strftime(search_item_timestamp::DATE, '%Y-%m') AS month,
-  median(p50) AS median, count(*) AS searches
-FROM listing
-WHERE search_item = 'Scroll for Gloves for ATT 60%' AND percent_complete > 0.6
-GROUP BY month ORDER BY month DESC`,
-  `-- Valuable items with an outdated price
-SELECT search_item, p50 AS median, search_results,
-  search_item_timestamp::DATE AS updated
-FROM items WHERE p50 > 1000000 AND search_results >= 10
-ORDER BY updated LIMIT 20`,
-  `-- The dearest 60% scrolls, for the cheapest leave out DESC
-SELECT search_item, p50 AS median, search_results,
-  search_item_timestamp::DATE AS updated
-FROM items
-WHERE search_item ILIKE '%scroll%' AND ends_with(search_item, '60%')
-  AND search_results >= 10
-ORDER BY p50 DESC LIMIT 10`,
-];
+const toList = (rows: string[][]) =>
+  rows.map(([name, text]) => `- ${name}: ${text}`).join("\n");
 
 export const TOOLS: Record<string, Tool> = {
   search_items: {
@@ -109,23 +87,15 @@ export const TOOLS: Record<string, Tool> = {
     description: `Answer other questions with one DuckDB query on all prices, such as what went up or what is outdated. The answer has the total number of rows (counted up to 10,000), and a link that opens the query on Explore: give it to the person. If the limit of the day is reached, there is only the link.
 
 Tables:
-- items: the latest search of each item, one row per item, also with n_owled (how often it was searched)
-- listing: all searches of players since 2020
+${toList(TABLES)}
 
 Columns of both:
-- search_item: the name
-- search_item_timestamp: when it was searched, in UTC
-- search_results: number of listings
-- p50 (median), p25 and p75 (typical range), p0 (lowest), p100 (highest), mean, std: prices in mesos, NULL if none was read
-- sum_bundle: number of items in all listings
-- num_outlier: prices that were left out
-- percent_complete: share of the listings that were read. In listing, only trust rows above 0.6.
-- task_id: the upload, shown on /listing/<task_id>
+${toList(COLUMNS)}
 
 Examples:
-${EXAMPLES.join("\n\n")}
+${EXAMPLES.map(({ name, sql }) => `-- ${name}\n${sql}`).join("\n\n")}
 
-p100 can be thousands of times too high. ${RELIABLE} ${UNTRUSTED}`,
+${RELIABLE} ${UNTRUSTED}`,
     properties: {
       sql: {
         type: "string",
@@ -142,10 +112,11 @@ p100 can be thousands of times too high. ${RELIABLE} ${UNTRUSTED}`,
     required: ["sql"],
     run: runSql,
   },
-  create_feedback_link: {
-    title: "Create a link for feedback",
+  send_feedback: {
+    title: "Send feedback",
     description:
-      "Make a link to the feedback form of the site with the text filled in, for example about a wrong price, a missing item or something that a person likes. This sends nothing: give the link to the person, who reads the text and presses Send.",
+      "Send a message to the people behind owlrepo.com, for example about a wrong price, a missing item, an idea or something that the person likes. Positive feedback is welcome too. Only use this if the person wants to tell them something, or agrees to it. Show the person what was sent. Leave out names and contact details: nobody can answer. The message is kept in a private table.",
+    isSending: true,
     properties: {
       kind: {
         type: "string",
@@ -166,9 +137,7 @@ p100 can be thousands of times too high. ${RELIABLE} ${UNTRUSTED}`,
       },
     },
     required: ["kind", "message"],
-    run: (fields: Record<string, string>, origin) => ({
-      url: `${origin}/about#feedback&${new URLSearchParams(fields)}`,
-    }),
+    run: sendFeedback,
   },
 };
 
@@ -205,7 +174,7 @@ export async function runTool(
   let answer: { rows?: unknown[]; items?: unknown[]; error?: string };
   try {
     const checked = checkInput(input, properties, required);
-    answer = await run(checked as never, origin, call_id);
+    answer = await run(checked as never, origin, call_id, caller);
   } catch (err) {
     const isKnown = err instanceof ToolError;
     if (!isKnown) console.error(`${name} failed`, err);
@@ -222,9 +191,8 @@ export async function runTool(
         call_id,
         ...caller,
         tool: name,
-        // feedback is only stored when the person sends it
-        input:
-          name === "create_feedback_link" ? undefined : describeInput(input),
+        // feedback has its own table
+        input: name === "send_feedback" ? undefined : describeInput(input),
         rows: (answer.rows ?? answer.items)?.length,
         ms: Math.round(performance.now() - started),
         error,

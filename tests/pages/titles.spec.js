@@ -14,6 +14,7 @@ for (const [path, name, title = name] of [
   ["/explore", "Explore"],
   ["/personal", "Your uploads"],
   ["/about", "About"],
+  ["/about/assistants", "Ask an AI assistant"],
   ["/version", "Version"],
   ["/screenshots", "Screenshots"],
   ["/this-page-does-not-exist", "404"],

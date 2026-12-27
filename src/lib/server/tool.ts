@@ -50,8 +50,8 @@ export function checkInput(
   properties: Record<string, Field>,
   required: string[] = [],
 ) {
-  const given = Object.entries(Object(input) as object).filter(
-    ([, value]) => value != null && value !== "",
+  const given = Object.entries(Object(input) as object).filter(([, value]) =>
+    typeof value === "string" ? value.trim() : value != null,
   );
   const checked: Record<string, unknown> = {};
   for (const [name, text] of given) {
