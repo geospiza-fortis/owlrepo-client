@@ -37,6 +37,10 @@
     else addEventListener("load", register, { once: true });
   });
 
+  // the form for feedback also gets the item of the page
+  let item = $derived(page.data.searchItemName);
+  let feedback = $derived(item ? `&item=${encodeURIComponent(item)}` : "");
+
   // a search, an order or a page number is not another page
   if (browser) startAnalytics();
   const isOther = ({ from, to }) => from?.url.pathname !== to?.url.pathname;
@@ -55,6 +59,12 @@
   {#each outside as { text, href, target }}
     <a {href} {target}>{text}<span aria-hidden="true">&nbsp;↗</span></a>
   {/each}
+  <!-- the form scrolls to itself, and SvelteKit would scroll to the top -->
+  <a
+    href="/about#feedback{feedback}"
+    data-click="feedback"
+    data-sveltekit-reset="false">Feedback</a
+  >
   <a class="version" href="/version">OwlRepo __VERSION__</a>
 </footer>
 <PhoneTabs path={segment} />

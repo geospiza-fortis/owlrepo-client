@@ -15,6 +15,7 @@ for (const [path, content] of [
       /^Forum thread/,
       /^Desktop client for Windows/,
       /^Source code/,
+      "Feedback",
       /^OwlRepo \d/,
     ]);
     const x = async (element) => (await element.boundingBox()).x;
