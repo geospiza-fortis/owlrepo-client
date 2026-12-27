@@ -43,13 +43,13 @@ const pick = <T, K extends keyof T>(rows: T[], fields: readonly K[]) =>
       Object.fromEntries(fields.map((key) => [key, row[key]])) as Pick<T, K>,
   );
 
-async function getExport(name: string): Promise<Export> {
+export async function getExport(name: string): Promise<Export> {
   const entry = await getQuery(name);
   if (!isExport(entry)) throw new Error(`GCS returned ${entry.status}`);
   return entry;
 }
 
-async function parse<T>(entry: Export): Promise<T> {
+export async function parse<T>(entry: Export): Promise<T> {
   return JSON.parse((await decompress(entry.body)).toString());
 }
 

@@ -153,6 +153,13 @@
   </p>
 </details>
 <details>
+  <summary>Can I ask my AI assistant about prices?</summary>
+  <p>
+    Yes, with an assistant that can connect to other sites, such as Claude. See
+    <a href="/about/assistants">how to connect it</a>.
+  </p>
+</details>
+<details>
   <summary>Can I use the data myself?</summary>
   <p>
     Yes. The uploads and prices are public in BigQuery at

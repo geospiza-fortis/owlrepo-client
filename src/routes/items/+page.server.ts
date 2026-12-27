@@ -1,39 +1,10 @@
 import { daysSinceUpdate } from "#lib/age.js";
-import { createSearch, sortLatest } from "#lib/item-search.js";
-import { isNamed } from "#lib/missing.js";
-import type { IndexedItem } from "#lib/prices.js";
-import { toSlug } from "#lib/slug.js";
+import { loadItems, type Item } from "#lib/server/items.js";
 import type { PageServerLoad } from "./$types";
 
 const PAGE_SIZE = 20;
 
-type Item = IndexedItem & { slug: string };
-
-let cache: Item[] | null = null;
-let cacheExpires: string | null = null;
-
 const time = (timestamp: string) => new Date(timestamp || 0).getTime();
-
-async function fetchIndex(fetch: typeof globalThis.fetch): Promise<Item[]> {
-  const stale = !cacheExpires || new Date(cacheExpires).getTime() < Date.now();
-
-  if (cache && !stale) {
-    return cache;
-  }
-
-  const resp = await fetch("/api/v2/query/search_item_index");
-  if (!resp.ok) throw new Error(`the index returned ${resp.status}`);
-
-  const items = ((await resp.json()) as IndexedItem[]).filter(isNamed);
-  const augmented = sortLatest(
-    items.map((item) => ({ ...item, slug: toSlug(item.search_item) })),
-  );
-
-  cacheExpires = resp.headers.get("expires");
-  cache = augmented;
-
-  return augmented;
-}
 
 const SORTABLE_FIELDS = [
   "search_item_timestamp",
@@ -51,11 +22,12 @@ type SortField = (typeof SORTABLE_FIELDS)[number];
 const DEFAULT_SORT: SortField = "n_owled";
 const DEFAULT_DIR = "desc";
 
-export const load: PageServerLoad = async ({ fetch, url }) => {
+export const load: PageServerLoad = async ({ url }) => {
   let items: Item[] = [];
+  let search: (text: string) => Item[] = () => [];
   let failed = false;
   try {
-    items = await fetchIndex(fetch);
+    ({ items, search } = await loadItems());
   } catch (err) {
     console.error("could not load the items", err);
     failed = true;
@@ -72,7 +44,7 @@ export const load: PageServerLoad = async ({ fetch, url }) => {
   let filtered = items;
 
   if (q) {
-    filtered = createSearch(items)(q);
+    filtered = search(q);
   }
 
   // the best matches are first, unless people chose another order

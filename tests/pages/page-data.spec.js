@@ -39,7 +39,7 @@ test.describe("Page data", () => {
     }
   });
 
-  test("counts and history match the export", async ({ request }) => {
+  test("counts and the price history match the export", async ({ request }) => {
     const listing = await (
       await get(request, "query/search_item_listing")
     ).json();
@@ -53,8 +53,11 @@ test.describe("Page data", () => {
     const history = await (
       await get(request, `items/${toSlug(item.search_item)}/history`)
     ).json();
-    const rows = history.filter((x) => x.search_item === item.search_item);
-    expect(rows).toHaveLength(item.num_owls);
+    const isValid = (x) =>
+      x.search_item === item.search_item &&
+      x.percent_complete > 0.6 &&
+      x.p50 !== null;
+    expect(history.searches).toBe(listing.filter(isValid).length);
   });
 
   test("unknown pages and items are not found", async ({ request }) => {

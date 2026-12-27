@@ -7,6 +7,7 @@ const staticRoutes = [
   { path: "/items", changefreq: "daily", priority: "0.8" },
   { path: "/explore", changefreq: "weekly", priority: "0.7" },
   { path: "/about", changefreq: "monthly", priority: "0.3" },
+  { path: "/about/assistants", changefreq: "monthly", priority: "0.3" },
 ];
 
 function toLastmod(timestamp: string | null): string | null {
