@@ -91,6 +91,12 @@ function validateFilenameMac(filename: string): boolean {
   return date.isBetween(moment("2015-04-01"), moment().add(1, "day"));
 }
 
+/** What could have given a file its name. */
+function getNameKind(filename: string) {
+  if (/^screen[ _]?shot.*[ _]at[ _]/i.test(filename)) return "mac";
+  return /^maple/i.test(filename) ? "game" : "other";
+}
+
 async function parseFile(
   filename: string,
   dataUrl: string,
@@ -99,6 +105,7 @@ async function parseFile(
     throw new FileError(
       "name",
       `${filename}: the name is not one that the game gives a screenshot, like MapleLegends_01-12-2026_10-00-00.png. Please choose the original file.`,
+      { name_kind: getNameKind(filename) },
     );
   }
 
@@ -142,6 +149,7 @@ async function parseFile(
     throw new FileError(
       "size",
       `${filename}: the size of ${uncropped.width}x${uncropped.height} is not one of the game. Please choose the original screenshot, without cropping or resizing it.`,
+      { width: uncropped.width, height: uncropped.height },
     );
   }
 
