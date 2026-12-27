@@ -421,6 +421,7 @@ test("only the link is left without the service", async () => {
 });
 
 test("limits the calls of a minute and the SQL of a day", async () => {
+  test.slow();
   const site = await start(undefined, [
     "--import",
     "./tests/helpers/skip-minutes.mjs",
@@ -431,7 +432,7 @@ test("limits the calls of a minute and the SQL of a day", async () => {
     await new Promise((resolve) => setTimeout(resolve, 50));
   };
   try {
-    for (let done = 0; done < 500; done += 100) {
+    for (let done = 0; done < 10_000; done += 100) {
       const answers = await Promise.all(Array.from({ length: 100 }, ask));
       expect(answers.every(({ isError }) => isError === false)).toBe(true);
       await skipMinute();
@@ -440,7 +441,7 @@ test("limits the calls of a minute and the SQL of a day", async () => {
     expect(refused.isError).toBe(true);
     expect(refused.answer.error).toContain("today");
     expect(refused.answer.explore).toContain("/explore#q=");
-    expect(site.sql.calls.queries).toHaveLength(500);
+    expect(site.sql.calls.queries).toHaveLength(10_000);
 
     // the other tools still work, until there are too many calls of all kinds
     const search = () => site.call("search_items", { limit: 1 });
@@ -449,7 +450,7 @@ test("limits the calls of a minute and the SQL of a day", async () => {
     expect(statuses.filter((status) => status === 200)).toHaveLength(119);
     expect(statuses.filter((status) => status === 429)).toHaveLength(6);
     // and these are not logged
-    expect(site.lines()).toHaveLength(620);
+    expect(site.lines()).toHaveLength(10_120);
     await skipMinute();
     expect((await search()).status).toBe(200);
   } finally {

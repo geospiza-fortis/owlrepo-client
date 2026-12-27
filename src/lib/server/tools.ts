@@ -84,7 +84,7 @@ export const TOOLS: Record<string, Tool> = {
   },
   run_sql: {
     title: "Run SQL on all prices",
-    description: `Answer other questions with one DuckDB query on all prices, such as what went up or what is outdated. The answer has the total number of rows (counted up to 10,000), and a link that opens the query on Explore: give it to the person. If the limit of the day is reached, there is only the link.
+    description: `Answer other questions with one DuckDB query on all prices, such as what went up or what is outdated. The answer has the total number of rows (counted up to 10,000), and a link that opens the query on Explore: give it to the person. If SQL is not available, there is only the link.
 
 Tables:
 ${toList(TABLES)}

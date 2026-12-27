@@ -116,14 +116,6 @@
   </li>
 </ul>
 
-<h2>Is there a limit?</h2>
-<p>
-  Yes, for all people together: 120 calls a minute, 500 SQL queries a day and 50
-  messages of feedback a day. When the SQL queries of a day are used up, the
-  assistant can still look up items, and you can run the query on
-  <a href="/explore">Explore</a>.
-</p>
-
 <h2>What is recorded?</h2>
 <p>
   Each call is recorded for a year: the tool, what the assistant sent to it, the

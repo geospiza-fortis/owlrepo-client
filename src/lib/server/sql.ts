@@ -19,8 +19,8 @@ interface Answer {
   milliseconds: number;
 }
 
-/** Keeps the service in the free tier. */
-const takeQuery = createLimit(500, DAY_MS);
+/** Far more than people ask. It only stops a script that never ends. */
+const takeQuery = createLimit(10_000, DAY_MS);
 
 let token = { text: "", expires: 0 };
 
@@ -82,7 +82,7 @@ export async function runSql(
   if (!takeQuery())
     throw fail(
       429,
-      "The free limit of SQL queries for today is reached. The other tools still work.",
+      "There were too many SQL queries today. The other tools still work.",
     );
   let response: Response;
   let text: string;
