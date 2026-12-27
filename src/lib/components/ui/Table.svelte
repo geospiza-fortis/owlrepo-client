@@ -1,14 +1,14 @@
 <script>
   /**
-   * @type {{ look?: "page" | "scroll" | "card", children: import("svelte").Snippet }}
-   * "scroll" is for many rows and columns in a small space, "card" for the
-   * colored cards of Home.
+   * @type {{ look?: "page" | "scroll" | "board", children: import("svelte").Snippet }}
+   * "scroll" is for many rows and columns in a small space, "board" for the
+   * prices of Home, which bring their own styles.
    */
   let { look = "page", children } = $props();
 </script>
 
-{#if look === "card"}
-  <table class="table table-sm table-hover">{@render children()}</table>
+{#if look === "board"}
+  <table>{@render children()}</table>
 {:else}
   <div class="table-responsive" class:scroll={look === "scroll"}>
     <table

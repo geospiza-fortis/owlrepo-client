@@ -1,5 +1,5 @@
 <script>
-  import Guide from "#lib/components/guide/Guide.svelte";
+  import PriceBoard from "#lib/components/board/PriceBoard.svelte";
   import Seo from "#lib/components/Seo.svelte";
 </script>
 
@@ -11,5 +11,5 @@
 <h1 class="visually-hidden">MapleLegends prices</h1>
 
 <div class="page-top">
-  <Guide />
+  <PriceBoard />
 </div>

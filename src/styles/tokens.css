@@ -17,15 +17,11 @@
   --owl-age-2: #ffefae;
   --owl-age-4: #ffc6ae;
   --owl-age-6: #ffaebf;
-  /* the cards of Home, from https://www.schemecolor.com/pastel-calm.php */
-  --owl-card-text: #000;
-  --owl-card-1: #f9f0c1;
-  --owl-card-2: #b19cd9;
-  --owl-card-3: #f4cda6;
-  --owl-card-4: #cfcfc4;
-  --owl-card-5: #a5c8e4;
-  --owl-card-6: #c0eccc;
-  --owl-card-7: #f6a8a6;
+  /* the prices of Home */
+  --owl-board-old: #a3a3a3;
+  --owl-board-high: #26323a;
+  --owl-board-line: #333;
+  --owl-board-hover: #3a4a56;
   --owl-hover-box: #191919;
   --owl-own-row: #a3c3b0;
   --owl-own-row-text: #333;

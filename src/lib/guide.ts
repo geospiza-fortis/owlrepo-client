@@ -3,7 +3,7 @@ import type { IndexedItem } from "#lib/prices.js";
 
 /** Where an item is shown on Home. */
 interface Place {
-  /** the card, see CATEGORIES */
+  /** the success rate, or the kind of item */
   percent: string;
   /** items of one category are next to each other */
   category: string;
@@ -13,19 +13,9 @@ interface Place {
 /** A scroll of the export mllib_scrolls_category. */
 export interface CategorizedScroll extends Place {
   name: string;
+  is_weapon: boolean;
 }
 
-const CATEGORIES = [
-  "10",
-  "30",
-  "60",
-  "70",
-  "100",
-  "coins",
-  "etc",
-  "ores",
-  "mastery",
-];
 const ETC_DATA = Object.fromEntries(
   Object.entries({
     "Clean Slate Scroll 20%": {
@@ -95,11 +85,6 @@ const ORES = Object.fromEntries(
   ]),
 );
 
-/** The color of a card, see --owl-card-1 to --owl-card-7. */
-function cardColor(percent: string): string {
-  return `var(--owl-card-${(CATEGORIES.indexOf(percent) % 7) + 1})`;
-}
-
 function transform(index: IndexedItem[], category: CategorizedScroll[]) {
   let category_data: Record<string, Place> = {
     // normal scrolls
@@ -152,4 +137,4 @@ function transform(index: IndexedItem[], category: CategorizedScroll[]) {
   return price_data;
 }
 
-export { CATEGORIES, cardColor, transform };
+export { transform };
