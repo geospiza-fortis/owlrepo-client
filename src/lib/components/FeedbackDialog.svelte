@@ -9,6 +9,7 @@
 
   const KINDS = [
     { value: "", label: "Please choose" },
+    { value: "like", label: "Something I like" },
     { value: "price", label: "Wrong price" },
     { value: "missing", label: "Something is missing" },
     { value: "broken", label: "Something is broken" },
@@ -102,7 +103,8 @@
       <CloseButton onclick={() => dialog.close()} />
     </div>
     <p>
-      Messages are read, but not answered. For a conversation, use the
+      Ideas, problems and kind words are all welcome. Messages are read, but not
+      answered. For a conversation, use the
       <a href={forum.href}>forum thread</a>. Your message is signed with
       <a href="/personal#sign">your key</a>, like your uploads. Please leave out
       personal details.

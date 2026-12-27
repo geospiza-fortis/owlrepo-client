@@ -180,6 +180,17 @@ for (const path of ["/about", "/items?q=scroll"]) {
   });
 }
 
+test("is also a place for kind words", async ({ page }) => {
+  await visit(page, "/");
+  await link(page, "Feedback").click();
+  await expect(dialog(page)).toContainText("kind words are all welcome");
+  await expect(kind(page)).toHaveValue("");
+  await kind(page).selectOption("Something I like");
+  await text(page).fill("Thank you for the site!");
+  await send(page).click();
+  await expect(dialog(page)).toContainText("Thanks, your message was sent.");
+});
+
 test("keeps the message when it could not be sent", async ({ page }) => {
   await visit(page, "/about#feedback&kind=other");
   for (const [message, answer] of [
