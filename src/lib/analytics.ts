@@ -63,6 +63,8 @@ interface Events {
     reason: UploadFailure;
     files: number;
   };
+  /** Without anything that people wrote. "ui_click" tells where it was opened. */
+  feedback_sent: Record<never, never>;
   load_error: { what: string };
   run_query: { kind: "own" | "template" | "shared"; result: "ok" | "error" };
 }

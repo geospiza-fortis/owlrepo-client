@@ -2,7 +2,7 @@
   import { onMount } from "svelte";
   import { downloadJSON } from "#lib/download.js";
   import { forum } from "#lib/menu.js";
-  import FeedbackForm from "#lib/components/FeedbackForm.svelte";
+  import FeedbackLink from "#lib/components/FeedbackLink.svelte";
   import LoadError from "#lib/components/LoadError.svelte";
   import Preload from "#lib/components/Preload.svelte";
   import Seo from "#lib/components/Seo.svelte";
@@ -171,9 +171,8 @@
 <p class="mt-4">
   Questions? Ask in the <a href={forum.href}>forum thread</a> or contact
   <a href="https://geospiza.me/">geospiza</a>.
+  <FeedbackLink>Send feedback</FeedbackLink>
 </p>
-
-<FeedbackForm />
 
 <style>
   p {

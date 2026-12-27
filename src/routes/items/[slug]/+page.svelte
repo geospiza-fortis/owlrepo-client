@@ -1,6 +1,7 @@
 <script>
   import { afterNavigate } from "$app/navigation";
   import AskForUpload from "#lib/components/AskForUpload.svelte";
+  import FeedbackLink from "#lib/components/FeedbackLink.svelte";
   import PriceHistory from "#lib/components/PriceHistory.svelte";
   import { isNumber } from "#lib/missing.js";
   import { latestSearch } from "#lib/prices.js";
@@ -63,7 +64,10 @@
           {latest.num_outlier === 1 ? "outlier" : "outliers"} left out,
         {/if}
         {formatDate(latest.search_item_timestamp)},
-        <a href="/listing/{latest.task_id}">see all</a>
+        <a href="/listing/{latest.task_id}">see all</a>.
+        <FeedbackLink kind="price" item={data.searchItemName}
+          >Wrong price?</FeedbackLink
+        >
       </p>
     </div>
     <div class="col-md-7"><SummaryBox summary={latest} /></div>

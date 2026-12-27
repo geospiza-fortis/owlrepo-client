@@ -45,6 +45,10 @@ a:hover {
 code {
   color: var(--owl-code);
 }
+.alert a {
+  color: inherit;
+  text-decoration: underline;
+}
 .alert-danger {
   background-color: var(--owl-danger);
 }

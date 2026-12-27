@@ -1,12 +1,13 @@
 export interface Feedback {
   kind: string;
   message: string;
-  /** the name of the item that it is about */
-  item?: string;
+  /** the name of the item that it is about, or empty */
+  item: string;
 }
 
 /**
  * Sign feedback with the key of the visitor, like an upload, and send it.
+ * The server finds the browser and the system in the request.
  * "website" is a field that people do not see, so only bots fill it in.
  */
 export async function sendFeedback(
@@ -15,7 +16,15 @@ export async function sendFeedback(
 ): Promise<"sent" | "failed" | "too many" | "no key"> {
   // the page does not need this before
   const { signMessage } = await import("./token.js");
-  const text = JSON.stringify({ ...feedback, time: new Date().toISOString() });
+  const text = JSON.stringify({
+    ...feedback,
+    // to open the same page, and see what people saw
+    page: (location.pathname + location.search).slice(0, 500),
+    width: innerWidth,
+    height: innerHeight,
+    site_version: "__VERSION__",
+    time: new Date().toISOString(),
+  });
   let signed;
   try {
     signed = await signMessage(text);

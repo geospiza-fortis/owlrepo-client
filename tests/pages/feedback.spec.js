@@ -1,10 +1,15 @@
 import { test, expect } from "@playwright/test";
 
-const form = (page) => page.locator("#feedback");
+const ITEM = "Dark scroll for Claw for ATT 30%";
+const ITEM_PAGE = "/items/dark_scroll_for_claw_for_att_30";
+
+const dialog = (page) => page.getByRole("dialog", { name: "Feedback" });
 const text = (page) => page.getByLabel("Your message");
 const kind = (page) => page.getByLabel("What is it about?");
 // the last one, below "Remove item"
-const send = (page) => form(page).getByRole("button").last();
+const send = (page) => dialog(page).getByRole("button").last();
+const link = (page, name) => page.getByRole("link", { name, exact: true });
+const visit = (page, path) => page.goto(path, { waitUntil: "networkidle" });
 
 /** Keep the texts that the page signs in window.signed. */
 const watchSigning = (page) =>
@@ -19,102 +24,171 @@ const watchSigning = (page) =>
       return sign.call(this, algorithm, key, data);
     };
   });
-
-test("the footer opens the form, with the item people come from", async ({
-  page,
-}) => {
-  const name = "Dark scroll for Claw for ATT 30%";
-  await page.goto("/items/dark_scroll_for_claw_for_att_30", {
-    waitUntil: "networkidle",
-  });
-  await page.locator("footer").getByRole("link", { name: "Feedback" }).click();
-  await expect(page).toHaveURL("/about#feedback");
-  await expect(form(page)).toContainText(`Item: ${name}`);
-  // also after a slow scroll would be over
-  await page.waitForTimeout(1500);
-  await expect(form(page).getByRole("heading")).toBeInViewport();
-  // the keyboard continues in the form
-  await expect(form(page)).toBeFocused();
-  await page.getByRole("button", { name: "Remove item" }).click();
-  await expect(form(page)).not.toContainText(name);
-});
-
-test("sends a signed message with the keyboard, without the field for bots", async ({
-  page,
-}) => {
-  await watchSigning(page);
-  await page.goto("/about", { waitUntil: "networkidle" });
-  await expect(form(page)).not.toContainText("Item:");
-  await expect(send(page)).toBeDisabled();
-  await expect(page.locator("[name=website]")).toBeHidden();
-  await kind(page).focus();
-  await page.keyboard.press("Tab");
-  await expect(text(page)).toBeFocused();
-  await page.keyboard.type("The search is great");
-  await page.keyboard.press("Tab");
-  await expect(send(page)).toBeFocused();
-  await page.keyboard.press("Enter");
-  await expect(send(page)).toHaveText("Sending...");
-  await expect(form(page).getByRole("status")).toHaveText(
-    "Thanks, we read this.",
-  );
-  await expect(text(page)).toHaveCount(0);
-  expect(await page.evaluate(() => window.signed)).toEqual([
-    {
-      kind: "price",
-      message: "The search is great",
-      time: expect.stringMatching(/^\d{4}-.*Z$/),
-    },
-  ]);
-});
-
-test("a link fills in the form, and sends nothing by itself", async ({
-  page,
-}) => {
-  await watchSigning(page);
-  const requests = [];
-  page.on("request", (request) => requests.push(request.url()));
-  const message = 'Is <b>1 & 2</b> + "3%" right?\n<img src=x onerror=alert(1)>';
-  const link = new URLSearchParams({ kind: "idea", message, item: "<i>A&B" });
-  await page.goto(`/about#feedback&${link}`, { waitUntil: "networkidle" });
-  await expect(text(page)).toHaveValue(message);
-  await expect(kind(page)).toHaveValue("idea");
-  await expect(form(page)).toContainText("Item: <i>A&B");
-  await expect(form(page).getByRole("heading")).toBeInViewport();
-  await expect(page).toHaveURL("/about#feedback");
-  expect(await page.evaluate(() => window.signed)).toEqual([]);
-  expect(requests.join()).not.toContain("onerror");
-
-  await send(page).click();
-  await expect(form(page)).toContainText("Thanks, we read this.");
-  // analytics never get the message
-  const events = await page.evaluate(() =>
+const events = (page) =>
+  page.evaluate(() =>
     JSON.stringify(window.dataLayer.map((event) => [...event])),
   );
-  expect(events).toContain("send_feedback");
-  expect(events).not.toContain("onerror");
-  expect(await page.evaluate(() => window.signed)).toMatchObject([
-    { kind: "idea", message, item: "<i>A&B" },
-  ]);
 
-  // only once, and not more than people can write
-  await page.reload({ waitUntil: "networkidle" });
-  await expect(text(page)).toHaveValue("");
-  await page.goto("/");
-  await page.goto(`/about#feedback&kind=x&message=${"a".repeat(1500)}`);
-  await expect(text(page)).toHaveValue("a".repeat(1000));
-  await expect(kind(page)).toHaveValue("price");
+const NOT_FOUND = { name: "Missing an item?", kind: "missing" };
+for (const { name, path, kind: chosen = "", message = "", item } of [
+  { name: "Feedback", path: "/items" },
+  { name: "Feedback", path: ITEM_PAGE, item: ITEM },
+  { name: "Send feedback", path: "/about" },
+  { name: "Wrong price?", path: ITEM_PAGE, kind: "price", item: ITEM },
+  { ...NOT_FOUND, path: "/", message: 'I could not find "zzzqqq".' },
+  {
+    ...NOT_FOUND,
+    path: "/items?q=zz%26<qq",
+    message: 'I could not find "zz&<qq".',
+  },
+  { name: "Tell us what happened", path: "/upload", kind: "broken" },
+]) {
+  test(`"${name}" on ${path} opens the form, and closing it leaves no trace`, async ({
+    page,
+  }) => {
+    await visit(page, path);
+    if (path === "/") await page.locator("#search-box").fill("zzzqqq");
+    if (path === "/upload")
+      await page.setInputFiles("#fileInput", {
+        name: "notes.png",
+        mimeType: "image/png",
+        buffer: Buffer.from("no picture"),
+      });
+    await expect(dialog(page)).toHaveCount(0);
+    const before = [page.url(), await page.evaluate(() => history.length)];
+    await link(page, name).focus();
+    await page.keyboard.press("Enter");
+    await expect(dialog(page)).toBeVisible();
+    await expect(kind(page)).toHaveValue(chosen);
+    await expect(text(page)).toHaveValue(message);
+    await expect(dialog(page).getByText("Item:")).toHaveText(
+      item ? [`Item: ${item}`] : [],
+    );
+    await page.keyboard.press("Escape");
+    await expect(dialog(page)).toHaveCount(0);
+    await expect(link(page, name)).toBeFocused();
+    expect([page.url(), await page.evaluate(() => history.length)]).toEqual(
+      before,
+    );
+  });
+}
+
+test("sends signed messages with the keyboard, one after the other", async ({
+  page,
+}) => {
+  await watchSigning(page);
+  await page.setViewportSize({ width: 1200, height: 800 });
+  await visit(page, `${ITEM_PAGE}?a=1#top`);
+  for (const message of ["The search is great", "Another one"]) {
+    await link(page, "Wrong price?").click();
+    await expect(send(page)).toBeDisabled();
+    await expect(page.locator("[name=website]")).toBeHidden();
+    await dialog(page).getByRole("button", { name: "Remove item" }).focus();
+    await page.keyboard.press("Tab");
+    await expect(text(page)).toBeFocused();
+    await page.keyboard.type(message);
+    await page.keyboard.press("Tab");
+    await expect(send(page)).toBeFocused();
+    await page.keyboard.press("Enter");
+    await expect(send(page)).toHaveText("Sending...");
+    await expect(dialog(page).getByRole("status")).toHaveText(
+      "Thanks, your message was sent.",
+    );
+    await expect(text(page)).toHaveCount(0);
+    await page.keyboard.press("Escape");
+    await expect(dialog(page)).toHaveCount(0);
+  }
+  // all that is sent, without the end of the address
+  const signed = {
+    kind: "price",
+    item: ITEM,
+    page: `${ITEM_PAGE}?a=1`,
+    width: 1200,
+    height: 800,
+    site_version: expect.stringMatching(/^\d+\.\d+\.\d+$/),
+    time: expect.stringMatching(/^\d{4}-.*Z$/),
+  };
+  expect(await page.evaluate(() => window.signed)).toEqual([
+    { ...signed, message: "The search is great" },
+    { ...signed, message: "Another one" },
+  ]);
+  expect(await events(page)).toContain("feedback_sent");
+  expect(await events(page)).not.toContain("great");
 });
 
+test("keeps what people wrote, but not a suggestion", async ({ page }) => {
+  await visit(page, "/items?q=zzzqqq");
+  await link(page, "Missing an item?").click();
+  await expect(dialog(page)).toBeVisible();
+  // outside
+  await page.mouse.click(5, 400);
+  await expect(dialog(page)).toHaveCount(0);
+  await link(page, "Feedback").click();
+  await expect(text(page)).toHaveValue("");
+  await expect(kind(page)).toHaveValue("");
+  await text(page).fill("My own text");
+  await dialog(page).getByRole("button", { name: "Close" }).click();
+  await link(page, "Missing an item?").click();
+  await expect(text(page)).toHaveValue("My own text");
+  await expect(kind(page)).toHaveValue("missing");
+  // it does not stay open on another page
+  await dialog(page).getByRole("link", { name: "your key" }).click();
+  await expect(page).toHaveURL("/personal#sign");
+  await expect(dialog(page)).toHaveCount(0);
+});
+
+for (const path of ["/about", "/items?q=scroll"]) {
+  test(`a link to ${path} fills in the form, and sends nothing by itself`, async ({
+    page,
+  }) => {
+    await watchSigning(page);
+    const requests = [];
+    page.on("request", (request) => requests.push(request.url()));
+    const message = 'Is <b>1 & 2</b> + "3%" ok?\n<img src=x onerror=alert(1)>';
+    const fields = new URLSearchParams({
+      kind: "idea",
+      message,
+      item: "<i>A&B",
+    });
+    await visit(page, `${path}#feedback&${fields}`);
+    await expect(text(page)).toHaveValue(message);
+    await expect(kind(page)).toHaveValue("idea");
+    await expect(dialog(page)).toContainText("Item: <i>A&B");
+    await expect(page).toHaveURL(path);
+    expect(await page.evaluate(() => window.signed)).toEqual([]);
+
+    await send(page).click();
+    await expect(dialog(page)).toContainText("Thanks, your message was sent.");
+    expect(await page.evaluate(() => window.signed)).toMatchObject([
+      { kind: "idea", message, item: "<i>A&B", page: path },
+    ]);
+    expect(requests.join()).not.toContain("onerror");
+    expect(await events(page)).not.toContain("onerror");
+
+    // only once, and not more than people can write
+    await page.reload({ waitUntil: "networkidle" });
+    await expect(dialog(page)).toHaveCount(0);
+    await page.evaluate(
+      (message) => (location.hash = `feedback&kind=x&message=${message}`),
+      "a".repeat(1500),
+    );
+    await expect(text(page)).toHaveValue("a".repeat(1000));
+    await expect(kind(page)).toHaveValue("");
+    await expect(dialog(page)).toContainText("0 characters left");
+    await text(page).fill("a".repeat(899));
+    await expect(dialog(page)).not.toContainText("characters left");
+  });
+}
+
 test("keeps the message when it could not be sent", async ({ page }) => {
-  await page.goto("/about", { waitUntil: "networkidle" });
+  await visit(page, "/about#feedback&kind=other");
   for (const [message, answer] of [
     ["fail", "was not sent"],
     ["many", "too many messages"],
   ]) {
     await text(page).fill(message);
     await send(page).click();
-    await expect(form(page).getByRole("alert")).toContainText(answer);
+    await expect(dialog(page).getByRole("alert")).toContainText(answer);
     await expect(text(page)).toHaveValue(message);
     await expect(send(page)).toHaveText("Try again");
     await expect(send(page)).toBeEnabled();
@@ -125,17 +199,51 @@ test("says that a browser cannot keep a key", async ({ page }) => {
   await page.addInitScript(() => {
     SubtleCrypto.prototype.generateKey = () => Promise.reject(new Error("no"));
   });
-  await page.goto("/about", { waitUntil: "networkidle" });
-  await text(page).fill("Hello");
+  await visit(page, "/about#feedback&kind=other&message=Hello");
   await send(page).click();
-  await expect(form(page).getByRole("alert")).toContainText("store a key");
+  await expect(dialog(page).getByRole("alert")).toContainText("store a key");
   await expect(text(page)).toHaveValue("Hello");
 });
 
-test("counts only near the limit", async ({ page }) => {
-  await page.goto("/about", { waitUntil: "networkidle" });
-  await text(page).fill("a".repeat(899));
-  await expect(form(page)).not.toContainText("characters left");
-  await text(page).fill("a".repeat(960));
-  await expect(form(page)).toContainText("40 characters left");
+test("the form is above the keyboard of a phone", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 700 });
+  await page.addInitScript(() => {
+    let height = innerHeight;
+    Object.defineProperty(visualViewport, "height", { get: () => height });
+    window.openKeyboard = () => {
+      height = innerHeight - 300;
+      visualViewport.dispatchEvent(new Event("resize"));
+    };
+  });
+  await visit(page, `${ITEM_PAGE}#feedback&item=${encodeURIComponent(ITEM)}`);
+  const edges = async () => {
+    const { x, y, width, height } = await dialog(page).boundingBox();
+    return { x, width, isInside: y >= 0, bottom: Math.round(y + height) };
+  };
+  expect(await edges()).toEqual({
+    x: 0,
+    width: 390,
+    isInside: true,
+    bottom: 700,
+  });
+  await page.evaluate(() => window.openKeyboard());
+  await expect.poll(edges).toMatchObject({ isInside: true, bottom: 400 });
+  await send(page).scrollIntoViewIfNeeded();
+  const { y, height } = await send(page).boundingBox();
+  expect(y + height).toBeLessThanOrEqual(400);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
+    390,
+  );
+});
+
+test("without dialogs, the forum opens instead", async ({ page }) => {
+  await page.addInitScript(() => {
+    delete HTMLDialogElement.prototype.showModal;
+  });
+  await page.route("https://forum.legends.ml/**", (route) =>
+    route.fulfill({ body: "forum" }),
+  );
+  await visit(page, "/about");
+  await link(page, "Send feedback").click();
+  await expect(page).toHaveURL(/^https:\/\/forum\.legends\.ml/);
 });

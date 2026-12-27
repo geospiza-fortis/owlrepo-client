@@ -18,6 +18,13 @@ for (const [path, content] of [
       "Feedback",
       /^OwlRepo \d/,
     ]);
+    const looks = await links.evaluateAll((all) =>
+      all.map((link) => {
+        const { color, lineHeight } = getComputedStyle(link);
+        return `${color} ${lineHeight}`;
+      }),
+    );
+    expect(new Set(looks).size).toBe(1);
     const x = async (element) => (await element.boundingBox()).x;
     for (const width of [390, 800, 1000, 1280, 1920]) {
       await page.setViewportSize({ width, height: 800 });

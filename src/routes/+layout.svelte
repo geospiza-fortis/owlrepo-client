@@ -5,6 +5,8 @@
   import { onMount } from "svelte";
   import { closePage, openPage, startAnalytics } from "#lib/analytics.js";
   import { outside } from "#lib/menu.js";
+  import FeedbackDialog from "#lib/components/FeedbackDialog.svelte";
+  import FeedbackLink from "#lib/components/FeedbackLink.svelte";
   import Navbar from "#lib/components/Navbar.svelte";
   import PhoneBar from "#lib/components/PhoneBar.svelte";
   import PhoneTabs from "#lib/components/PhoneTabs.svelte";
@@ -37,10 +39,6 @@
     else addEventListener("load", register, { once: true });
   });
 
-  // the form for feedback also gets the item of the page
-  let item = $derived(page.data.searchItemName);
-  let feedback = $derived(item ? `&item=${encodeURIComponent(item)}` : "");
-
   // a search, an order or a page number is not another page
   if (browser) startAnalytics();
   const isOther = ({ from, to }) => from?.url.pathname !== to?.url.pathname;
@@ -59,15 +57,11 @@
   {#each outside as { text, href, target }}
     <a {href} {target}>{text}<span aria-hidden="true">&nbsp;↗</span></a>
   {/each}
-  <!-- the form scrolls to itself, and SvelteKit would scroll to the top -->
-  <a
-    href="/about#feedback{feedback}"
-    data-click="feedback"
-    data-sveltekit-reset="false">Feedback</a
-  >
+  <FeedbackLink item={page.data.searchItemName}>Feedback</FeedbackLink>
   <a class="version" href="/version">OwlRepo __VERSION__</a>
 </footer>
 <PhoneTabs path={segment} />
+<FeedbackDialog />
 
 <style>
   /* the same edges for the page and the footer, with 992 pixels between them */
@@ -85,7 +79,7 @@
     border-top: 1px solid var(--owl-table-hover);
     font-size: 0.875rem;
   }
-  footer a {
+  footer :global(a) {
     color: var(--owl-quiet-text);
     line-height: var(--owl-control);
   }
@@ -103,7 +97,7 @@
     footer {
       margin-bottom: calc(var(--owl-tabs) + env(safe-area-inset-bottom) + 1rem);
     }
-    footer a {
+    footer :global(a) {
       line-height: 44px;
     }
     .version {

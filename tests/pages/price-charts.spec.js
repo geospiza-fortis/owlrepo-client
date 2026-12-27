@@ -205,7 +205,7 @@ test("shared links of Explore keep their chart, also a histogram", async ({
     });
     await page.getByRole("button", { name: "Write your own query" }).click();
     await expect(page.getByLabel("Type")).toHaveValue(type);
-    await expect(page.locator("label", { hasText: /^\s*Y/ })).toHaveCount(
+    await expect(page.locator("main label", { hasText: /^\s*Y/ })).toHaveCount(
       type === "histogram" ? 0 : 1,
     );
   }

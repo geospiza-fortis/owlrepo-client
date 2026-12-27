@@ -5,6 +5,7 @@
   import { noteSearch } from "#lib/analytics.js";
   import { formatPrice } from "#lib/utils.js";
   import Seo from "#lib/components/Seo.svelte";
+  import FeedbackLink from "#lib/components/FeedbackLink.svelte";
   import LoadError from "#lib/components/LoadError.svelte";
   import Choice from "#lib/components/ui/Choice.svelte";
   import Pagination from "#lib/components/ui/Pagination.svelte";
@@ -212,7 +213,12 @@
   </Table>
 
   {#if !data.items.length}
-    <p>No items match your search. <a href="/items">Show all items</a></p>
+    <p>
+      No items match your search. <a href="/items">Show all items</a> ·
+      <FeedbackLink kind="missing" message={`I could not find "${data.q}".`}
+        >Missing an item?</FeedbackLink
+      >
+    </p>
   {/if}
 {/if}
 

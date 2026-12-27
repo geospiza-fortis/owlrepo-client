@@ -2,6 +2,7 @@
   import { FileError, track, trackRefused } from "#lib/analytics.js";
   import Button from "#lib/components/ui/Button.svelte";
   import CloseButton from "#lib/components/ui/CloseButton.svelte";
+  import FeedbackLink from "#lib/components/FeedbackLink.svelte";
   import LastUpload, { refreshLastUpload } from "./LastUpload.svelte";
   import { isTextField } from "#lib/fields.js";
   import { cropImage, dataURItoBlob, readDataAsync } from "#lib/image.js";
@@ -252,6 +253,7 @@
         <li>{message}</li>
       {/each}
     </ul>
+    <FeedbackLink kind="broken">Tell us what happened</FeedbackLink>
     <CloseButton onclick={clearErrors} />
   </div>
 {/if}
