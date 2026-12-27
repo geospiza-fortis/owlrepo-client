@@ -1,5 +1,7 @@
 import { daysSinceUpdate } from "#lib/age.js";
 import type { IndexedItem } from "#lib/prices.js";
+import Fuse from "fuse.js";
+import { escapeRegExp } from "lodash-es";
 
 /** Where an item is shown on Home. */
 interface Place {
@@ -152,4 +154,45 @@ function transform(index: IndexedItem[], category: CategorizedScroll[]) {
   return price_data;
 }
 
-export { CATEGORIES, cardColor, transform };
+/** The short and the long names in the same words, without plurals. */
+const simplify = (text: string) =>
+  text
+    .toLowerCase()
+    .replace(/[[\]]/g, "")
+    .replace(/(one|two)[- ]handed/g, (_, n) => (n === "one" ? "1h" : "2h"))
+    .replace(/magic att/g, "m.att")
+    .replace(/s\b/g, "")
+    .trim();
+
+/** Find items where each word of the search starts one of their words. */
+function createSearch<T extends Place & { search_item: string }>(rows: T[]) {
+  const items = rows.map((row) => ({
+    row,
+    text: simplify(
+      `${row.category} ${row.stat} ${row.percent} ${row.search_item}`,
+    ),
+  }));
+  const words = [...new Set(items.flatMap(({ text }) => text.split(/\s+/)))];
+  const fuse = new Fuse(words, { threshold: 0.4 });
+  const sort = (word: string) => word.split("").sort().join("");
+  // typos: the word with the same letters, or the most similar one
+  const correct = (typed: string) =>
+    words.find((word) => sort(word) === sort(typed)) ??
+    fuse.search(typed)[0]?.item;
+  const find = (word: string, from = items) => {
+    // 10 is not 100
+    const end = /\d$/.test(word) ? "(?!\\d)" : "";
+    const pattern = new RegExp(`(^|\\s)${escapeRegExp(word)}${end}`);
+    return from.filter(({ text }) => pattern.test(text));
+  };
+  return (query: string): T[] => {
+    let found = items;
+    for (const typed of simplify(query).split(/\s+/)) {
+      const word = find(typed).length ? typed : correct(typed);
+      found = word ? find(word, found) : [];
+    }
+    return found.map(({ row }) => row);
+  };
+}
+
+export { cardColor, CATEGORIES, createSearch, transform };

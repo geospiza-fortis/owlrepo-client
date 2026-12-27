@@ -38,9 +38,9 @@ test.describe("Home / Guide page", () => {
     });
     await page.goto("/");
     await expect(page.locator("#search-box")).toBeVisible();
-    await expect(page.getByText(/\d+ items/)).toHaveCount(0);
+    await expect(page.getByText(/\d+ (items|shown)/)).toHaveCount(0);
     answer();
-    await expect(page.getByText(/[1-9]\d* items/)).toBeVisible();
+    await expect(page.getByText(/[1-9]\d* shown/)).toBeVisible();
   });
 
   test("shows that there are no prices if the answer is empty", async ({
@@ -54,15 +54,15 @@ test.describe("Home / Guide page", () => {
     });
     await page.goto("/", { waitUntil: "domcontentloaded" });
     await page.locator("#search-box").fill("glove");
-    await expect(page.locator(".guide-container.loading")).toHaveCount(1);
+    await expect(page.locator("main [data-loading]")).toHaveCount(1);
     await expect(page.getByText("0 items")).toHaveCount(0);
     answer();
     await expect(page.getByText("0 items")).toBeVisible();
-    await expect(page.locator(".guide-container.loading")).toHaveCount(0);
+    await expect(page.locator("main [data-loading]")).toHaveCount(0);
   });
 
   test("keeps the filters, also a price of 0", async ({ page }) => {
-    const price = page.getByLabel(/prices less than/);
+    const price = page.getByLabel(/^Hide prices/);
     await page.goto("/");
     await expect(page.locator(".guide .card").first()).toBeVisible();
     await page.getByRole("button", { name: "Settings" }).click();
@@ -80,10 +80,10 @@ test.describe("Home / Guide page", () => {
     await expect(rows.first()).toBeVisible();
     const before = await rows.count();
     const line = page.locator("main .controls");
-    const hidden = Number((await line.innerText()).match(/(\d+) under/)[1]);
+    const hidden = Number((await line.innerText()).match(/(\d+) hidden/)[1]);
     await page.getByRole("button", { name: "Show all" }).click();
     await expect(rows).toHaveCount(before + hidden);
-    await page.getByRole("button", { name: "Hide under 500k" }).click();
+    await page.getByRole("button", { name: "Use 500k filter" }).click();
     await expect(rows).toHaveCount(before);
   });
 
@@ -134,6 +134,8 @@ test.describe("Home / Guide page", () => {
       ["Scroll for Gloves for ATT 60%", [0]],
       ["mastery", [5]],
       ["genisis", [5]],
+      ["earrings dxe 10%", [3]],
+      ["golve att 60", [0]],
       ["(", []],
     ]) {
       await page.locator("#search-box").fill(text);

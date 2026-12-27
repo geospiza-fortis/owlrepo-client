@@ -9,24 +9,26 @@ test.describe("Home on a phone", () => {
   test("the line about the settings follows them", async ({ page }) => {
     await page.goto("/", { waitUntil: "networkidle" });
     const line = page.locator("main .controls");
-    await expect(line).toContainText(/\d+ under 500k hidden\s+median, grey/);
+    await expect(line).toContainText(
+      /\d+ shown · \d+ hidden\s+500k filter ·\s+median/,
+    );
     await settings(page).click();
     await sliders(page).nth(0).fill("7");
     await sliders(page).nth(1).fill("100000");
     await page.locator("select").selectOption("mean");
     await expect(line).toContainText(
-      /\d+ under 100k hidden\s+average, grey: over 7 days/,
+      /100k filter ·\s+average · italics: over 7 days/,
     );
     await page.waitForTimeout(300);
     await page.reload({ waitUntil: "networkidle" });
     await expect(line).toContainText(
-      /\d+ under 100k hidden\s+average, grey: over 7 days/,
+      /100k filter ·\s+average · italics: over 7 days/,
     );
     await expect(sliders(page).first()).toBeHidden();
     await settings(page).click();
     await expect(sliders(page).nth(0)).toHaveValue("7");
     await sliders(page).nth(1).fill("0");
-    await expect(line).toContainText(/none hidden\s+average/);
+    await expect(line).toContainText(/All \d+ items\s+average/);
   });
 
   test("starts with the prices and does not jump", async ({ page }) => {
@@ -41,6 +43,32 @@ test.describe("Home on a phone", () => {
     await expect(card).toBeVisible();
     expect((await card.boundingBox()).y).toBeLessThan(200);
     expect(await page.evaluate(() => window.shift)).toBeLessThan(0.1);
+  });
+
+  test("nothing wraps above the prices", async ({ page }) => {
+    await page.goto("/", { waitUntil: "networkidle" });
+    const checkHeights = async () => {
+      const line = page.locator("main .controls");
+      const tall = await line
+        .locator("[role=status], .details:not(:has(button)), button")
+        .evaluateAll((all) =>
+          all
+            .filter((e) => {
+              const range = document.createRange();
+              range.selectNodeContents(e);
+              return range.getBoundingClientRect().height > 30;
+            })
+            .map((e) => e.textContent),
+        );
+      expect(tall).toEqual([]);
+    };
+    await checkHeights();
+    await page.getByRole("button", { name: "Show all" }).click();
+    await checkHeights();
+    for (const text of ["glove att", "zzzzqqq"]) {
+      await page.locator("#search-box").fill(text);
+      await checkHeights();
+    }
   });
 
   test("the links go to the cards", async ({ page }) => {
@@ -68,16 +96,15 @@ for (const width of [320, 360, 576, 768, 992, 1280]) {
   }) => {
     await page.setViewportSize({ width, height: 844 });
     await page.goto("/", { waitUntil: "networkidle" });
-    const summary = page.locator("main .summary");
-    await expect(summary.last()).toContainText("grey: over 28 days old");
+    const details = page.locator("main .details");
+    await expect(details).toContainText("italics: over 28 days old");
     // the longest choice
     await settings(page).click();
     await page.locator("select").selectOption("p75");
     await settings(page).click();
     const parts = [
       page.locator("main [role=status]"),
-      summary.first(),
-      summary.last(),
+      details,
       page.getByRole("button", { name: "Show all" }),
       settings(page),
     ];
@@ -136,15 +163,14 @@ for (const { device, width } of [
   }) => {
     await page.setViewportSize({ width, height: 844 });
     await page.goto("/", { waitUntil: "networkidle" });
-    const message = page.getByText("No items match your search.");
+    const message = page.getByText(/^No matches in \d+ items$/);
     const field = page.locator("#search-box");
     const count = await page.locator("main [role=status]").innerText();
     await expect(message).toHaveCount(0);
     await field.fill("zzzzqqq");
     await expect(message).toBeVisible();
-    await expect(page.locator("main [role=status]")).toHaveText("0 items");
     await page
-      .locator("main p")
+      .locator("main .details")
       .getByRole("button", { name: "Clear the search" })
       .click();
     await expect(message).toHaveCount(0);
@@ -183,3 +209,21 @@ test("Home does not jump with a saved price filter", async ({ page }) => {
   await page.waitForTimeout(500);
   expect(await page.evaluate(() => window.shift)).toBeLessThan(0.1);
 });
+
+for (const width of [768, 1024, 1280])
+  test(`the search stays in its place at ${width} pixels`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 800 });
+    await page.goto("/", { waitUntil: "networkidle" });
+    const field = page.locator("#search-box");
+    const place = await field.boundingBox();
+    expect(place.width).toBe(width < 1200 ? 280 : 360);
+    const card = await page.locator(".guide .card").first().boundingBox();
+    expect(place.x).toBe(card.x);
+    await page.getByRole("button", { name: "Show all" }).click();
+    expect(await field.boundingBox()).toEqual(place);
+    for (const text of ["glove att", "chaos", "zzzzqqq"]) {
+      await field.fill(text);
+      await expect(page.locator("main [role=status]")).toContainText("match");
+      expect(await field.boundingBox()).toEqual(place);
+    }
+  });
