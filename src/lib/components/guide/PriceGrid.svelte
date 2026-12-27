@@ -11,10 +11,11 @@
    * @property {Object<string, any[]>} groups rows of each category
    * @property {string} metric
    * @property {number} age
+   * @property {boolean} searching
    */
 
   /** @type {Props} */
-  let { groups, metric, age } = $props();
+  let { groups, metric, age, searching } = $props();
 
   const TITLES = {
     coins: "Prestigious Coin",
@@ -23,6 +24,9 @@
     ores: "Ores",
   };
 
+  // for the links to the cards on a phone
+  const SHORT = { coins: "Coins", etc: "Etc", ores: "Ores", mastery: "Books" };
+
   let grid = $state();
   let width = $state(0);
   let fontSize = $state(0);
@@ -30,6 +34,8 @@
   // Measured after the first render. Names can wrap, so rows differ in height.
   let columns = $state(1);
   let frameHeight = $state(111);
+  // less empty space on a phone, and for the few rows of a search
+  let tight = $derived(searching || columns === 1);
   let rowHeights = $state.raw(new Map());
   let measuredFor = "";
 
@@ -84,7 +90,7 @@
   // Runs before the browser paints, so nothing moves on the screen. Reading
   // sizes is slow, so only rows that are new are measured.
   $effect(() => {
-    const size = `${width} ${fontSize}`;
+    const size = `${width} ${fontSize} ${tight}`;
     const known = untrack(() => rowHeights);
     const resized = size !== measuredFor;
     const isNew = ({ search_item }) => resized || !known.has(search_item);
@@ -98,6 +104,7 @@
     }
     if (resized) {
       measuredFor = size;
+      previous.columns = 0;
       // the number of columns is set in the styles below
       columns = parseInt(getComputedStyle(grid).columnCount) || 1;
       const slot = grid.querySelector(".slot");
@@ -118,10 +125,21 @@
   });
 </script>
 
-<div class="guide" bind:this={grid} bind:clientWidth={width}>
+{#if !searching}
+  <nav data-area="jump" aria-label="Cards">
+    {#each categories as { key } (key)}
+      <a href="#card-{key}" data-click={key}>{SHORT[key] ?? `${key}%`}</a>
+    {/each}
+  </nav>
+{/if}
+<div class="guide" class:tight bind:this={grid} bind:clientWidth={width}>
   <div class="font-size" bind:clientHeight={fontSize}></div>
   {#each cards as { key, part, rows, starts } (`${key}-${part}`)}
-    <div class="slot" class:starts-column={starts}>
+    <div
+      class="slot"
+      class:starts-column={starts}
+      id={part ? null : `card-${key}`}
+    >
       <div class="card" style:--card={cardColor(key)}>
         <div class="card-header">
           <h2>
@@ -147,7 +165,6 @@
 <style>
   .guide {
     color: var(--owl-card-text);
-    padding: 0 2em;
     column-gap: 1.25rem;
   }
 
@@ -193,9 +210,32 @@
     box-shadow: none;
   }
 
-  @media (max-width: 900px) {
-    .guide {
-      padding: 0 0.5rem;
+  .tight h2,
+  .tight :global(.table) {
+    margin: 0;
+  }
+
+  .tight .card-body {
+    padding-block: 0.25rem;
+  }
+
+  .tight :global(tr:last-child > td) {
+    border: 0;
+  }
+
+  nav {
+    display: none;
+  }
+
+  @media (max-width: 767.98px) {
+    nav {
+      display: flex;
+      justify-content: space-between;
+    }
+
+    nav > a {
+      padding: 0.5rem 0;
+      font-size: 0.875rem;
     }
   }
 

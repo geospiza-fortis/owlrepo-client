@@ -1,5 +1,6 @@
 import { daysSinceUpdate } from "#lib/age.js";
 import type { IndexedItem } from "#lib/prices.js";
+import Fuse from "fuse.js";
 
 /** Where an item is shown on Home. */
 interface Place {
@@ -100,6 +101,14 @@ function cardColor(percent: string): string {
   return `var(--owl-card-${(CATEGORIES.indexOf(percent) % 7) + 1})`;
 }
 
+/** The category as the card shows it. Only the full name of an axe has the hands. */
+function getLabel(category: string, name: string): string {
+  const item = category.split(" ").at(-1);
+  if (name.toLowerCase().includes("one-handed")) return `1h ${item}`;
+  if (name.toLowerCase().includes("two-handed")) return `2h ${item}`;
+  return category;
+}
+
 function transform(index: IndexedItem[], category: CategorizedScroll[]) {
   let category_data: Record<string, Place> = {
     // normal scrolls
@@ -146,10 +155,40 @@ function transform(index: IndexedItem[], category: CategorizedScroll[]) {
     .map((row) => ({
       ...category_data[row.search_item],
       ...row,
+      label: getLabel(category_data[row.search_item].category, row.search_item),
       days_since_update: daysSinceUpdate(row.search_item_timestamp),
     }));
 
   return price_data;
 }
 
-export { CATEGORIES, cardColor, transform };
+const toWords = (text: string) => text.toLowerCase().split(" ").filter(Boolean);
+
+/**
+ * Find items that have all words of a search, or the start of them. This looks
+ * at the names on the cards first, then at the full names, and then for typos.
+ */
+function createSearch(rows: ReturnType<typeof transform>) {
+  const items = rows.map((row) => {
+    const short = `${row.label} ${row.stat} ${row.percent}%`;
+    return { row, short, full: `${short} ${row.search_item}` };
+  });
+  const fuse = new Fuse(items, { keys: ["full"], threshold: 0.4 });
+  return (query: string) => {
+    const find = (key: "short" | "full") =>
+      items.filter((item) => {
+        const words = toWords(item[key]);
+        return toWords(query).every((typed) =>
+          words.some(
+            (word) => word.startsWith(typed) || typed.startsWith(word),
+          ),
+        );
+      });
+    let found = find("short");
+    if (!found.length) found = find("full");
+    if (!found.length) found = fuse.search(query).map(({ item }) => item);
+    return found.map(({ row }) => row);
+  };
+}
+
+export { cardColor, CATEGORIES, createSearch, transform };
