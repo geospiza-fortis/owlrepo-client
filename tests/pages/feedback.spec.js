@@ -234,32 +234,27 @@ test("says that a browser cannot keep a key", async ({ page }) => {
   await expect(text(page)).toHaveValue("Hello");
 });
 
-test("the form is above the keyboard of a phone", async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 700 });
-  await page.addInitScript(() => {
-    let height = innerHeight;
-    Object.defineProperty(visualViewport, "height", { get: () => height });
-    window.openKeyboard = () => {
-      height = innerHeight - 300;
-      visualViewport.dispatchEvent(new Event("resize"));
-    };
-  });
+test("a phone shows the form at the top, above its keyboard", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
   await visit(page, `${ITEM_PAGE}#feedback&item=${encodeURIComponent(ITEM)}`);
-  const edges = async () => {
-    const { x, y, width, height } = await dialog(page).boundingBox();
-    return { x, width, isInside: y >= 0, bottom: Math.round(y + height) };
-  };
-  expect(await edges()).toEqual({
+  expect(await dialog(page).boundingBox()).toMatchObject({
     x: 0,
+    y: 0,
     width: 390,
-    isInside: true,
-    bottom: 700,
   });
-  await page.evaluate(() => window.openKeyboard());
-  await expect.poll(edges).toMatchObject({ isInside: true, bottom: 400 });
+  const field = await text(page).boundingBox();
+  // about 400, and a wide font needs one more line above it
+  expect(field.y + field.height).toBeLessThan(420);
+
+  // some phones make the page smaller instead, and then the form scrolls
+  await page.setViewportSize({ width: 390, height: 400 });
+  await text(page).focus();
+  await expect(text(page)).toBeInViewport({ ratio: 0.8 });
+  expect((await dialog(page).boundingBox()).height).toBe(400);
   await send(page).scrollIntoViewIfNeeded();
-  const { y, height } = await send(page).boundingBox();
-  expect(y + height).toBeLessThanOrEqual(400);
+  await expect(send(page)).toBeInViewport({ ratio: 1 });
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
     390,
   );

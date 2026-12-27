@@ -25,8 +25,6 @@
   /** @type {"" | "sending" | "sent" | keyof typeof ERRORS} */
   let status = $state("");
   let left = $derived(MAX_LENGTH.message - form.message.length);
-  // the height of the keyboard of a phone, which covers the end of the page
-  let keyboard = $state(0);
 
   /** Open the form if this is the end of a link to it, see FeedbackLink. */
   function open(hash) {
@@ -63,14 +61,6 @@
   }
   afterNavigate(readAddress);
 
-  $effect(() => {
-    const view = window.visualViewport;
-    const update = () =>
-      (keyboard = Math.max(0, innerHeight - view.height * view.scale));
-    view?.addEventListener("resize", update);
-    return () => view?.removeEventListener("resize", update);
-  });
-
   async function send() {
     status = "sending";
     status = await sendFeedback(form, website).catch(() => "failed");
@@ -86,7 +76,6 @@
 <dialog
   bind:this={dialog}
   aria-labelledby="feedback-title"
-  style:--keyboard="{keyboard}px"
   onclick={({ target }) => target === dialog && dialog.close()}
 >
   <div class="content">
@@ -118,7 +107,7 @@
       <textarea
         class="form-control"
         id="feedback-message"
-        rows="5"
+        rows="4"
         maxlength={MAX_LENGTH.message}
         readonly={status === "sending"}
         bind:value={form.message}
@@ -177,9 +166,11 @@
   .top,
   .item {
     display: flex;
-    flex-wrap: wrap;
     align-items: center;
-    gap: 0.25rem 0.75rem;
+    gap: 0.75rem;
+  }
+  .item :global(.btn) {
+    flex-shrink: 0;
   }
   .top {
     justify-content: space-between;
@@ -195,14 +186,16 @@
   small {
     color: var(--owl-quiet-text);
   }
+  /* at the top, because the keyboard of a phone covers the other end */
   @media (max-width: 767.98px) {
     dialog {
       width: 100%;
       max-width: none;
-      max-height: calc(100% - var(--keyboard) - 1rem);
-      margin: auto 0 var(--keyboard);
-      padding-bottom: env(safe-area-inset-bottom);
-      border-width: 1px 0 0;
+      max-height: 100vh;
+      max-height: 100dvh;
+      margin: 0;
+      padding-top: env(safe-area-inset-top);
+      border-width: 0 0 1px;
       border-radius: 0;
     }
   }
