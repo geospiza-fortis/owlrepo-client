@@ -1,3 +1,4 @@
+import { describeAgent } from "#lib/server/agent.js";
 import type { RequestHandler } from "./$types";
 
 // All that a report from lib/report.ts can say. Anyone can send one, so this
@@ -14,34 +15,12 @@ const REPORT = new RegExp(
   `^{"stage":(${FAILURES}),"files":${COUNT},"desktop":(true|false)}$`,
 );
 
-// The first match counts, because browsers also name others
-const SYSTEMS = [
-  "Windows",
-  "Android",
-  "iOS:iPhone|iPad",
-  "macOS:Mac OS",
-  "Linux",
-];
-const BROWSERS = [
-  "Edge:Edg",
-  "Opera:OPR",
-  "Firefox:Firefox|FxiOS",
-  "Chrome:Chrome|CriOS",
-  "Safari",
-];
-
-const findFamily = (families: string[], agent: string) =>
-  families
-    .find((family) => new RegExp(family.split(":").at(-1)!).test(agent))
-    ?.split(":")[0] ?? "other";
-
 /** Log a failed upload as a line of JSON, which Cloud Logging can search. */
 export const POST: RequestHandler = async ({ request }) => {
   const text = await request.text();
   if (!REPORT.test(text)) return new Response(null, { status: 400 });
   const { stage, reason, files, name_kind, width, height, desktop } =
     JSON.parse(text);
-  const agent = request.headers.get("user-agent") ?? "";
   console.log(
     JSON.stringify({
       event: "upload_failed",
@@ -52,8 +31,7 @@ export const POST: RequestHandler = async ({ request }) => {
       width,
       height,
       desktop,
-      os: findFamily(SYSTEMS, agent),
-      browser: findFamily(BROWSERS, agent),
+      ...describeAgent(request),
       site_version: "__VERSION__",
     }),
   );

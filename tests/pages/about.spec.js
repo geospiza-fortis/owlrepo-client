@@ -24,7 +24,7 @@ test.describe("About page", () => {
   test("ends with where to ask", async ({ page }) => {
     await page.goto("/about");
     await expect(page.locator("main > p").last()).toHaveText(
-      "Questions? Ask in the forum thread or contact geospiza.",
+      "Questions? Ask in the forum thread or contact geospiza. Send feedback",
     );
   });
 });

@@ -131,15 +131,14 @@ async function verifyMessage(
   const { payload, protectedHeader } = await jose.generalVerify(
     message,
     jose.EmbeddedJWK,
+    { algorithms: ["ES256"] },
   );
   // EmbeddedJWK has already failed if there is no key
   if (!protectedHeader?.jwk) throw new Error("the message has no key");
-  let data = {
+  return {
     payload: new TextDecoder().decode(payload),
     thumbprint: await jose.calculateJwkThumbprint(protectedHeader.jwk),
   };
-  console.log(data);
-  return data;
 }
 
 export {

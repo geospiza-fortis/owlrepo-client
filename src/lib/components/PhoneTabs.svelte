@@ -1,9 +1,11 @@
 <script>
+  import FeedbackLink from "#lib/components/FeedbackLink.svelte";
   import Icon from "#lib/components/ui/Icon.svelte";
   import { isTextField } from "#lib/fields.js";
   import { isActive, more, screenshots, tabs } from "#lib/menu.js";
   import { browser } from "$app/env";
   import { afterNavigate } from "$app/navigation";
+  import { page } from "$app/state";
 
   /** @type {{ path: string }} */
   let { path } = $props();
@@ -99,6 +101,9 @@
           </a>
         </li>
       {/each}
+      <li>
+        <FeedbackLink item={page.data.searchItemName}>Feedback</FeedbackLink>
+      </li>
     </ul>
   </details>
 </nav>
@@ -171,13 +176,13 @@
       box-shadow: 0 -0.5rem 1rem var(--owl-hover-box);
       list-style: none;
     }
-    li a {
+    li :global(a) {
       display: flex;
       align-items: center;
       min-height: 44px;
       padding: 0 1.25rem;
     }
-    li a:not(.active) {
+    li :global(a:not(.active)) {
       color: var(--bs-white);
     }
   }

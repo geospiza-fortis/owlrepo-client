@@ -15,7 +15,7 @@ test.describe("Home on a phone", () => {
     await settings(page).click();
     await sliders(page).nth(0).fill("7");
     await sliders(page).nth(1).fill("100000");
-    await page.locator("select").selectOption("mean");
+    await page.locator("main select").selectOption("mean");
     await expect(line).toContainText(
       /100k filter ·\s+average · italics: over 7 days/,
     );
@@ -100,7 +100,7 @@ for (const width of [320, 360, 576, 768, 992, 1280]) {
     await expect(details).toContainText("italics: over 28 days old");
     // the longest choice
     await settings(page).click();
-    await page.locator("select").selectOption("p75");
+    await page.locator("main select").selectOption("p75");
     await settings(page).click();
     const parts = [
       page.locator("main [role=status]"),

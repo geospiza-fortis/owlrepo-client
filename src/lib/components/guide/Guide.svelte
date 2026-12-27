@@ -125,6 +125,9 @@
       <Button click="clear_search" onclick={clearSearch}
         >Clear the search</Button
       >
+      <a href="/items?{new URLSearchParams({ q: search.trim() })}"
+        >Search all items</a
+      >
     {:else}
       {threshold && !searching ? `${formatPrice(threshold)} filter · ` : ""}
       {metric_names[metric]} · <i>italics</i>: over {age} days old

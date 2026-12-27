@@ -5,6 +5,8 @@
   import { onMount } from "svelte";
   import { closePage, openPage, startAnalytics } from "#lib/analytics.js";
   import { outside } from "#lib/menu.js";
+  import FeedbackDialog from "#lib/components/FeedbackDialog.svelte";
+  import FeedbackLink from "#lib/components/FeedbackLink.svelte";
   import Navbar from "#lib/components/Navbar.svelte";
   import PhoneBar from "#lib/components/PhoneBar.svelte";
   import PhoneTabs from "#lib/components/PhoneTabs.svelte";
@@ -55,9 +57,11 @@
   {#each outside as { text, href, target }}
     <a {href} {target}>{text}<span aria-hidden="true">&nbsp;↗</span></a>
   {/each}
+  <FeedbackLink item={page.data.searchItemName}>Feedback</FeedbackLink>
   <a class="version" href="/version">OwlRepo __VERSION__</a>
 </footer>
 <PhoneTabs path={segment} />
+<FeedbackDialog />
 
 <style>
   /* the same edges for the page and the footer, with 992 pixels between them */
@@ -75,7 +79,7 @@
     border-top: 1px solid var(--owl-table-hover);
     font-size: 0.875rem;
   }
-  footer a {
+  footer :global(a) {
     color: var(--owl-quiet-text);
     line-height: var(--owl-control);
   }
@@ -93,7 +97,7 @@
     footer {
       margin-bottom: calc(var(--owl-tabs) + env(safe-area-inset-bottom) + 1rem);
     }
-    footer a {
+    footer :global(a) {
       line-height: 44px;
     }
     .version {
