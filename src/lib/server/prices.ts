@@ -96,7 +96,7 @@ export async function getPriceHistory(period: Period, origin: string) {
     throw new ToolError(404, "There is no such item", { similar: items });
   }
 
-  const newestFirst = listings.sort((a, b) =>
+  const newestFirst = listings.toSorted((a, b) =>
     b.search_item_timestamp.localeCompare(a.search_item_timestamp),
   );
   const name = newestFirst[0].search_item;
