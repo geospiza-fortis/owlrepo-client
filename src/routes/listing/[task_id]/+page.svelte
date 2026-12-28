@@ -1,23 +1,25 @@
 <script>
+  import CopyButton from "#lib/components/ui/CopyButton.svelte";
   import { page } from "$app/state";
   import { onMount } from "svelte";
-  import { Stretch } from "svelte-loading-spinners";
+  import Loading from "#lib/components/ui/Loading.svelte";
   import { resultColumns } from "../columns.js";
 
-  import Table from "#lib/components/Table.svelte";
+  import DataTable from "#lib/components/ui/DataTable.svelte";
   import SummaryView from "../SummaryView.svelte";
   import LoadError from "#lib/components/LoadError.svelte";
   import { downloadJSON } from "#lib/download.js";
+  import { formatTime } from "#lib/utils.js";
   import Seo from "#lib/components/Seo.svelte";
 
   let task_id = $derived(page.params.task_id);
   let flattened = $state(null);
+  let title = $state("Upload");
   let status = $state(null);
   let failed = $state(false);
   let initialFilterItem = $state(null);
 
   let table = $state(null);
-  let cutoff = 3;
 
   function flatten(data) {
     return data.payload.flatMap((row) => {
@@ -31,10 +33,27 @@
     });
   }
 
+  // the time of the first screenshot, also if it has no results
+  function getTitle({ payload }) {
+    const times = payload.map((row) => row.screenshot.timestamp);
+    const first = times.filter(Boolean).sort()[0];
+    return first ? `Upload of ${formatTime(first)}` : "Upload";
+  }
+
+  // the table only tells through its options whether copying worked
+  let copied = false;
+  function copy() {
+    copied = false;
+    table.copyToClipboard("active");
+    return copied;
+  }
+
   onMount(async () => {
     const url = `/api/v2/data/${task_id}/slim.json`;
     try {
-      flattened = flatten(await downloadJSON(url));
+      const data = await downloadJSON(url);
+      title = getTitle(data);
+      flattened = flatten(data);
     } catch (err) {
       status = err.status;
       if (status !== 404) {
@@ -48,44 +67,45 @@
 </script>
 
 <Seo
-  title="OwlRepo | Listing"
+  {title}
   description="Owl search listing details and transcription results."
   noindex={true}
   includeOg={false}
 />
 
+<h1>{title}</h1>
+
 <h2>Summary</h2>
 
 <p>
-  The data is prepared for visualization by removing outliers. Outliers are the
-  extreme points that fall outside {cutoff}
-  <a href="https://en.wikipedia.org/wiki/Median_absolute_deviation">
-    median absolute deviations (MAD).
-  </a>
+  The charts and the clean numbers leave out outliers. These are prices that are
+  far from the median compared to the others, measured by the
+  <a href="https://en.wikipedia.org/wiki/Median_absolute_deviation"
+    >median absolute deviation</a
+  > (MAD).
 </p>
 
 {#if flattened}
   <SummaryView {flattened} />
   <h2>Results</h2>
-  <button class="btn btn-info" onclick={table.copyToClipboard("active", true)}>
-    Copy to Clipboard
-  </button>
+  <div class="mb-2">
+    <CopyButton click="copy_results" {copy} />
+  </div>
 {:else if failed}
   <LoadError what="The results" />
 {:else if status == 404}
   Data for {task_id} is not ready yet. Results may take up to 10 minutes to appear.
 {:else}
-  <div style="text-align: center;">
-    <Stretch size="60" color="#FF3E00" unit="px" />
-  </div>
+  <Loading what="the results" />
 {/if}
 
-<Table
+<DataTable
   bind:table
   data={flattened}
   options={{
     clipboard: "copy",
     clipboardCopyStyled: false,
+    clipboardCopied: () => (copied = true),
     columns: resultColumns,
     initialHeaderFilter: [
       {

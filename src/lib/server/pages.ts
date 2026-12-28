@@ -5,9 +5,10 @@ import { toSlug } from "#lib/slug.js";
 import {
   transform as transformGuide,
   type CategorizedScroll,
-} from "../../routes/guide/index.js";
-import { getCounts, getListings } from "./listings.js";
-import { isNamed } from "#lib/missing.js";
+} from "#lib/guide.js";
+import { getListings, loadListings } from "./listings.js";
+import { max, orderBy } from "lodash-es";
+import { isNamed, isNumber } from "#lib/missing.js";
 import type { IndexedItem, PriceSummary } from "#lib/prices.js";
 import { getQuery, isExport, type Export } from "./queries.js";
 import { toEntry, type Entry } from "./respond.js";
@@ -42,14 +43,56 @@ const pick = <T, K extends keyof T>(rows: T[], fields: readonly K[]) =>
       Object.fromEntries(fields.map((key) => [key, row[key]])) as Pick<T, K>,
   );
 
-async function getExport(name: string): Promise<Export> {
+export async function getExport(name: string): Promise<Export> {
   const entry = await getQuery(name);
   if (!isExport(entry)) throw new Error(`GCS returned ${entry.status}`);
   return entry;
 }
 
-async function parse<T>(entry: Export): Promise<T> {
+export async function parse<T>(entry: Export): Promise<T> {
   return JSON.parse((await decompress(entry.body)).toString());
+}
+
+/** The items with the highest values, like the SQL in questions.ts. */
+function getTop(
+  index: IndexedItem[],
+  key: "search_results" | "search_item_timestamp" | "p50",
+  isIncluded: (row: IndexedItem) => boolean = () => true,
+) {
+  const top = orderBy(
+    index.filter((row) => isNumber(row.p50) && isIncluded(row)),
+    [(row) => row[key] ?? "", "search_item"],
+    ["desc", "asc"],
+  ).slice(0, 20);
+  return {
+    columns: ["item", "median", "results", "updated"],
+    rows: top.map((row) => [
+      row.search_item,
+      row.p50,
+      row.search_results,
+      row.search_item_timestamp?.slice(0, 10) ?? null,
+    ]),
+  };
+}
+
+const isScroll = (row: IndexedItem) => /scroll/i.test(row.search_item);
+
+/** Scrolls last searched 28 to 365 days before the newest search of all items. */
+function getWorthUploading(index: IndexedItem[]) {
+  // the times are in UTC, and without one this is not a number
+  const getDay = (row: IndexedItem) =>
+    Date.parse(row.search_item_timestamp?.slice(0, 10)) / (24 * 3600_000);
+  const newest = max(index.map(getDay)) ?? NaN;
+  return getTop(index, "p50", (row) => {
+    const age = newest - getDay(row);
+    return (
+      isScroll(row) &&
+      age >= 28 &&
+      age <= 365 &&
+      (row.search_results ?? 0) > 8 &&
+      (row.p25 ?? 0) > 350_000
+    );
+  });
 }
 
 /** What a page shows. `source` decides until when it can be cached. */
@@ -83,6 +126,12 @@ function oncePerExport<S extends [Export, ...unknown[]]>(
   };
 }
 
+const fromIndex = (build: (index: IndexedItem[]) => unknown) =>
+  oncePerExport(
+    async () => [await getExport("search_item_index")],
+    async (source) => ({ source, data: build(await parse(source)) }),
+  );
+
 const PAGES: Record<string, () => Promise<Entry>> = {
   home: oncePerExport(
     () =>
@@ -100,18 +149,12 @@ const PAGES: Record<string, () => Promise<Entry>> = {
       return { source, data: { index: pick(items, HOME_FIELDS), category } };
     },
   ),
-  summary: oncePerExport(
-    async () => [await getExport("search_item_index")],
-    async (source) => {
-      const index = (await parse<IndexedItem[]>(source)).filter(isNamed);
-      return { source, data: pick(index, SUMMARY_FIELDS) };
-    },
-  ),
+  summary: fromIndex((index) => pick(index.filter(isNamed), SUMMARY_FIELDS)),
   charts: oncePerExport(
     // the counts belong to the listings that are in use, which can be older
     // than the export
     async () => {
-      const { counts, source } = await getCounts();
+      const { counts, source } = await loadListings();
       return [source, counts] as [typeof source, typeof counts];
     },
     async (source, counts) => {
@@ -123,6 +166,25 @@ const PAGES: Record<string, () => Promise<Entry>> = {
         num_owls,
       }));
       return { source, data: { history: history.flat(), items } };
+    },
+  ),
+  // always the same item, as an example
+  about: fromIndex((index) => {
+    const example = index.find((row) => row.search_item === CORE_SCROLLS[0]);
+    if (!example) throw new Error("there is no example");
+    return pick([example], PRICES)[0];
+  }),
+  // the answers to questions of Explore, by their ID in questions.ts
+  "scroll-prices": fromIndex((index) =>
+    getTop(index, "search_item_timestamp", isScroll),
+  ),
+  "worth-uploading": fromIndex(getWorthUploading),
+  "most-results": fromIndex((index) => getTop(index, "search_results")),
+  uploads: oncePerExport(
+    async () => [(await loadListings()).source],
+    async (source) => {
+      const { uploads: rows } = await loadListings();
+      return { source, data: { columns: ["month", "uploads", "items"], rows } };
     },
   ),
 };

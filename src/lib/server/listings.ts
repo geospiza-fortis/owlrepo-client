@@ -18,6 +18,7 @@ interface Listings {
   slugs: Map<string, Position[]>;
   /** the number of listings of each item */
   counts: [name: string, count: number][];
+  uploads: Grouped["uploads"];
   /** the export that this was made from */
   source: Export;
 }
@@ -26,6 +27,8 @@ interface Listings {
 export interface Grouped {
   block: Uint8Array<ArrayBuffer>;
   positions: [name: string | null, start: number, end: number, count: number][];
+  /** the searches of each month, and of how many items */
+  uploads: [month: string, uploads: number, items: number][];
 }
 
 function groupByItem(body: Buffer): Promise<Grouped> {
@@ -44,7 +47,7 @@ function groupByItem(body: Buffer): Promise<Grouped> {
 
 async function refresh(entry: Export): Promise<void> {
   const slugs: Listings["slugs"] = new Map();
-  const { block, positions } = await groupByItem(entry.body);
+  const { block, positions, uploads } = await groupByItem(entry.body);
   const counts: Listings["counts"] = [];
   for (const [name, start, end, count] of positions) {
     // the name could not be read, so there is no page to show it on
@@ -54,12 +57,18 @@ async function refresh(entry: Export): Promise<void> {
     const slug = toSlug(name);
     slugs.set(slug, [...(slugs.get(slug) || []), [start, end]]);
   }
-  listings = { block: Buffer.from(block.buffer), slugs, counts, source: entry };
+  listings = {
+    block: Buffer.from(block.buffer),
+    slugs,
+    counts,
+    uploads,
+    source: entry,
+  };
   source = entry;
 }
 
 // While a new export is processed, this returns the listings of the previous one
-async function load(): Promise<Listings> {
+export async function loadListings(): Promise<Listings> {
   const entry = await getQuery("search_item_listing");
   if (!isExport(entry)) throw new Error(`GCS returned ${entry.status}`);
 
@@ -74,20 +83,10 @@ async function load(): Promise<Listings> {
 }
 
 /**
- * Get the number of listings of each item, and the export that they are from.
- */
-export async function getCounts(): Promise<
-  Pick<Listings, "counts" | "source">
-> {
-  const { counts, source } = await load();
-  return { counts, source };
-}
-
-/**
  * Get the listings of an item, or an empty list if there is no such item.
  */
 export async function getListings(slug: string): Promise<PriceSummary[]> {
-  const { block, slugs } = await load();
+  const { block, slugs } = await loadListings();
   return (slugs.get(slug) || []).flatMap(([start, end]) =>
     JSON.parse(block.toString("utf8", start, end)),
   );

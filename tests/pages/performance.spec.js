@@ -16,13 +16,13 @@ test("charts load after moving between pages", async ({ page }) => {
   await page.goto("/items");
   await page.locator("tbody a").first().click();
   await expect(page).toHaveURL(/\/items\/.+/);
-  await expect(page.locator(".js-plotly-plot")).toBeVisible({
+  await expect(page.locator(".js-plotly-plot").first()).toBeVisible({
     timeout: 30_000,
   });
 });
 
-test("summary shows the upload activity", async ({ page }) => {
-  await page.goto("/summary");
+test("Upload shows the upload activity", async ({ page }) => {
+  await page.goto("/upload");
   await expect(page.locator("#cal-heatmap svg").first()).toBeVisible({
     timeout: 30_000,
   });

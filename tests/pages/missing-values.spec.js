@@ -1,11 +1,6 @@
 import { spawn } from "node:child_process";
 import { test, expect } from "@playwright/test";
-import {
-  dropOutliers,
-  generateSummary,
-  typicalLimit,
-} from "../../src/lib/prices.ts";
-import { summaryBox } from "../../src/lib/missing.ts";
+import { dropOutliers, generateSummary } from "../../src/lib/prices.ts";
 import { formatPrice } from "../../src/lib/utils.ts";
 
 // A field that could not be read from a screenshot is null. It is shown as an
@@ -26,15 +21,12 @@ test.describe("Calculations with missing prices", () => {
     expect(summary[0]).toEqual({ key: "count", value: 0 });
     expect(summary.slice(1).every((row) => row.value === null)).toBe(true);
     expect(dropOutliers([null, null])).toEqual([]);
-    expect(typicalLimit([{ p75: null, p100: null }])).toBeNull();
-    expect(summaryBox({ search_item: "a", p50: null })).toEqual([]);
   });
 
   test("do not turn them into 0", () => {
     expect(formatPrice(null)).toBe("");
     expect(formatPrice(undefined)).toBe("");
     expect(formatPrice(0)).toBe("0");
-    expect(typicalLimit([{ p75: null, p100: 9000 }])).toBeNull();
   });
 });
 
@@ -95,8 +87,8 @@ test.describe("Listing with missing values", () => {
     const partly = await summary(page, 0);
     expect(partly.count).toEqual(["3", "3"]);
     expect(partly.min).toEqual(["1,000", "1,000"]);
-    expect(partly.mean).toEqual(["2,000", "2,000"]);
-    expect(partly.stddev).toEqual(["816", "816"]);
+    expect(partly.average).toEqual(["2,000", "2,000"]);
+    expect(partly.std).toEqual(["816", "816"]);
     // these are still results
     await expect(page.getByText("with 4 results (100.0%)")).toBeVisible();
   });
@@ -106,7 +98,10 @@ test.describe("Listing with missing values", () => {
     const { count, ...others } = await summary(page, 1);
     expect(count).toEqual(["0", "0"]);
     expect(Object.values(others)).toEqual(Array(7).fill(["", ""]));
-    await expect(page.locator(".js-plotly-plot")).toHaveCount(2);
+    // one price needs no chart
+    await expect(page.getByText("All prices are the same.")).toHaveCount(1);
+    await expect(page.locator(".js-plotly-plot")).toHaveCount(1);
+    await expect(page.locator(".barlayer .point").first()).toBeAttached();
   });
 
   test("shows empty cells", async ({ page }) => {
@@ -123,30 +118,46 @@ test.describe("Listing with missing values", () => {
   });
 });
 
+async function startServer(env = {}) {
+  const server = spawn(
+    process.execPath,
+    ["--import", "./tests/helpers/missing-exports.mjs", "build"],
+    { env: { ...process.env, PORT: "0", ...env } },
+  );
+  const url = await new Promise((resolve, reject) => {
+    let output = "";
+    const read = (chunk) => {
+      output += chunk;
+      const port = output.match(/Listening on \S+:(\d+)/)?.[1];
+      if (port) resolve(`http://localhost:${port}`);
+    };
+    server.stdout.on("data", read);
+    server.stderr.on("data", read);
+    server.once("exit", () => reject(new Error(output)));
+  });
+  return { server, url };
+}
+
+test("Items tells if the prices could not be loaded", async ({ page }) => {
+  test.skip(!!process.env.PW_DEV, "needs the build");
+  const { server, url } = await startServer({ FAIL: "1" });
+  try {
+    await page.goto(`${url}/items`);
+    await expect(page.getByText("The items could not be loaded")).toBeVisible();
+    await expect(page.getByText("No items match")).toHaveCount(0);
+    await expect(page.getByText("0 items")).toHaveCount(0);
+  } finally {
+    server.kill();
+  }
+});
+
 test.describe("Pages made from exports with missing values", () => {
   test.skip(!!process.env.PW_DEV, "needs the build");
   test.describe.configure({ mode: "serial" });
 
   let server;
   let url;
-  test.beforeAll(async () => {
-    server = spawn(
-      process.execPath,
-      ["--import", "./tests/helpers/missing-exports.mjs", "build"],
-      { env: { ...process.env, PORT: "0" } },
-    );
-    url = await new Promise((resolve, reject) => {
-      let output = "";
-      const read = (chunk) => {
-        output += chunk;
-        const port = output.match(/Listening on \S+:(\d+)/)?.[1];
-        if (port) resolve(`http://localhost:${port}`);
-      };
-      server.stdout.on("data", read);
-      server.stderr.on("data", read);
-      server.once("exit", () => reject(new Error(output)));
-    });
-  });
+  test.beforeAll(async () => ({ server, url } = await startServer()));
   test.afterAll(() => server?.kill());
 
   const open = async (page, path) => {
@@ -159,7 +170,7 @@ test.describe("Pages made from exports with missing values", () => {
 
   test("Items", async ({ page }) => {
     await open(page, "/items");
-    await expect(page.locator("tbody tr")).toHaveCount(3);
+    await expect(page.locator("tbody tr")).toHaveCount(14);
     const apple = page.locator("tbody tr", { hasText: "Onyx Apple" });
     await expect(apple.locator("td").nth(6)).toHaveText("");
     // without a price, an item is last in both directions
@@ -173,17 +184,48 @@ test.describe("Pages made from exports with missing values", () => {
     await open(page, "/items/heartstopper");
     const row = page.locator("tbody tr", { hasText: "2026-12-02" });
     await expect(row.locator("td").nth(9)).toHaveText("");
-    await page.locator(".js-plotly-plot .main-svg").first().waitFor();
-    const traces = await page
-      .locator(".js-plotly-plot")
-      .evaluate((plot) =>
-        Object.fromEntries(plot.data.map((t) => [t.name, [...t.y]])),
-      );
-    expect(traces.median).toEqual([3e6, 3e6]);
-    expect(traces["min–max"]).toEqual([1e6, 1e6, 5e6, 5e6]);
-    // the number of search results is still known
-    expect(traces.search_results).toHaveLength(3);
+    await expect(
+      page.getByText("30 results, 2026-12-03, see all"),
+    ).toBeVisible();
+    await expect(page.locator(".js-plotly-plot .trace").first()).toBeAttached();
+  });
+
+  test("item page without any date", async ({ page }) => {
+    await open(page, "/items/scroll_without_a_date");
+    await expect(page.locator("h1")).toHaveText("Scroll without a date");
+    await expect(page.locator("tbody tr")).toHaveCount(1);
+  });
+
+  test("item page without any price", async ({ page }) => {
     await open(page, "/items/onyx_apple");
+    await expect(
+      page.getByText("No price could be read in the searches of this item."),
+    ).toBeVisible();
+    await expect(page.getByText("Median price")).toHaveCount(0);
+    await expect(page.locator(".js-plotly-plot")).toHaveCount(0);
+  });
+
+  test("a rough estimate, with a price far above the others", async ({
+    page,
+  }) => {
+    await open(page, "/items/maple_shield");
+    await expect(page.locator(".price")).toHaveText("556k rough estimate");
+    await expect(page.locator(".latest")).toContainText(
+      "Only 6 results, 1 outlier left out, 2026-12-01, see all",
+    );
+    // the exact numbers, also for a screen reader
+    const plot = page.getByRole("img", {
+      name: "Median 556,000, typical range 500,000 to 600,000, lowest 450,000, highest 90,000,000, average 15,000,000",
+    });
+    await expect(plot.locator(".annotation")).toHaveText([
+      "median 556k",
+      "typical range 500k – 600k",
+      "450klowest",
+      "90.0mhighest",
+    ]);
+    // the box is wide enough to read
+    const box = await plot.locator(".boxlayer path.box").boundingBox();
+    expect(box.width).toBeGreaterThan(40);
   });
 
   test("Home", async ({ page }) => {
@@ -192,40 +234,15 @@ test.describe("Pages made from exports with missing values", () => {
     await expect(row.locator("td").last()).toHaveText("");
     await row.hover();
     await expect(row.locator(".tooltip-content")).toBeVisible();
+    await expect(row.locator(".js-plotly-plot")).toHaveCount(0);
     expect(await page.locator("body").innerText()).not.toMatch(WRONG);
   });
 
-  test("Summary", async ({ page }) => {
-    await open(page, "/summary");
-    await expect(page.locator(".tabulator-row")).toHaveCount(3);
-    const row = page.locator(".tabulator-row", { hasText: "Onyx Apple" });
-    await expect(row.locator('[tabulator-field="p50"]')).toHaveText(/^\s*$/);
-    // without a price, an item is last in both directions
-    for (const field of ["p0", "p50", "mean"]) {
-      const header = page.locator(`.tabulator-col[tabulator-field="${field}"]`);
-      for (const dir of ["asc", "desc"]) {
-        await header.click();
-        await expect(header).toHaveAttribute("aria-sort", dir);
-        await expect(page.locator(".tabulator-row").last()).toContainText(
-          "Onyx Apple",
-        );
-      }
-    }
-    const errors = [];
-    page.on("pageerror", (err) => errors.push(err.message));
-    await row.locator('[tabulator-field="p50"]').click();
-    await page.getByLabel("Search items").fill("heart");
-    await expect(page.locator(".tabulator-row")).toHaveCount(1);
-    expect(errors).toEqual([]);
-  });
-
-  test("Charts, Recommendation and the sitemap", async ({ page }) => {
-    await open(page, "/charts");
-    await expect(page.locator(".tabulator-row")).toHaveCount(2);
-    await open(page, "/recommendation");
+  test("Core scrolls and the sitemap", async ({ page }) => {
+    await open(page, "/explore");
     const sitemap = await (await page.request.get(`${url}/sitemap.xml`)).text();
     expect(sitemap).toContain("/items/onyx_apple");
-    expect(sitemap.match(/\/items\//g)).toHaveLength(3);
+    expect(sitemap.match(/\/items\//g)).toHaveLength(14);
   });
 
   test("Explore", async ({ page }) => {
@@ -235,5 +252,58 @@ test.describe("Pages made from exports with missing values", () => {
     const row = page.locator("table.table tbody tr", { hasText: "Onyx Apple" });
     await expect(row).toBeVisible({ timeout: 40_000 });
     await expect(row.locator("td").nth(1)).toHaveText("");
+  });
+
+  test("Worth uploading keeps to its limits", async ({ request }) => {
+    const answer = await request.get(`${url}/api/v2/pages/worth-uploading`);
+    expect((await answer.json()).rows.map(([name]) => name)).toEqual([
+      "Scroll after 28 days",
+      "Scroll after 365 days",
+      "Scroll with 9 results",
+    ]);
+  });
+
+  test("the server answers the questions of Explore like their SQL", async ({
+    page,
+    context,
+    baseURL,
+  }) => {
+    test.setTimeout(180_000);
+    await page.addInitScript(() => {
+      navigator.clipboard.writeText = async (text) => (window.copied = text);
+    });
+    const databases = [];
+    context.on("request", (request) => {
+      if (/duckdb/.test(request.url())) databases.push(request.url());
+    });
+    const read = async () => {
+      await page.getByRole("button", { name: "Copy Results" }).click();
+      return [
+        await page.evaluate(() => window.copied),
+        await page.locator("table.table").innerHTML(),
+      ];
+    };
+    // also with many items and searches, of which some are equal
+    for (const site of [url, baseURL]) {
+      await page.goto(`${site}/explore`);
+      const links = page.getByRole("group", { name: "Questions" }).locator("a");
+      for (const link of (await links.all()).slice(1)) {
+        await page.goto(`${site}/explore`, { waitUntil: "networkidle" });
+        databases.length = 0;
+        await link.click();
+        const answer = await read();
+        expect(databases).toEqual([]);
+
+        await page
+          .getByRole("button", { name: "Write your own query" })
+          .click();
+        await page.getByRole("button", { name: /Run/ }).click();
+        await expect(page).toHaveURL(/#q=/);
+        const copy = page.getByRole("button", { name: "Copy Results" });
+        await expect(copy).toBeVisible({ timeout: 60_000 });
+        expect(await read()).toEqual(answer);
+        expect(databases.length).toBeGreaterThan(0);
+      }
+    }
   });
 });

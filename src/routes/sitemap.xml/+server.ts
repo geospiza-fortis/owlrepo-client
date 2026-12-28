@@ -4,11 +4,10 @@ const SITE = "https://owlrepo.com";
 
 const staticRoutes = [
   { path: "/", changefreq: "daily", priority: "1.0" },
-  { path: "/summary", changefreq: "daily", priority: "0.9" },
   { path: "/items", changefreq: "daily", priority: "0.8" },
-  { path: "/charts", changefreq: "weekly", priority: "0.7" },
-  { path: "/recommendation", changefreq: "weekly", priority: "0.6" },
+  { path: "/explore", changefreq: "weekly", priority: "0.7" },
   { path: "/about", changefreq: "monthly", priority: "0.3" },
+  { path: "/about/assistants", changefreq: "monthly", priority: "0.3" },
 ];
 
 function toLastmod(timestamp: string | null): string | null {

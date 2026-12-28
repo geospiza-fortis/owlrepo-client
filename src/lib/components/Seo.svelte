@@ -31,7 +31,8 @@
 </script>
 
 <svelte:head>
-  <title>{title}</title>
+  <!-- the name first, because a tab only shows the start -->
+  <title>{title} | OwlRepo</title>
   <meta name="description" content={description} />
   <link rel="canonical" href={canonical} />
   {#if noindex}

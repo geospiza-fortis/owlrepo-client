@@ -1,45 +1,10 @@
-import Fuse from "fuse.js";
-import { isNamed } from "#lib/missing.js";
-import type { IndexedItem } from "#lib/prices.js";
-import { toSlug } from "#lib/slug.js";
+import { daysSinceUpdate } from "#lib/age.js";
+import { loadItems, type Item } from "#lib/server/items.js";
 import type { PageServerLoad } from "./$types";
 
 const PAGE_SIZE = 20;
 
-type Item = IndexedItem & { slug: string };
-
-let cache: Item[] | null = null;
-let cacheExpires: string | null = null;
-
 const time = (timestamp: string) => new Date(timestamp || 0).getTime();
-
-async function fetchIndex(fetch: typeof globalThis.fetch): Promise<Item[]> {
-  const stale = !cacheExpires || new Date(cacheExpires).getTime() < Date.now();
-
-  if (cache && !stale) {
-    return cache;
-  }
-
-  const resp = await fetch("/api/v2/query/search_item_index");
-  if (!resp.ok) {
-    return [];
-  }
-
-  const items = ((await resp.json()) as IndexedItem[]).filter(isNamed);
-  const augmented = items
-    .map((item) => ({
-      ...item,
-      slug: toSlug(item.search_item),
-    }))
-    .sort(
-      (a, b) => time(b.search_item_timestamp) - time(a.search_item_timestamp),
-    );
-
-  cacheExpires = resp.headers.get("expires");
-  cache = augmented;
-
-  return augmented;
-}
 
 const SORTABLE_FIELDS = [
   "search_item_timestamp",
@@ -57,29 +22,34 @@ type SortField = (typeof SORTABLE_FIELDS)[number];
 const DEFAULT_SORT: SortField = "n_owled";
 const DEFAULT_DIR = "desc";
 
-export const load: PageServerLoad = async ({ fetch, url }) => {
-  const items = await fetchIndex(fetch);
+export const load: PageServerLoad = async ({ url }) => {
+  let items: Item[] = [];
+  let search: (text: string) => Item[] = () => [];
+  let failed = false;
+  try {
+    ({ items, search } = await loadItems());
+  } catch (err) {
+    console.error("could not load the items", err);
+    failed = true;
+  }
 
   const q = url.searchParams.get("q") || url.searchParams.get("keyword") || "";
   const page = Math.max(1, parseInt(url.searchParams.get("page") || "1", 10));
-  const sort =
-    SORTABLE_FIELDS.find((field) => field === url.searchParams.get("sort")) ??
-    DEFAULT_SORT;
+  const chosen = SORTABLE_FIELDS.find(
+    (field) => field === url.searchParams.get("sort"),
+  );
+  const sort = chosen ?? DEFAULT_SORT;
   const dir = url.searchParams.get("dir") === "asc" ? "asc" : DEFAULT_DIR;
 
   let filtered = items;
 
   if (q) {
-    const fuse = new Fuse(items, {
-      keys: ["search_item"],
-      threshold: 0.3,
-    });
-    filtered = fuse.search(q).map((result) => result.item);
+    filtered = search(q);
   }
 
-  // Apply sort (override Fuse relevance order when explicit sort requested)
-  const hasExplicitSort = url.searchParams.has("sort");
-  if (!q || hasExplicitSort) {
+  // the best matches are first, unless people chose another order
+  const byRelevance = !!q && !chosen;
+  if (!byRelevance) {
     filtered = [...filtered].sort((a, b) => {
       let cmp: number;
       if (sort === "search_item_timestamp") {
@@ -104,18 +74,25 @@ export const load: PageServerLoad = async ({ fetch, url }) => {
   const safePage = Math.min(page, totalPages);
 
   const start = (safePage - 1) * PAGE_SIZE;
-  const paged = filtered.slice(start, start + PAGE_SIZE);
+  const paged = filtered.slice(start, start + PAGE_SIZE).map((item) => {
+    const weeks = daysSinceUpdate(item.search_item_timestamp) / 7;
+    return { ...item, olderThan: [6, 4, 2].find((age) => weeks > age) };
+  });
 
   const lastModified = items.length > 0 ? items[0].search_item_timestamp : null;
 
   return {
+    ownSearch: true,
     items: paged,
     q,
     page: safePage,
     totalPages,
     totalItems,
     lastModified,
-    sort,
-    dir,
+    failed,
+    // without these, the links to other pages keep the order of the search
+    isChosen: !!chosen,
+    sort: byRelevance ? undefined : sort,
+    dir: byRelevance ? undefined : dir,
   };
 };

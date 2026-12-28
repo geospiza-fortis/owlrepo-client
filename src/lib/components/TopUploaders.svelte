@@ -1,13 +1,10 @@
 <script>
   import { onMount } from "svelte";
   import LoadError from "./LoadError.svelte";
-  import Table from "./Table.svelte";
+  import DataTable from "#lib/components/ui/DataTable.svelte";
   import { downloadJSON } from "#lib/download.js";
   import { getThumbprint } from "#lib/token.js";
-  import { Stretch } from "svelte-loading-spinners";
-
-  // from the guide colors
-  const BG_GREEN = "#a3c3b0";
+  import Loading from "#lib/components/ui/Loading.svelte";
 
   let data = $state();
   let failed = $state(false);
@@ -23,11 +20,7 @@
         formatter: (cell, formatterParams, onRendered) => {
           let value = cell.getValue();
           if (value == client_thumbprint) {
-            let el = cell.getElement();
-            el.style.backgroundColor = BG_GREEN;
-            el.style.color = "#333";
-            // bold looks a bit weird
-            // el.style.fontWeight = "bold";
+            cell.getElement().classList.add("own-row");
           }
           return value;
         },
@@ -51,11 +44,9 @@
 </script>
 
 {#if data}
-  <Table {data} {options} />
+  <DataTable {data} {options} />
 {:else if failed}
   <LoadError what="The top uploaders" />
 {:else}
-  <div style="text-align: center;">
-    <Stretch size="60" color="#FF3E00" unit="px" />
-  </div>
+  <Loading what="the top uploaders" />
 {/if}

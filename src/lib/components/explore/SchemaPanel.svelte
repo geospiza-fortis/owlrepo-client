@@ -1,4 +1,6 @@
 <script>
+  import Button from "#lib/components/ui/Button.svelte";
+  import Fold from "#lib/components/ui/Fold.svelte";
   let { schema = {} } = $props();
 
   let expanded = $state(false);
@@ -15,49 +17,37 @@
   }
 </script>
 
-<div class="mb-3">
-  <button
-    class="btn btn-sm btn-outline-secondary"
-    onclick={() => (expanded = !expanded)}
-  >
-    {expanded ? "Hide" : "Show"} Schema
-    <span class="ms-1">{expanded ? "\u25B2" : "\u25BC"}</span>
-  </button>
+<Button controls="columns" {expanded} onclick={() => (expanded = !expanded)}>
+  Columns
+</Button>
 
-  {#if expanded}
-    <div class="schema-panel mt-2">
-      {#each filteredSchema as [table, columns]}
-        <div class="schema-table">
-          <button
-            class="btn btn-sm btn-link text-light text-decoration-none p-0"
-            onclick={() => toggleTable(table)}
-          >
-            <span class="me-1"
-              >{expandedTables[table] ? "\u25BC" : "\u25B6"}</span
-            >
-            <strong>{table}</strong>
-            <span class="text-muted ms-1">({columns.length} cols)</span>
-          </button>
-          {#if expandedTables[table]}
-            <ul class="list-unstyled ms-3 mb-0">
-              {#each columns as col}
-                <li class="schema-col">
-                  <code class="text-info">{col.name}</code>
-                  <span class="text-muted ms-1">{col.type}</span>
-                </li>
-              {/each}
-            </ul>
-          {/if}
-        </div>
-      {/each}
-    </div>
-  {/if}
-</div>
+{#if expanded}
+  <div id="columns" class="schema-panel w-100">
+    {#each filteredSchema as [table, columns]}
+      <div class="schema-table">
+        <Fold open={!!expandedTables[table]} onclick={() => toggleTable(table)}>
+          <strong>{table}</strong>
+          <span class="text-muted ms-1">({columns.length} cols)</span>
+        </Fold>
+        {#if expandedTables[table]}
+          <ul class="list-unstyled ms-3 mb-0">
+            {#each columns as col}
+              <li class="schema-col">
+                <code class="text-info">{col.name}</code>
+                <span class="text-muted ms-1">{col.type}</span>
+              </li>
+            {/each}
+          </ul>
+        {/if}
+      </div>
+    {/each}
+  </div>
+{/if}
 
 <style>
   .schema-panel {
     font-size: 0.85em;
-    border: 1px solid #444;
+    border: 1px solid var(--owl-line);
     border-radius: 4px;
     padding: 0.5rem;
     max-height: 250px;

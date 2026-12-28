@@ -1,11 +1,18 @@
 <script>
-  import { onMount } from "svelte";
+  import { FileError, track, trackRefused } from "#lib/analytics.js";
+  import Button from "#lib/components/ui/Button.svelte";
+  import CloseButton from "#lib/components/ui/CloseButton.svelte";
+  import FeedbackLink from "#lib/components/FeedbackLink.svelte";
   import LastUpload, { refreshLastUpload } from "./LastUpload.svelte";
+  import { isTextField } from "#lib/fields.js";
   import { cropImage, dataURItoBlob, readDataAsync } from "#lib/image.js";
   import moment from "moment";
+  import { report } from "#lib/report.js";
+  import { lastUpload } from "#lib/store.js";
   import { requestUploadToken } from "#lib/token.js";
   import {
     describeRejected,
+    nameReason,
     parseFile,
     updatePersonalUploads,
   } from "./uploader.js";
@@ -17,6 +24,7 @@
    * @property {boolean} [disableExternalUpload]
    * @property {any} [batch_id]
    * @property {any} [onUpload]
+   * @property {boolean} [busy] While it is busy, the files must not change
    */
 
   /** @type {Props} */
@@ -25,32 +33,37 @@
     disableExternalUpload = false,
     batch_id = null,
     onUpload = () => {},
+    busy = $bindable(false),
   } = $props();
 
   let fileInputEl = $state();
-  let fileSubmitEl = $state();
-  let uploadButtonEl = $state();
   let screenshotsEl = $state();
 
   let progress = $state(0);
   let total = $state(0);
-  let error = $state(0);
+  // stays when an upload fails, unlike the messages
+  let unread = [];
   let errorMessages = $state([]);
   let errorTitle = $state("");
   let dragging = $state(false);
+  let uploading = $state(false);
 
   // larger uploads have failed before
   const MAX_FILES = 100;
 
   function clearErrors() {
-    error = 0;
     errorMessages = [];
     errorTitle = "";
   }
 
   async function appendToFiles(filelist) {
+    if (busy) return;
+    busy = true;
     clearErrors();
+    unread = [];
     total = filelist.length;
+    /** @type {import("#lib/analytics.js").Refusal[]} */
+    const refusals = [];
     for (let i = 0; i < filelist.length; i++) {
       progress = i;
       try {
@@ -59,52 +72,66 @@
         files.push(await parseFile(file.name, dataUrl));
       } catch (e) {
         console.log(e);
-        errorMessages.push(e);
-        error++;
+        unread.push(e instanceof FileError ? e.message : e);
+        refusals.push(e instanceof FileError ? e.refusal : { reason: "other" });
       }
     }
     files = [...files];
-    errorMessages = [...errorMessages];
+    if (unread.length) {
+      errorMessages = unread;
+      errorTitle = `${unread.length} of ${total} files cannot be used:`;
+    }
     progress = total;
+    busy = false;
+    track("upload_files", {
+      files: total - refusals.length,
+      refused: refusals.length,
+    });
+    trackRefused(refusals, "browser");
   }
 
-  onMount(async () => {
-    // https://stackoverflow.com/a/38968948
-    // https://stackoverflow.com/a/6756680
-    window.ondragover = window.ondragenter = (ev) => {
-      ev.preventDefault();
-      dragging = true;
-    };
-    // there is no related target if the pointer leaves the window
-    window.ondragleave = (ev) => {
-      if (!ev.relatedTarget) dragging = false;
-    };
+  // a phone shows a note instead of the form at first
+  const isHidden = () => !screenshotsEl.getClientRects().length;
 
-    window.onkeydown = (ev) => {
-      //   console.log(ev.key);
-      if (ev.key === "Delete") {
-        // get the index of files that are selected
-        files = files.filter((file) => !file.selected);
-        console.log(files.map((e) => e.name));
-      }
-    };
-
-    if (!disableExternalUpload) {
-      window.ondrop = async (ev) => {
-        ev.preventDefault();
-        dragging = false;
-        await appendToFiles(ev.dataTransfer.files);
-      };
-      fileInputEl.onchange = async (ev) => {
-        await appendToFiles(fileInputEl.files);
-      };
+  // https://stackoverflow.com/a/38968948
+  // https://stackoverflow.com/a/6756680
+  function ondragover(ev) {
+    if (isHidden()) return;
+    ev.preventDefault();
+    dragging = true;
+  }
+  // there is no related target if the pointer leaves the window
+  function ondragleave(ev) {
+    if (!ev.relatedTarget) dragging = false;
+  }
+  async function ondrop(ev) {
+    if (isHidden()) return;
+    ev.preventDefault();
+    dragging = false;
+    await appendToFiles(ev.dataTransfer.files);
+  }
+  async function onchange() {
+    await appendToFiles(fileInputEl.files);
+    // the same files can be chosen again after a mistake
+    fileInputEl.value = "";
+  }
+  function onkeydown(ev) {
+    // the search of the page also uses this key
+    if (ev.key !== "Delete" || busy || isHidden()) return;
+    if (!isTextField(ev.target)) {
+      files = files.filter((file) => !file.selected);
     }
-  });
+  }
 
-  async function handleSubmit(event) {
-    event.preventDefault();
-    // TODO: disable more file uploads
-    uploadButtonEl.disabled = true;
+  async function handleSubmit() {
+    if (busy) return;
+    busy = true;
+    uploading = true;
+    const sent = [...files];
+    // why it failed, or nothing once the server has the files
+    /** @type {import("#lib/analytics.js").UploadFailure | ""} */
+    let failure = "token";
+    track("upload_start", { files: sent.length });
     errorMessages = [];
     errorTitle = "";
     // ignore everything in the current form
@@ -127,6 +154,7 @@
       if (!token) {
         throw "Undefined upload token with the server";
       }
+      failure = "network";
       console.log(`Got access token ${token.access_token}`);
       let resp = await fetch(`${PUBLIC_OWLREPO_URL}/api/v1/upload`, {
         method: "post",
@@ -138,11 +166,21 @@
       // an error does not always have a body
       let data = await resp.json().catch(() => ({}));
       let rejected = (data.rejected ?? []).map(describeRejected);
+      trackRefused(
+        (data.rejected ?? []).map((file) => ({ reason: nameReason(file) })),
+        "server",
+      );
       if (resp.status !== 200 || !data.task_id) {
+        failure = rejected.length
+          ? "refused"
+          : resp.status === 429
+            ? "too_many"
+            : resp.status >= 500
+              ? "server"
+              : "other";
         if (rejected.length) {
           errorTitle = "Nothing was uploaded, because of these files:";
           errorMessages = rejected;
-          uploadButtonEl.disabled = false;
           return;
         }
         if (resp.status === 429)
@@ -152,20 +190,33 @@
         throw `The upload failed with status ${resp.status}.`;
       }
 
-      let preview = files[0];
+      failure = "";
+      track("upload_finish", { files: sent.length - rejected.length });
+      const refused = (data.rejected ?? []).map(({ name }) => name);
+      // missing if all names were refused, for example for one of two files with
+      // the same name
+      const preview = sent.find((file) => !refused.includes(file.name));
       files = [];
       progress = 0;
-      error = 0;
       total = 0;
       // save a preview to local storage
-      let cropped = await cropImage(preview.img, 35, 35 + 50, 10, 10 + 413);
+      let cropped = preview
+        ? await cropImage(preview.img, 35, 35 + 50, 10, 10 + 413)
+        : "";
       refreshLastUpload(cropped, data.task_id);
       await updatePersonalUploads(data.task_id, batch_id);
-      if (rejected.length) {
-        errorTitle = "These files were not uploaded, but all others were:";
-        errorMessages = rejected;
+      if (rejected.length || unread.length) {
+        const count = sent.length - rejected.length;
+        errorTitle = `${count} ${count === 1 ? "screenshot was" : "screenshots were"} uploaded. These files were not:`;
+        errorMessages = [...unread, ...rejected];
+        unread = [];
       }
-      onUpload();
+      // the upload worked, also if the page cannot be refreshed
+      try {
+        await onUpload();
+      } catch (e) {
+        console.error(e);
+      }
     } catch (e) {
       console.log(e);
       errorMessages = [
@@ -173,10 +224,25 @@
           ? e
           : "The upload failed. Please check your connection and try again.",
       ];
-      uploadButtonEl.disabled = false;
+    } finally {
+      uploading = false;
+      busy = false;
+      if (failure)
+        track("upload_fail", { reason: failure, files: sent.length });
+      // the refused files are reported already
+      if (failure && failure !== "refused")
+        report("upload", Array(sent.length).fill({ reason: failure }));
     }
   }
 </script>
+
+<svelte:window
+  {ondragover}
+  ondragenter={ondragover}
+  {ondragleave}
+  {onkeydown}
+  ondrop={disableExternalUpload ? undefined : ondrop}
+/>
 
 <!-- Display errors during upload -->
 {#if errorMessages.length}
@@ -187,41 +253,28 @@
         <li>{message}</li>
       {/each}
     </ul>
-    <button
-      type="button"
-      class="btn-close"
-      aria-label="Close"
-      onclick={clearErrors}
-    ></button>
+    <FeedbackLink kind="broken">Still stuck?</FeedbackLink>
+    <CloseButton onclick={clearErrors} />
   </div>
 {/if}
 
-<form onsubmit={handleSubmit}>
-  <!-- Nice way to hide the text: https://stackoverflow.com/a/14806776 -->
-  <input
-    bind:this={fileInputEl}
-    style="display: none;"
-    type="file"
-    accept="image/png"
-    name="file[]"
-    id="fileInput"
-    multiple
-  />
-  <input
-    bind:this={fileSubmitEl}
-    style="display: none;"
-    id="fileSubmit"
-    type="submit"
-    value="Upload"
-  />
-</form>
+<input
+  bind:this={fileInputEl}
+  class="d-none"
+  aria-label="Screenshots"
+  type="file"
+  accept="image/png"
+  id="fileInput"
+  multiple
+  onchange={disableExternalUpload ? undefined : onchange}
+/>
 
 {#if !disableExternalUpload}
-  <div class="drop-area" class:dragging>
+  <div class="drop-area" class:dragging data-click="upload_browse">
     <p class="mb-2">Drop your screenshots here, or</p>
-    <button class="btn btn-primary" onclick={() => fileInputEl.click()}>
+    <Button look="primary" disabled={busy} onclick={() => fileInputEl.click()}>
       Browse...
-    </button>
+    </Button>
   </div>
 {/if}
 
@@ -233,16 +286,22 @@
 {/if}
 
 {#if total > 0}
-  {#if progress < total}
-    Processing {progress}/{total}
-    {#if error}with {error} errors{/if}
-    ...
-  {:else}Processed {progress}/{total} with {error} errors.{/if}
+  <p role="status">
+    {#if uploading}
+      Uploading...
+    {:else if progress < total}
+      Reading screenshot {progress + 1} of {total}...
+    {:else if files.length === 1}
+      1 screenshot is ready to upload.
+    {:else if files.length}
+      {files.length} screenshots are ready to upload.
+    {/if}
+  </p>
 {/if}
 
 <div id="container">
   <div id="wrapper">
-    <div id="filenames">
+    <div id="filenames" class:d-none={!files.length && !$lastUpload.task_id}>
       <div id="filelist">
         {#each files as file, i}
           {#if file.selected}
@@ -255,14 +314,14 @@
         <div class="row">
           {#if files.length > 0}
             <div class="col">
-              <button
-                bind:this={uploadButtonEl}
+              <Button
+                look="primary"
                 id="upload-button"
-                class="btn btn-primary"
-                onclick={() => fileSubmitEl.click()}
+                disabled={busy}
+                onclick={handleSubmit}
               >
                 Upload
-              </button>
+              </Button>
             </div>
           {/if}
         </div>
@@ -292,18 +351,18 @@
     margin: 5px;
   }
   .drop-area {
-    border: 2px dashed #6c757d;
+    border: 2px dashed var(--owl-quiet-line);
     border-radius: 0.5rem;
     margin-bottom: 1rem;
     padding: 2rem 1rem;
     text-align: center;
   }
   .dragging {
-    background-color: #333;
-    border-color: #2a9fd6;
+    background-color: var(--owl-table-row);
+    border-color: var(--owl-link);
   }
   .selected {
-    box-shadow: 0px 12px 22px 1px #0066cc;
+    box-shadow: 0px 12px 22px 1px var(--owl-accent);
   }
 
   /* larger than main: https://stackoverflow.com/a/24895631 */
@@ -363,6 +422,11 @@
     /* Otherwise the image will poke beyond the filename text. */
     #screenshots {
       overflow: hidden;
+    }
+    /* only the look, the upload uses the whole image */
+    #screenshots :global(img) {
+      max-width: calc(100% - 10px);
+      height: auto;
     }
   }
 </style>

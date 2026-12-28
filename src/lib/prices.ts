@@ -40,7 +40,8 @@ export function calculateModifiedZScore(
   constant = 2 * Math.sqrt(3),
 ): number[] {
   const med = median(data);
-  const mad = constant * medianAbsoluteDeviation(data);
+  // it is 0 if most prices are equal, and would hide normal ones if it is tiny
+  const mad = constant * Math.max(medianAbsoluteDeviation(data), 0.05 * med);
   return data.map((item) => Math.abs(item - med) / mad);
 }
 
@@ -100,17 +101,14 @@ export function validSearches<T extends PriceSummary>(
 }
 
 /**
- * The highest price that a chart shows at first, or null to show everything. A
- * single misread price can be thousands of times higher than the others, so do
- * not let the maximum decide.
+ * The search that the price of an item is from, as on Home and Items. The
+ * newest one if none has a price.
+ * @param history the newest first
  */
-export function typicalLimit(
-  items: Pick<PriceSummary, "p75" | "p100">[],
-): number | null {
-  const p75 = items.map((item) => item.p75).filter(isNumber);
-  const p100 = items.map((item) => item.p100).filter(isNumber);
-  if (!p75.length || !p100.length) return null;
-  const typical = 1.5 * Math.max(...p75);
-  const highest = Math.max(...p100);
-  return highest > typical ? typical : null;
+export function latestSearch<T extends PriceSummary>(
+  history: T[],
+  searchItem: string,
+): T {
+  const valid = validSearches(history, searchItem);
+  return valid.find((item) => isNumber(item.p50)) ?? history[0];
 }

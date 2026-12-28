@@ -1,139 +1,88 @@
-<script module>
-  const items = [
-    { text: "Summary", href: "/summary" },
-    { text: "Items", href: "/items" },
-    { text: "Upload", href: "/upload" },
-    { text: "Charts", href: "/charts" },
-    { text: "Explore", href: "/explore" },
-    { text: "About", href: "/about" },
-    { text: "Recommendation", href: "/recommendation" },
-    { text: "Personal", href: "/personal" },
-    { text: "Sign and Verify", href: "/sign" },
-    {
-      text: "Forum",
-      href: "https://forum.legends.ml/index.php?threads/owlrepo-a-repository-of-transcribed-owl-searches.32316/",
-    },
-    {
-      text: "Desktop Client (Github)",
-      href: "https://github.com/geospiza-fortis/owlrepo-client/releases",
-    },
-  ];
-</script>
-
 <script>
-  import { preventDefault, stopPropagation } from "svelte/legacy";
-
+  import { end, isActive, screenshots, start } from "#lib/menu.js";
   import { browser } from "$app/env";
-  import { afterNavigate } from "$app/navigation";
 
   const isTauri = browser && window.__TAURI__;
-  const breakpoint = 6 - (isTauri ? 2 : 0);
-  let isOpen = $state(false);
-  let dropdownOpen = $state(false);
-
-  function handleWindowClick() {
-    if (dropdownOpen) dropdownOpen = false;
-  }
-
   let { segment } = $props();
-
-  const isActive = (href) => segment === href || segment.startsWith(`${href}/`);
-
-  afterNavigate(({ shallow, type }) => {
-    if (shallow && type === "goto") return;
-
-    isOpen = false;
-    dropdownOpen = false;
-  });
 </script>
 
-<svelte:window onclick={handleWindowClick} />
-
-<nav class="navbar navbar-expand-md navbar-dark bg-primary px-2">
-  {#if !isOpen}
-    <a class="navbar-brand d-md-none" href="/">
-      <img src="/favicon.png" alt="owl of minerva" />
-      owlrepo
-    </a>
-  {/if}
-  <button
-    class="navbar-toggler ms-auto"
-    type="button"
-    aria-label="Toggle navigation"
-    onclick={() => (isOpen = !isOpen)}
-    ><span class="navbar-toggler-icon"></span></button
+{#snippet link({ text, href })}
+  <a
+    class="nav-link"
+    class:active={isActive(href, segment)}
+    class:upload={href === "/upload"}
+    aria-current={isActive(href, segment) ? "page" : undefined}
+    {href}
   >
+    {text}
+  </a>
+{/snippet}
 
-  <div class="collapse navbar-collapse" class:show={isOpen}>
-    <ul class="nav mx-auto">
-      <li class="nav-item">
-        <a class="navbar-brand" href="/">
-          <img src="/favicon.png" alt="owl of minerva" />
-          owlrepo
-        </a>
-      </li>
-      {#if isTauri}
-        <li class="nav-item">
-          <a class="nav-link" href="/screenshots">Screenshots</a>
-        </li>
-      {/if}
-      {#each items as item, index}
-        {#if index < breakpoint}
-          <li class="nav-item">
-            <a
-              class="nav-link"
-              class:active={isActive(item.href)}
-              aria-current={isActive(item.href) ? "page" : undefined}
-              href={item.href}
-              target={item.href.startsWith("https://") ? "_blank" : ""}
-            >
-              {item.text}
-            </a>
-          </li>
-        {/if}
-      {/each}
-      <li class="nav-item dropdown">
-        <a
-          class="nav-link dropdown-toggle"
-          href="#other"
-          role="button"
-          onclick={stopPropagation(
-            preventDefault(() => (dropdownOpen = !dropdownOpen)),
-          )}>Other</a
-        >
-
-        <ul class="dropdown-menu dropdown-menu-end" class:show={dropdownOpen}>
-          {#each items as item, index}
-            {#if index >= breakpoint}
-              <li>
-                <a
-                  class="dropdown-item"
-                  class:active={isActive(item.href)}
-                  href={item.href}
-                  target={item.href.startsWith("https://") ? "_blank" : ""}
-                >
-                  {item.text}
-                </a>
-              </li>
-            {/if}
-          {/each}
-        </ul>
-      </li>
-      <li class="nav-item">
-        <a class="nav-link" href="https://legends.ml/" target="_blank">
-          MapleLegends
-        </a>
-      </li>
-    </ul>
-  </div>
+<nav class="navbar" data-area="menu">
+  <a class="navbar-brand" href="/">
+    <img src="/favicon.png" alt="owl of minerva" />
+    owlrepo
+  </a>
+  {#if isTauri}
+    {@render link(screenshots)}
+  {/if}
+  {#each start as item}
+    {@render link(item)}
+  {/each}
+  <span class="ms-auto"></span>
+  {#each end as item}
+    {@render link(item)}
+  {/each}
 </nav>
 
 <style>
-  :global(.nav-link) {
-    color: rgba(255, 255, 255, 0.95);
+  nav {
+    flex-wrap: nowrap;
+    gap: 0.25rem;
+    height: 56px;
+    padding: 0 2rem;
+    border-bottom: 1px solid var(--owl-table-hover);
+    background: var(--owl-hover-box);
+    font-family: var(--owl-font);
   }
-  .nav-link.active {
+  .navbar-brand {
+    margin-right: 0.75rem;
+    color: var(--bs-white);
+    font-size: 1.125rem;
     font-weight: bold;
-    box-shadow: inset 0 -2px #fff;
+  }
+  .nav-link {
+    padding: 0.375rem 0.75rem;
+    border-radius: var(--bs-border-radius);
+    color: var(--owl-quiet-text);
+    white-space: nowrap;
+  }
+  .nav-link:hover,
+  .active {
+    background: var(--owl-table-hover);
+    color: var(--bs-white);
+    text-decoration: none;
+  }
+  .upload {
+    margin-left: 0.5rem;
+    background: var(--bs-primary);
+    color: var(--bs-white);
+  }
+  .upload:hover,
+  .upload.active {
+    background: var(--owl-info);
+  }
+  /* like the cards of Home, and all links in one line */
+  @media (max-width: 900px) {
+    nav {
+      gap: 0;
+      padding: 0 0.5rem;
+    }
+  }
+  /* a phone has PhoneBar and PhoneTabs instead */
+  @media (max-width: 767.98px) {
+    nav {
+      display: none;
+    }
   }
 </style>

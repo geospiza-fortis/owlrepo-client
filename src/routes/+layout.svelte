@@ -1,15 +1,22 @@
 <script>
-  import { run } from "svelte/legacy";
-
   import { page } from "$app/state";
   import { browser, dev } from "$app/env";
+  import { afterNavigate, beforeNavigate } from "$app/navigation";
   import { onMount } from "svelte";
+  import { closePage, openPage, startAnalytics } from "#lib/analytics.js";
+  import { outside } from "#lib/menu.js";
+  import FeedbackDialog from "#lib/components/FeedbackDialog.svelte";
+  import FeedbackLink from "#lib/components/FeedbackLink.svelte";
   import Navbar from "#lib/components/Navbar.svelte";
+  import PhoneBar from "#lib/components/PhoneBar.svelte";
+  import PhoneTabs from "#lib/components/PhoneTabs.svelte";
 
   // bunch of css import for various modules
   import "@fontsource/lato/latin-400.css";
   import "@fontsource/lato/latin-700.css";
   import "./_assets/darkly.bootstrap.css";
+  import "../styles/tokens.css";
+  import "../styles/site.css";
   /**
    * @typedef {Object} Props
    * @property {import('svelte').Snippet} [children]
@@ -32,76 +39,70 @@
     else addEventListener("load", register, { once: true });
   });
 
-  // pageview for analytics
-  run(() => {
-    browser && page && gtag("config", "G-NBGZYVSFSH");
+  // a search, an order or a page number is not another page
+  if (browser) startAnalytics();
+  const isOther = ({ from, to }) => from?.url.pathname !== to?.url.pathname;
+  beforeNavigate((navigation) => {
+    if (isOther(navigation)) closePage();
+  });
+  afterNavigate((navigation) => {
+    if (navigation.type === "enter" || isOther(navigation)) openPage();
   });
 </script>
 
 <Navbar {segment} />
-<main>{@render children?.()}</main>
-<hr />
-<footer>
-  <a href="/version">OwlRepo __VERSION__</a> (
-  <a
-    href="https://github.com/geospiza-fortis/owlrepo-client/commit/__GIT_COMMIT__"
-  >
-    __GIT_COMMIT__
-  </a>
-  )
+<PhoneBar ownSearch={!!page.data.ownSearch} />
+<main class:wide={segment === "/"}>{@render children?.()}</main>
+<footer class:wide={segment === "/"} data-area="footer">
+  {#each outside as { text, href, target }}
+    <a {href} {target}>{text}<span aria-hidden="true">&nbsp;↗</span></a>
+  {/each}
+  <FeedbackLink item={page.data.searchItemName}>Feedback</FeedbackLink>
+  <a href="/about/assistants" data-click="assistants">AI assistants</a>
+  <a class="version" href="/version">OwlRepo __VERSION__</a>
 </footer>
+<PhoneTabs path={segment} />
+<FeedbackDialog />
 
 <style>
-  /*
-    https://jrl.ninja/etc/1/
-    https://jgthms.com/web-design-in-4-minutes/#centering
-  */
-  main {
-    margin-top: 1rem;
-    margin: 0 auto;
-    max-width: 992px;
-    box-sizing: border-box;
-    font-family:
-      -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen-Sans,
-      Ubuntu, Cantarell, "Helvetica Neue", sans-serif;
+  /* the same edges for the page and the footer, with 992 pixels between them */
+  main,
+  footer {
+    padding-inline: max(0.5rem, 50% - 496px);
+    font-family: var(--owl-font);
   }
-
-  @media (max-width: 992px) {
-    main {
-      padding: 0 0.5rem;
+  footer {
+    display: flex;
+    flex-wrap: wrap;
+    column-gap: 1.5rem;
+    margin: 2rem 0 1rem;
+    padding-top: 0.5rem;
+    border-top: 1px solid var(--owl-table-hover);
+    font-size: 0.875rem;
+  }
+  footer :global(a) {
+    color: var(--owl-quiet-text);
+    line-height: var(--owl-control);
+  }
+  .version {
+    margin-left: auto;
+  }
+  /* the cards of Home use the whole screen */
+  @media (min-width: 901px) {
+    .wide {
+      padding-inline: 2rem;
     }
   }
-  /* from https://bootswatch.com/cyborg/ */
-  :global(a) {
-    color: #2a9fd6;
-    text-decoration: none;
-    background-color: transparent;
-  }
-
-  :global(a:hover) {
-    color: #1d7097;
-    text-decoration: underline;
-  }
-
-  /* the theme uses dark outlines that are hard to see on a dark page */
-  :global(.btn-outline-secondary) {
-    --bs-btn-color: #ced4da;
-    --bs-btn-border-color: #6c757d;
-    --bs-btn-disabled-color: #adb5bd;
-  }
-  :global(.btn-outline-primary) {
-    --bs-btn-color: #8ab4f8;
-  }
-
-  hr {
-    max-width: 30em;
-    margin-left: auto;
-    margin-right: auto;
-    border-top: 1px solid lightgray;
-  }
-
-  footer {
-    text-align: center;
-    margin-bottom: 2rem;
+  @media (max-width: 767.98px) {
+    /* the tabs must not cover the end of the page */
+    footer {
+      margin-bottom: calc(var(--owl-tabs) + env(safe-area-inset-bottom) + 1rem);
+    }
+    footer :global(a) {
+      line-height: 44px;
+    }
+    .version {
+      width: 100%;
+    }
   }
 </style>

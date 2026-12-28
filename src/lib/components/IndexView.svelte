@@ -1,6 +1,9 @@
 <script>
-  import { Stretch } from "svelte-loading-spinners";
+  import Button from "#lib/components/ui/Button.svelte";
+  import Loading from "#lib/components/ui/Loading.svelte";
+  import Table from "./ui/Table.svelte";
   import { onMount } from "svelte";
+  import { formatTime } from "#lib/utils.js";
   import LoadError from "./LoadError.svelte";
   import { DownloadError } from "#lib/download.js";
   import { PUBLIC_OWLREPO_URL } from "$app/env/public";
@@ -78,11 +81,11 @@
 </script>
 
 {#if listings.length > 0}
-  <table class="table table-sm table-bordered">
+  <Table>
     <thead>
       <tr>
-        <th scope="col">Submission</th>
-        <th scope="col">Search Item</th>
+        <th scope="col">Uploaded</th>
+        <th scope="col">Item</th>
         <th scope="col">Items</th>
         <th scope="col">Pages</th>
       </tr>
@@ -90,7 +93,7 @@
     <tbody>
       {#each listings as entry}
         <tr>
-          <td>{entry.completion_timestamp.split(".")[0]}</td>
+          <td>{formatTime(entry.completion_timestamp)}</td>
           <td>
             <a href="/listing/{entry.id}">{entry.metadata.mode || "unknown"}</a>
           </td>
@@ -99,49 +102,35 @@
         </tr>
       {/each}
     </tbody>
-  </table>
+  </Table>
 
-  {#if offset > 0}
-    <button
-      class="btn btn-info"
+  <div class="pages" data-click="recent_uploads_page">
+    <Button
+      disabled={offset <= 0}
       onclick={async () => {
-        offset -= listings.length;
-        if (offset < 0) {
-          offset = 0;
-        }
+        offset = Math.max(0, offset - listings.length);
         await update();
-      }}
+      }}>Previous</Button
     >
-      Previous
-    </button>
-  {:else}
-    <button class="btn btn-info" disabled>Previous</button>
-  {/if}
-  {#if max_offset > 0 && offset + limit > max_offset}
-    <button class="btn btn-info" disabled>Next</button>
-  {:else}
-    <button
-      class="btn btn-info"
+    <Button
+      disabled={max_offset > 0 && offset + limit > max_offset}
       onclick={async () => {
         offset += limit;
         await update();
-      }}
+      }}>Next</Button
     >
-      Next
-    </button>
-  {/if}
-  Page {Math.ceil(offset / limit) + 1}
+    <span>Page {Math.ceil(offset / limit) + 1}</span>
+  </div>
 {:else if failed}
   <LoadError what="The recent uploads" />
 {:else if !is_cached}
-  <div id="spinner">
-    <Stretch size="60" color="#FF3E00" unit="px" />
-  </div>
+  <Loading what="the recent uploads" />
 {/if}
 
 <style>
-  #spinner {
-    width: 100px;
-    margin: 0 auto;
+  .pages {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
   }
 </style>

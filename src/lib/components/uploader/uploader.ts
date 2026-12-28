@@ -1,3 +1,4 @@
+import { FileError } from "#lib/analytics.js";
 import localforage from "localforage";
 import {
   checkImage,
@@ -36,6 +37,16 @@ const REASONS: Record<string, string> = {
   "not a screenshot of a search":
     "it does not show the results of an owl search",
 };
+const REASON_NAMES = {
+  "not a png file": "not_png",
+  "another file has the same name": "same_name",
+  "not a screenshot of a search": "no_search",
+} as const;
+
+/** The reason for the analytics, where the text of the server does not belong. */
+function nameReason({ reason }: RejectedFile) {
+  return REASON_NAMES[reason as keyof typeof REASON_NAMES] ?? "other";
+}
 
 /** Tell in plain words why a file was not uploaded. */
 function describeRejected({ name, reason }: RejectedFile): string {
@@ -59,12 +70,14 @@ function validateFilename(filename: string): boolean {
 
 // TODO: add rigorous testing of some kind...
 function validateFilenameMac(filename: string): boolean {
-  let re = /Screen[ _]Shot[_ ](.*).png/;
+  // "Screen Shot", and "Screenshot" in newer versions
+  let re = /Screen(?:[ _]S|s)hot[_ ](.*).png/;
   let results = re.exec(filename);
   if (!results || results.length != 2) {
     return false;
   }
-  let target = results[1].replace(/_/g, " ");
+  // newer versions have a narrow space before AM and PM
+  let target = results[1].replace(/[_\u202f]/g, " ");
   // local AM/PM mode, ensure that this is being parsed strictly
   let date = moment(target, "YYYY-MM-DD at h.mm.ss A", true);
   if (!date.isValid()) {
@@ -78,12 +91,22 @@ function validateFilenameMac(filename: string): boolean {
   return date.isBetween(moment("2015-04-01"), moment().add(1, "day"));
 }
 
+/** What could have given a file its name. */
+function getNameKind(filename: string) {
+  if (/^screen[ _]?shot.*[ _]at[ _]/i.test(filename)) return "mac";
+  return /^maple/i.test(filename) ? "game" : "other";
+}
+
 async function parseFile(
   filename: string,
   dataUrl: string,
 ): Promise<ParsedFile> {
   if (!validateFilename(filename) && !validateFilenameMac(filename)) {
-    throw `Bad filename for screenshot: ${filename}`;
+    throw new FileError(
+      "name",
+      `${filename}: the name is not one that the game gives a screenshot, like MapleLegends_01-12-2026_10-00-00.png. Please choose the original file.`,
+      { name_kind: getNameKind(filename) },
+    );
   }
 
   let uncropped: HTMLImageElement;
@@ -91,7 +114,10 @@ async function parseFile(
     uncropped = await readImageAsync(dataUrl);
     await checkImage(dataUrl);
   } catch {
-    throw `Could not read ${filename}. The file may be damaged.`;
+    throw new FileError(
+      "damaged",
+      `Could not read ${filename}. The file may be damaged.`,
+    );
   }
   let cropDim: Dimensions;
   let getDim = (x: number, y: number): Dimensions => {
@@ -120,12 +146,19 @@ async function parseFile(
   } else if (uncropped.height == 902 && uncropped.width == 1136) {
     cropDim = getDim(269, 350);
   } else {
-    throw `Bad dimensions for file: ${filename}`;
+    throw new FileError(
+      "size",
+      `${filename}: the size of ${uncropped.width}x${uncropped.height} is not one of the game. Please choose the original screenshot, without cropping or resizing it.`,
+      { width: uncropped.width, height: uncropped.height },
+    );
   }
 
   let img = await cropImage(dataUrl, ...cropDim);
   if (!(await validateOwl(img))) {
-    throw `Bad image: ${filename}`;
+    throw new FileError(
+      "no_search",
+      `${filename}: no owl search was found. Please take the screenshot while the search results are open, and leave their window where it opens.`,
+    );
   }
   return { img: img, name: filename, selected: false };
 }
@@ -145,4 +178,4 @@ async function updatePersonalUploads(
   await localforage.setItem("personal-uploads", uploads);
 }
 
-export { describeRejected, parseFile, updatePersonalUploads };
+export { describeRejected, nameReason, parseFile, updatePersonalUploads };

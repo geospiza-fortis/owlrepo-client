@@ -1,8 +1,9 @@
 <script>
-  import { isNumber } from "#lib/missing.js";
   import { dropOutliers, generateSummary } from "#lib/prices.js";
   import { summaryColumns } from "./columns.js";
-  import Table from "#lib/components/Table.svelte";
+  import DataTable from "#lib/components/ui/DataTable.svelte";
+  import { formatTime } from "#lib/utils.js";
+  import { histogramChart } from "#lib/charts.js";
   import Plot from "#lib/components/Plot.svelte";
 
   /**
@@ -15,44 +16,26 @@
   /** @type {Props} */
   let { key, data, outlierCutoff = 3 } = $props();
 
-  function transformPlot(data) {
-    return [
-      {
-        y: dropOutliers(
-          data.map((row) => row.price),
-          outlierCutoff,
-        ),
-        type: "box",
-        name: "prices",
-      },
-    ];
-  }
+  // the same words as in the other tables
+  const LABELS = { p50: "median", mean: "average", stddev: "std" };
 
-  let hasPrices = $derived(data.some((row) => isNumber(row.price)));
-
-  function transformTable(data) {
-    let prices = data.map((row) => row.price);
-    let cleanPrices = dropOutliers(prices, outlierCutoff);
-
-    let summary = generateSummary(prices);
-    let cleanSummary = generateSummary(cleanPrices);
-
-    let result = [];
-    for (let i = 0; i < summary.length; i++) {
-      result.push({
-        key: summary[i].key,
-        raw: summary[i].value,
-        clean: cleanSummary[i].value,
-      });
-    }
-    return result;
-  }
+  let raw = $derived(data.map((row) => row.price));
+  let clean = $derived(dropOutliers(raw, outlierCutoff));
+  let table = $derived.by(() => {
+    const cleanSummary = generateSummary(clean);
+    return generateSummary(raw).map(({ key, value }, i) => ({
+      key: LABELS[key] ?? key,
+      raw: value,
+      clean: cleanSummary[i].value,
+    }));
+  });
 </script>
 
 <h3>{key}</h3>
-<div class="row">
+<!-- the space between the columns fits the edge of the page on a phone -->
+<div class="row gx-3">
   <div class="col-sm-7">
-    <p>Screenshots were taken around {data[0].timestamp}.</p>
+    <p>Screenshots were taken around {formatTime(data[0].timestamp)}.</p>
     <p>
       {#if data[0].results}
         There are
@@ -65,17 +48,19 @@
         {data.length} results were captured.
       {/if}
     </p>
-    <Table data={transformTable(data)} options={{ columns: summaryColumns }} />
+    <DataTable data={table} options={{ columns: summaryColumns }} />
   </div>
   <div class="col-sm-5">
-    {#if hasPrices}
+    {#if new Set(clean).size > 1}
       <Plot
-        {data}
-        transform={transformPlot}
-        layout={{ title: { text: "Price Box Plot" } }}
+        label="How the prices of {key} are spread. The table has the numbers"
+        height={220}
+        chart={() => histogramChart(clean)}
       />
     {:else}
-      <p>No price could be read.</p>
+      <p>
+        {clean.length ? "All prices are the same." : "No price could be read."}
+      </p>
     {/if}
   </div>
 </div>

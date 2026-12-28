@@ -23,8 +23,9 @@ test.describe("Item detail page", () => {
     const href = await firstLink.getAttribute("href");
 
     await page.goto(href);
-    const breadcrumbLink = page.locator(".breadcrumb a[href='/items']");
-    await expect(breadcrumbLink).toBeVisible();
+    await expect(
+      page.locator("main").getByRole("link", { name: "Items", exact: true }),
+    ).toHaveAttribute("href", "/items");
   });
 
   test("unknown slug returns 404", async ({ page }) => {
@@ -39,8 +40,9 @@ test.describe("Item detail page", () => {
     const href = await firstLink.getAttribute("href");
 
     await page.goto(href);
-    // PriceQuantityCharts renders a plotly chart
-    await expect(page.locator(".js-plotly-plot")).toBeVisible({
+    // the latest search, and the history
+    await expect(page.getByText("Median price in the latest")).toBeVisible();
+    await expect(page.locator(".js-plotly-plot")).toHaveCount(2, {
       timeout: 30_000,
     });
   });

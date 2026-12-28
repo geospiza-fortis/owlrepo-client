@@ -13,6 +13,8 @@ build_env_variables:
 env_variables:
   # Keeps memory from growing with each hourly refresh. Instances have 384 MB.
   MALLOC_ARENA_MAX: "1"
+  # Answers SQL for assistants, see terraform/modules/base/sql.tf in owlrepo
+  SQL_URL: "https://sql-6jpxgj6jpa-uc.a.run.app"
 
 automatic_scaling:
   max_instances: 3

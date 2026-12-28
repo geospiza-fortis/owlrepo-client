@@ -8,7 +8,15 @@ const get = async (request, path) => {
 };
 
 test.describe("Page data", () => {
-  for (const page of ["home", "summary", "charts"]) {
+  for (const page of [
+    "home",
+    "summary",
+    "charts",
+    "scroll-prices",
+    "worth-uploading",
+    "uploads",
+    "most-results",
+  ]) {
     test(`${page} is cached until the export expires`, async ({ request }) => {
       const res = await get(request, `pages/${page}`);
       expect(res.headers()["content-encoding"]).toBe("gzip");
@@ -31,7 +39,7 @@ test.describe("Page data", () => {
     }
   });
 
-  test("counts and history match the export", async ({ request }) => {
+  test("counts and the price history match the export", async ({ request }) => {
     const listing = await (
       await get(request, "query/search_item_listing")
     ).json();
@@ -45,8 +53,11 @@ test.describe("Page data", () => {
     const history = await (
       await get(request, `items/${toSlug(item.search_item)}/history`)
     ).json();
-    const rows = history.filter((x) => x.search_item === item.search_item);
-    expect(rows).toHaveLength(item.num_owls);
+    const isValid = (x) =>
+      x.search_item === item.search_item &&
+      x.percent_complete > 0.6 &&
+      x.p50 !== null;
+    expect(history.searches).toBe(listing.filter(isValid).length);
   });
 
   test("unknown pages and items are not found", async ({ request }) => {
@@ -60,8 +71,7 @@ test.describe("Page data", () => {
 
   for (const [path, unused] of [
     ["/", "query/search_item_index"],
-    ["/summary", "query/search_item_index"],
-    ["/charts", "query/search_item_listing"],
+    ["/explore", "query/search_item_listing"],
   ]) {
     test(`${path} downloads its data once`, async ({ page }) => {
       const urls = [];
@@ -74,31 +84,11 @@ test.describe("Page data", () => {
     });
   }
 
-  test("choosing an item on Charts loads its history", async ({ page }) => {
-    await page.goto("/charts");
-    const { items } = await (
-      await page.request.get("/api/v2/pages/charts")
-    ).json();
-    const rows = page.locator(".tabulator-row");
-    await expect(rows.first()).toBeVisible();
-    const count = Math.min(await rows.count(), items.length);
-    for (let i = 0; i < count; i++) {
-      const name = await rows
-        .nth(i)
-        .locator('[tabulator-field="search_item"]')
-        .innerText();
-      await rows.nth(i).click();
-      await expect(page.locator(".js-plotly-plot").last()).toContainText(
-        `${name} over time`,
-      );
-    }
-    await expect(page.locator(".alert-danger")).toHaveCount(0);
-  });
-
   test("Home remembers the settings", async ({ page }) => {
     await page.goto("/", { waitUntil: "networkidle" });
     const sliders = page.locator('input[type="range"]');
     await expect(sliders.nth(1)).toHaveValue("500000");
+    await page.getByRole("button", { name: "Settings" }).click();
     await sliders.nth(0).fill("7");
     await sliders.nth(1).fill("100000");
     await page.waitForTimeout(300);

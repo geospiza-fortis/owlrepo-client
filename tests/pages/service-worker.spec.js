@@ -2,8 +2,8 @@ import { writeFileSync } from "node:fs";
 import { test, expect } from "@playwright/test";
 import { startServer } from "../helpers/upload-server.mjs";
 
-// This test runs in the "service-worker" project (see playwright.config.js)
-// with serviceWorkers: "allow" (vs "block" in the main chromium project).
+// This test runs in the "service-worker" project (see playwright.config.js),
+// and in Firefox and WebKit (see playwright.phone.config.js).
 // Verifies the SW registers, activates, and caches static assets under
 // SvelteKit's build output.
 //
@@ -11,6 +11,9 @@ import { startServer } from "../helpers/upload-server.mjs";
 // and is verified via staging deploy smoke test.
 
 const isDevServer = !!process.env.PW_DEV;
+
+// the other tests block it
+test.use({ serviceWorkers: "allow" });
 
 test.describe("Service worker lifecycle", () => {
   test("registers, activates, and caches static assets", async ({ page }) => {
@@ -57,6 +60,32 @@ test.describe("Service worker lifecycle", () => {
     expect(swInfo.hasStaticAssets).toBe(true);
   });
 
+  // DuckDB loads its extensions like this
+  test("answers a worker that blocks until it has the response", async ({
+    page,
+  }) => {
+    await page.goto("/about");
+    const status = await page.evaluate(async () => {
+      await navigator.serviceWorker.ready;
+      if (!navigator.serviceWorker.controller)
+        await new Promise((resolve) =>
+          navigator.serviceWorker.addEventListener("controllerchange", resolve),
+        );
+      const script = `
+        const request = new XMLHttpRequest();
+        request.open("GET", "${location.origin}/robots.txt", false);
+        request.send();
+        postMessage(request.status);
+      `;
+      const worker = new Worker(URL.createObjectURL(new Blob([script])));
+      return new Promise((resolve) => {
+        worker.onmessage = ({ data }) => resolve(data);
+        setTimeout(() => resolve("no response"), 10_000);
+      });
+    });
+    expect(status).toBe(200);
+  });
+
   test("does not save the temporary results of an upload", async ({ page }) => {
     test.skip(isDevServer, "needs the build");
     const file = test.info().outputPath("state.json");
@@ -96,6 +125,77 @@ test.describe("Service worker lifecycle", () => {
       setState({ folder: "glyphs2" });
       await open("New result");
       await expect.poll(getSaved).toBe("New result");
+    } finally {
+      server.kill();
+    }
+  });
+
+  test("finds items on a phone without a connection", async ({ page }) => {
+    test.skip(isDevServer, "needs the build");
+    await page.setViewportSize({ width: 390, height: 844 });
+    const { server, url } = await startServer();
+    const search = async () => {
+      await page
+        .getByRole("combobox", { name: "Go to an item" })
+        .pressSequentially("glove");
+      const options = page.locator("#jump-items").getByRole("option");
+      await expect(options.first()).toContainText(/glove/i);
+      return options.allInnerTexts();
+    };
+    try {
+      await page.goto(`${url}/about`);
+      await page.evaluate(async () => {
+        await navigator.serviceWorker.ready;
+        if (navigator.serviceWorker.controller) return;
+        await new Promise((resolve) =>
+          navigator.serviceWorker.addEventListener("controllerchange", resolve),
+        );
+      });
+      // this one is saved
+      await page.reload();
+      const found = await search();
+      await expect
+        .poll(() =>
+          page.evaluate(
+            async () => !!(await caches.match("/api/v2/pages/summary")),
+          ),
+        )
+        .toBe(true);
+      server.kill();
+      await page.reload();
+      expect(await search()).toEqual(found);
+    } finally {
+      server.kill();
+    }
+  });
+
+  test("Summary leads to Items, also without a connection", async ({
+    page,
+  }) => {
+    test.skip(isDevServer, "needs the build");
+    const { server, url } = await startServer();
+    try {
+      await page.goto(url);
+      await page.evaluate(async () => {
+        await navigator.serviceWorker.ready;
+        if (navigator.serviceWorker.controller) return;
+        await new Promise((resolve) =>
+          navigator.serviceWorker.addEventListener("controllerchange", resolve),
+        );
+      });
+      const open = async () => {
+        await page.goto(`${url}/summary`);
+        await expect(page).toHaveURL(/\/items\?sort=search_item_timestamp/);
+        await expect(page.locator("tbody tr")).toHaveCount(20);
+      };
+      await open();
+      await expect
+        .poll(() =>
+          page.evaluate(async () => !!(await caches.match(location.href))),
+        )
+        .toBe(true);
+      server.kill();
+      await open();
     } finally {
       server.kill();
     }
