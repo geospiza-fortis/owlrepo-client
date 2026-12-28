@@ -2,8 +2,8 @@
 runtime: nodejs26
 entrypoint: node build
 
-# The site runs as an account without roles, not as the default App Engine account.
-# Terraform in owlrepo creates it, so it has to be applied before a deploy.
+# Not the default App Engine account, which is an Editor. This one may only call the
+# SQL service. Terraform in owlrepo creates it, so apply that before a deploy.
 service_account: website@owlrepo.iam.gserviceaccount.com
 
 build_env_variables:
