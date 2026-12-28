@@ -114,7 +114,14 @@ async function callTool(params: Fields, origin: string, caller: Caller) {
   // these are not logged, so that the log is limited too
   if (!takeCall())
     throw new ProtocolError(429, 429, "Too many calls, wait a minute");
-  const { status, answer } = await runTool(name, input, origin, caller);
+  const { status, answer } = await runTool(
+    name,
+    input,
+    origin,
+    caller,
+    // Google Analytics then shows who comes from an assistant
+    "?utm_source=assistant",
+  );
   return {
     content: [{ type: "text", text: JSON.stringify(answer) }],
     isError: status !== 200,

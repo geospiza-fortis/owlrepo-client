@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { encode } from "../../src/lib/components/explore/share.ts";
 
 const LIVE = "https://owlrepo.com";
 const LOADER = /googletagmanager\.com/;
@@ -111,6 +112,32 @@ test.describe("Pages", () => {
     await ready(page, "/explore#q=secret");
     expect(await sets()).toEqual([expect.stringMatching(/\/explore$/)]);
   });
+
+  test("a link of an assistant opens the same page, and Google gets its source", async ({
+    page,
+    baseURL,
+  }) => {
+    const tag = "?utm_source=assistant";
+    for (const [path, query = ""] of [
+      ["/items/onyx_apple"],
+      ["/explore", `#q=${encode({ sql: "SELECT 1 AS one" })}`],
+    ]) {
+      await ready(page, path + tag + query);
+      const [view] = await all(page);
+      expect(view.page_location).toBe(baseURL + path + tag);
+      await expect(page.locator("link[rel=canonical]")).toHaveAttribute(
+        "href",
+        LIVE + path,
+      );
+    }
+    await expect(page.getByText("The results of a query.")).toBeVisible();
+    // it does not stay for the next page
+    await page.getByRole("link", { name: "Ask your AI assistant" }).click();
+    await expect(page).toHaveURL("/about/assistants");
+    await expectEvents(page, "page_view").toHaveLength(2);
+    const views = (await all(page)).filter(({ name }) => name === "page_view");
+    expect(views[1].page_location).toBe(`${baseURL}/about/assistants`);
+  });
 });
 
 test.describe("Clicks", () => {
@@ -145,9 +172,19 @@ test.describe("Clicks", () => {
       .click();
     await menu.getByRole("link", { name: "Explore" }).click();
     await expect(page).toHaveURL("/explore");
+    // to the same page, from two places
+    await page.getByRole("link", { name: "Ask your AI assistant" }).click();
+    await expect(page).toHaveURL("/about/assistants");
+    for (const copy of await page.getByRole("button", { name: "Copy" }).all())
+      await copy.click();
+    await page.getByRole("link", { name: "AI assistants" }).click();
     expect(await events(page, "ui_click")).toEqual([
       { page_route: "/items", area: "footer", target: "legends.ml" },
       { page_route: "/items", area: "menu", target: "explore" },
+      { page_route: "/explore", area: "page", target: "assistants" },
+      { page_route: "/about/assistants", area: "page", target: "copy_address" },
+      { page_route: "/about/assistants", area: "page", target: "copy_command" },
+      { page_route: "/about/assistants", area: "footer", target: "assistants" },
     ]);
   });
 

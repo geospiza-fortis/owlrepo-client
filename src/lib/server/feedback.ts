@@ -1,5 +1,5 @@
 import { createLimit, ToolError } from "./tool.js";
-import type { Caller } from "./tools.js";
+import type { Caller, Link } from "./tools.js";
 
 /** For all assistants together. The form has its own limits. */
 const takeFeedback = createLimit(50, 24 * 60 * 60 * 1000);
@@ -10,7 +10,7 @@ const takeFeedback = createLimit(50, 24 * 60 * 60 * 1000);
  */
 export function sendFeedback(
   feedback: { kind: string; message: string; item?: string },
-  origin: string,
+  link: Link,
   _id: string,
   caller?: Caller,
 ) {
@@ -18,7 +18,7 @@ export function sendFeedback(
     throw new ToolError(
       429,
       "This was not sent: there was too much feedback from assistants today. The person can send it with the form of the site.",
-      { form: `${origin}/about#feedback` },
+      { form: `${link("/about")}#feedback` },
     );
   console.log(
     JSON.stringify({

@@ -58,6 +58,7 @@
     <a {href} {target}>{text}<span aria-hidden="true">&nbsp;↗</span></a>
   {/each}
   <FeedbackLink item={page.data.searchItemName}>Feedback</FeedbackLink>
+  <a href="/about/assistants" data-click="assistants">AI assistants</a>
   <a class="version" href="/version">OwlRepo __VERSION__</a>
 </footer>
 <PhoneTabs path={segment} />

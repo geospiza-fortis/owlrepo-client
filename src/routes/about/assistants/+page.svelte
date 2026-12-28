@@ -21,10 +21,14 @@
   description="Connect an AI assistant such as Claude to OwlRepo, and ask it about prices in MapleLegends."
 />
 
-{#snippet copy(text)}
+{#snippet copy(text, click)}
   <div class="copy">
     <code>{text}</code>
-    <CopyButton label="Copy" copy={() => navigator.clipboard.writeText(text)} />
+    <CopyButton
+      label="Copy"
+      {click}
+      copy={() => navigator.clipboard.writeText(text)}
+    />
   </div>
 {/snippet}
 
@@ -57,7 +61,7 @@
     >.
   </li>
   <li>Click <b>Add</b>, then <b>Add custom connector</b>.</li>
-  <li>Enter this address: {@render copy(ADDRESS)}</li>
+  <li>Enter this address: {@render copy(ADDRESS, "copy_address")}</li>
   <li>
     Click <b>Continue</b>. If Claude asks for a sign-in method, choose
     <b>No sign-in</b>.
@@ -78,7 +82,7 @@
 
 <h2>Connect Claude Code</h2>
 <ol>
-  <li>Run this in a terminal: {@render copy(COMMAND)}</li>
+  <li>Run this in a terminal: {@render copy(COMMAND, "copy_command")}</li>
   <li>Start Claude Code, and enter <code>/mcp</code> to see if it works.</li>
 </ol>
 

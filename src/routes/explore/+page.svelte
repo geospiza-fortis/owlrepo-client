@@ -159,6 +159,12 @@
   >
     Write your own query
   </Button>
+  <p class="ask">
+    Question not here?
+    <a href="/about/assistants" data-click="assistants"
+      >Ask your AI assistant.</a
+    >
+  </p>
 </div>
 
 <div id="query">
@@ -236,3 +242,14 @@
     </div>
   </div>
 {/if}
+
+<style>
+  /* next to the button, in two lines on a phone */
+  .ask {
+    flex: 1 1 10rem;
+    align-self: center;
+    margin: 0;
+    color: var(--owl-quiet-text);
+    font-size: 0.875rem;
+  }
+</style>
