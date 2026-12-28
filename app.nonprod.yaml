@@ -2,6 +2,10 @@
 runtime: nodejs26
 entrypoint: node build
 
+# Not the default App Engine account, which is an Editor. This one may only call the
+# SQL service. Terraform in owlrepo creates it, so apply that before a deploy.
+service_account: website@owlrepo-nonprod.iam.gserviceaccount.com
+
 build_env_variables:
   PROJECT_ID: "owlrepo-nonprod"
   PUBLIC_OWLREPO_URL: "https://api-v1-3s5yebp5cq-uc.a.run.app"
