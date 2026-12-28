@@ -16,6 +16,7 @@ for (const [path, content] of [
       /^Desktop client for Windows/,
       /^Source code/,
       "Feedback",
+      "AI assistants",
       /^OwlRepo \d/,
     ]);
     const looks = await links.evaluateAll((all) =>

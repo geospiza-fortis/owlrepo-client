@@ -7,6 +7,7 @@ import { latestSearch, validSearches, type PriceSummary } from "#lib/prices.js";
 import { loadItems, type Item } from "./items.js";
 import { getListings } from "./listings.js";
 import { ToolError } from "./tool.js";
+import type { Link } from "./tools.js";
 
 /** The most searches in a price history. Longer ones have a row per month. */
 const MAX_SEARCHES = 200;
@@ -39,7 +40,7 @@ export interface ItemFilter {
  * Find the items with all words, in any order, and the ones that people search
  * most are first. If there are none, this finds typos like the page Items.
  */
-export async function searchItems(filter: ItemFilter, origin: string) {
+export async function searchItems(filter: ItemFilter, link: Link) {
   const { text = "", limit = 20 } = filter;
   const { min_price = -1, max_price = Infinity } = filter;
   const { max_age_days = Infinity, min_listings = 0 } = filter;
@@ -59,7 +60,7 @@ export async function searchItems(filter: ItemFilter, origin: string) {
     items: found.slice(0, limit).map((item) => ({
       item: toName(item),
       slug: item.slug,
-      url: `${origin}/items/${item.slug}`,
+      url: link(`/items/${item.slug}`),
       ...toPrice(item),
     })),
   };
@@ -87,12 +88,12 @@ function toMonth([month, searches]: [string, PriceSummary[]]) {
 }
 
 /** The past prices of an item, from the same searches as the chart of its page. */
-export async function getPriceHistory(period: Period, origin: string) {
+export async function getPriceHistory(period: Period, link: Link) {
   const { slug, from = "", to = "9999", interval } = period;
   const listings = await getListings(slug);
   if (!listings.length) {
     const text = slug.replaceAll("_", " ");
-    const { items } = await searchItems({ text, limit: 5 }, origin);
+    const { items } = await searchItems({ text, limit: 5 }, link);
     throw new ToolError(404, "There is no such item", { similar: items });
   }
 
@@ -112,7 +113,7 @@ export async function getPriceHistory(period: Period, origin: string) {
   return {
     item: toName(newestFirst[0]),
     slug,
-    url: `${origin}/items/${slug}`,
+    url: link(`/items/${slug}`),
     latest: toPrice(latestSearch(newestFirst, name)),
     interval: isMonthly ? "month" : "search",
     searches: searches.length,

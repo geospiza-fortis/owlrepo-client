@@ -6,6 +6,9 @@ import { getPriceHistory, searchItems } from "./prices.js";
 import { runSql } from "./sql.js";
 import { checkInput, ToolError, type Field } from "./tool.js";
 
+/** Makes the full address of a page. */
+export type Link = (path: string) => string;
+
 interface Tool {
   title: string;
   description: string;
@@ -14,12 +17,11 @@ interface Tool {
   /** Whether it sends something. The others only read. */
   isSending?: boolean;
   /**
-   * @param origin the address of the site, for links
    * @param id random, also in the log of the SQL service
    */
   run: (
     input: never,
-    origin: string,
+    link: Link,
     id: string,
     caller?: Caller,
   ) => object | Promise<object>;
@@ -159,22 +161,25 @@ const describeInput = (input: unknown) =>
 /**
  * Check the input of a tool and run it. The calls of a caller are logged as a
  * line of JSON, which goes to a private table.
+ * @param query for the links to pages
  */
 export async function runTool(
   name: string,
   input: unknown,
   origin: string,
   caller?: Caller,
+  query = "",
 ): Promise<{ status: number; answer: object }> {
   const { properties, required, run } = TOOLS[name];
   const started = performance.now();
   const call_id = randomUUID();
+  const link: Link = (path) => `${origin}${path}${query}`;
   let status = 200;
   let error: string | undefined;
   let answer: { rows?: unknown[]; items?: unknown[]; error?: string };
   try {
     const checked = checkInput(input, properties, required);
-    answer = await run(checked as never, origin, call_id, caller);
+    answer = await run(checked as never, link, call_id, caller);
   } catch (err) {
     const isKnown = err instanceof ToolError;
     if (!isKnown) console.error(`${name} failed`, err);

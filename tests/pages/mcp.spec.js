@@ -236,7 +236,14 @@ test("tools and endpoints give the same answers as the site", async ({
     const query = new URLSearchParams(
       Object.entries(filter).map(([name, value]) => [name, String(value)]),
     );
-    expect((await get(`search?${query}`)).answer).toEqual(answer);
+    // only the links for assistants tell where people come from
+    const withoutTag = (value) =>
+      JSON.parse(JSON.stringify(value).replaceAll("?utm_source=assistant", ""));
+    const { url: link, slug: first } = answer.items[0];
+    expect(new URL(link).pathname + new URL(link).search).toBe(
+      `/items/${first}?utm_source=assistant`,
+    );
+    expect((await get(`search?${query}`)).answer).toEqual(withoutTag(answer));
     expect(answer.items).toHaveLength(5);
     for (const item of answer.items) {
       expect(item.median).toBeGreaterThanOrEqual(100_000);
@@ -246,7 +253,10 @@ test("tools and endpoints give the same answers as the site", async ({
 
     const [item] = answer.items;
     const history = await site.call("get_price_history", { slug: item.slug });
-    expect((await get(`${item.slug}/history`)).answer).toEqual(history.answer);
+    expect((await get(`${item.slug}/history`)).answer).toEqual(
+      withoutTag(history.answer),
+    );
+    expect(history.answer.url).toBe(link);
     const { median, listings, date } = item;
     expect(history.answer.latest).toMatchObject({ median, listings, date });
 
@@ -260,6 +270,11 @@ test("tools and endpoints give the same answers as the site", async ({
     const typo = await get(`${item.slug.slice(0, -1)}x/history`);
     expect(typo.status).toBe(404);
     expect(typo.answer.similar.length).toBeGreaterThan(0);
+    const { answer: other } = await site.call("get_price_history", {
+      slug: `${item.slug.slice(0, -1)}x`,
+    });
+    expect(withoutTag(other)).toEqual(typo.answer);
+    expect(other.similar[0].url).toContain("?utm_source=assistant");
 
     const text = JSON.stringify([answer, history.answer]);
     expect(text).not.toContain("thumbprint");
@@ -351,9 +366,9 @@ test("SQL goes to the service, and the link opens it on Explore", async () => {
   try {
     const { answer } = await site.call("run_sql", { sql: "SELECT 'ü'" });
     expect(answer).toMatchObject(answerOf([["a"], ["b"]]));
-    expect(decode(new URL(answer.explore).hash)).toMatchObject({
-      sql: "SELECT 'ü'",
-    });
+    const link = new URL(answer.explore);
+    expect(link.pathname + link.search).toBe("/explore?utm_source=assistant");
+    expect(decode(link.hash)).toMatchObject({ sql: "SELECT 'ü'" });
     expect(calls.queries[0]).toMatchObject({ sql: "SELECT 'ü'", limit: 50 });
     expect(site.lines()[0].call_id).toBe(calls.queries[0].call_id);
 
@@ -367,7 +382,7 @@ test("SQL goes to the service, and the link opens it on Explore", async () => {
     expect(calls.queries).toHaveLength(4);
     const busy = await site.call("run_sql", { sql: "busy" });
     expect(busy.isError).toBe(true);
-    expect(busy.answer.explore).toContain("/explore#q=");
+    expect(busy.answer.explore).toContain("/explore?utm_source=assistant#q=");
     expect(calls.queries).toHaveLength(6);
 
     const large = await site.call("run_sql", { sql: "large" });
@@ -376,6 +391,16 @@ test("SQL goes to the service, and the link opens it on Explore", async () => {
     );
     expect(large.answer.returned).toBe(large.answer.rows.length);
     expect(large.answer.total_rows).toBe(200);
+
+    // the limit counts all of the link
+    const room = 2000 - answer.explore.split("#")[0].length - "#q=".length;
+    const sqlOf = (bytes) => "a".repeat(bytes - '{"v":1,"sql":""}'.length);
+    const most = Math.floor(room / 4) * 3;
+    const fits = await site.call("run_sql", { sql: sqlOf(most) });
+    expect(fits.answer.explore.length).toBeGreaterThan(1996);
+    expect(fits.answer.explore.length).toBeLessThanOrEqual(2000);
+    const over = await site.call("run_sql", { sql: sqlOf(most + 1) });
+    expect(over.answer.explore).toBeUndefined();
 
     const long = `SELECT ${"1, ".repeat(700)}1`;
     const { answer: noLink } = await site.call("run_sql", { sql: long });
@@ -440,7 +465,7 @@ test("limits the calls of a minute and the SQL of a day", async () => {
     const refused = await ask();
     expect(refused.isError).toBe(true);
     expect(refused.answer.error).toContain("today");
-    expect(refused.answer.explore).toContain("/explore#q=");
+    expect(refused.answer.explore).toContain("#q=");
     expect(site.sql.calls.queries).toHaveLength(10_000);
 
     // the other tools still work, until there are too many calls of all kinds
@@ -485,7 +510,9 @@ test("feedback goes to the table of the form, up to a limit", async () => {
     const refused = await like();
     expect(refused.isError).toBe(true);
     expect(refused.answer.error).toContain("not sent");
-    expect(refused.answer.form).toContain("/about#feedback");
+    expect(refused.answer.form).toContain(
+      "/about?utm_source=assistant#feedback",
+    );
     const kept = site.lines().filter(({ event }) => event === "feedback");
     expect(kept).toHaveLength(50);
   } finally {

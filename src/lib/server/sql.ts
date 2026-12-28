@@ -1,8 +1,9 @@
 import { setTimeout as sleep } from "node:timers/promises";
 import { decodeJwt } from "jose";
 import { SQL_URL } from "$app/env/private";
-import { buildShareUrl } from "#lib/components/explore/share.js";
+import { encode } from "#lib/components/explore/share.js";
 import { createLimit, ToolError } from "./tool.js";
+import type { Link } from "./tools.js";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const MAX_BYTES = 50_000;
@@ -63,10 +64,10 @@ async function ask(body: string): Promise<Response> {
 /** Answer a query on the tables of Explore, with a link that opens it there. */
 export async function runSql(
   { sql, limit = 50 }: { sql: string; limit?: number },
-  origin: string,
+  toLink: Link,
   call_id: string,
 ) {
-  const url = buildShareUrl(origin, "/explore", { sql });
+  const url = `${toLink("/explore")}#q=${encode({ sql })}`;
   const link =
     url.length > MAX_LINK
       ? { explore_note: "This query is too long for a link to Explore." }
