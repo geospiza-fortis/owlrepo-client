@@ -13,11 +13,31 @@ export const sortLatest = <T extends Item>(items: T[]): T[] =>
     (a, b) => time(b.search_item_timestamp) - time(a.search_item_timestamp),
   );
 
-/** The search of the page Items, with the best matches first. */
+const tokens = (text: string): string[] =>
+  text.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [];
+
+/** Require all words when possible, keeping Fuse's ranking and typo fallback. */
 export function createSearch<T extends Item>(items: T[]) {
   const fuse = new Fuse(items, { keys: ["search_item"], threshold: 0.3 });
-  return (text: string, limit = -1): T[] =>
-    fuse.search(text, { limit }).map((result) => result.item);
+  const names = items.map((item) => tokens(item.search_item));
+  return (text: string, limit = -1): T[] => {
+    const query = tokens(text);
+    if (!query.length) return [];
+    const matches = items.filter((_, i) =>
+      query.every((term) =>
+        names[i].some((word) =>
+          /^\d+$/.test(term) ? word === term : word.startsWith(term),
+        ),
+      ),
+    );
+    const ranked = fuse.search(text).map((result) => result.item);
+    if (!matches.length) return limit < 0 ? ranked : ranked.slice(0, limit);
+    const remaining = new Set(matches);
+    const found = ranked
+      .filter((item) => remaining.delete(item))
+      .concat([...remaining]);
+    return limit < 0 ? found : found.slice(0, limit);
+  };
 }
 
 const toWords = (text: string) => text.toLowerCase().split(" ").filter(Boolean);
